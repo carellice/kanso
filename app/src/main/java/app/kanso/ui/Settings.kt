@@ -172,7 +172,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                 },
                 {
                     Section("Attrito consapevole") {
-                        Toggle("Chiedi prima di aprire", "Per le app che non sono nella Home", p.friction, p::saveFriction)
+                        Toggle("Chiedi prima di aprire", if (p.classic) "Non in modalità classica: lì le app si aprono subito" else "Per le app che non sono nella Home", p.friction, p::saveFriction)
                         AnimatedVisibility(p.friction) {
                             Column {
                                 Spacer(Modifier.height(12.dp))

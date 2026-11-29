@@ -261,8 +261,8 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         homeSignal++
     }
 
-    /** Le app della Home, e in orario di lavoro quelle di lavoro, si aprono senza attrito. */
-    fun skipsFriction(pkg: String) = pkg in tiles || (atWork && pkg in workTiles) || (prefs.classic && Slot.entries.any { pkg in slotApps(it) })
+    /** Le app della Home, e in orario di lavoro quelle di lavoro, si aprono senza attrito; in modalità classica tutte. */
+    fun skipsFriction(pkg: String) = prefs.classic || pkg in tiles || (atWork && pkg in workTiles)
 
     /** Le app di uno slot: quelle scelte dall'utente, altrimenti le predefinite; solo se ancora installate. */
     fun slotApps(slot: Slot): List<String> =
