@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Euro
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Flare
 import androidx.compose.material.icons.rounded.Spa
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -123,6 +124,7 @@ fun RotationButton(vm: KansoViewModel) {
 const val CHIARELLA = "it.chiarella.app"
 const val MONEY = "com.money.app"
 const val GEMINI = "com.google.android.apps.bard"
+const val CLAUDE = "com.anthropic.claude"
 
 /** Chiarella: un tocco avvia o mette in pausa l'ultimo mix, tenendo premuto si apre l'app. Acceso mentre suona. */
 @Composable
@@ -155,4 +157,10 @@ fun MoneyButton(vm: KansoViewModel) {
 @Composable
 fun GeminiButton(vm: KansoViewModel) {
     IconCircle(Icons.Rounded.AutoAwesome, "Apri Gemini") { vm.launch(GEMINI) }
+}
+
+/** Claude: un tocco apre l'app. */
+@Composable
+fun ClaudeButton(vm: KansoViewModel) {
+    IconCircle(Icons.Rounded.Flare, "Apri Claude") { vm.launch(CLAUDE) }
 }

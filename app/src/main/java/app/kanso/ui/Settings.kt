@@ -152,6 +152,10 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Divider()
                             Toggle("Pulsante Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
                         }
+                        if (CLAUDE in vm.byPkg) {
+                            Divider()
+                            Toggle("Pulsante Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
+                        }
                         Divider()
                         Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
                         Divider()

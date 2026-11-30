@@ -36,6 +36,8 @@ class Prefs(context: Context) {
     var showMoney by mutableStateOf(sp.getBoolean("showMoney", true)); private set
     /** Pulsante Gemini in Home: spento finché non lo si accende, compare solo se Gemini è installata. */
     var showGemini by mutableStateOf(sp.getBoolean("showGemini", false)); private set
+    /** Pulsante Claude in Home: come Gemini, spento di default e solo se Claude è installata. */
+    var showClaude by mutableStateOf(sp.getBoolean("showClaude", false)); private set
     var landscape by mutableStateOf(sp.getBoolean("landscape", false)); private set
     /** Id dei widget di Android nella pagina Consapevolezza, in ordine. */
     var widgets by mutableStateOf(sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
@@ -122,6 +124,7 @@ class Prefs(context: Context) {
     fun saveShowChiarella(v: Boolean) { showChiarella = v; sp.edit().putBoolean("showChiarella", v).apply() }
     fun saveShowMoney(v: Boolean) { showMoney = v; sp.edit().putBoolean("showMoney", v).apply() }
     fun saveShowGemini(v: Boolean) { showGemini = v; sp.edit().putBoolean("showGemini", v).apply() }
+    fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
     fun saveLandscape(v: Boolean) { landscape = v; sp.edit().putBoolean("landscape", v).apply() }
     fun saveWidgets(list: List<Int>) {
