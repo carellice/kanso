@@ -24,8 +24,6 @@ class Prefs(context: Context) {
     /** null finché l'utente non ha mai salvato una Home: allora si usano le app essenziali di sistema. */
     var tiles by mutableStateOf(sp.getString("tiles", null)?.split(',')?.filter { it.isNotBlank() })
         private set
-    var friction by mutableStateOf(sp.getBoolean("friction", true)); private set
-    var frictionSeconds by mutableStateOf(sp.getInt("frictionSeconds", 5)); private set
     var monochrome by mutableStateOf(sp.getBoolean("monochrome", true)); private set
     var showClock by mutableStateOf(sp.getBoolean("showClock", false)); private set
     var showTorch by mutableStateOf(sp.getBoolean("showTorch", true)); private set
@@ -52,9 +50,7 @@ class Prefs(context: Context) {
     /** Widget che non scorrono: il trascinamento muove la pagina. */
     var fixedWidgets by mutableStateOf(sp.getString("fixedWidgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }.toSet()); private set
     var doubleTapLock by mutableStateOf(sp.getBoolean("doubleTapLock", false)); private set
-    /** Modalità classica: la Home a funzioni fisse e niente Libreria. */
-    var classic by mutableStateOf(sp.getBoolean("classic", false)); private set
-    /** App scelte a mano per gli slot della modalità classica; gli slot assenti usano le app predefinite. */
+    /** App scelte a mano per gli slot della Home; gli slot assenti usano le app predefinite. */
     var slotApps by mutableStateOf(
         sp.getString("slotApps", "")!!.split(';').mapNotNull { e ->
             val (key, pkgs) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
@@ -114,8 +110,6 @@ class Prefs(context: Context) {
         categories = categories + (pkg to category)
         sp.edit().putString("categories", categories.entries.joinToString(",") { "${it.key}=${it.value.name}" }).apply()
     }
-    fun saveFriction(v: Boolean) { friction = v; sp.edit().putBoolean("friction", v).apply() }
-    fun saveFrictionSeconds(v: Int) { frictionSeconds = v; sp.edit().putInt("frictionSeconds", v).apply() }
     fun saveMonochrome(v: Boolean) { monochrome = v; sp.edit().putBoolean("monochrome", v).apply() }
     fun saveStyle(v: Style) { style = v; sp.edit().putString("style", v.name).apply() }
     fun saveTheme(v: Theme) { theme = v; sp.edit().putString("theme", v.name).apply() }
@@ -144,7 +138,6 @@ class Prefs(context: Context) {
         widgetHeights = widgetHeights + (id to dp)
         sp.edit().putString("widgetHeights", widgetHeights.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
     }
-    fun saveClassic(v: Boolean) { classic = v; sp.edit().putBoolean("classic", v).apply() }
     /** [pkgs] null: lo slot torna alle app predefinite. */
     fun saveSlotApps(slot: Slot, pkgs: List<String>?) {
         slotApps = if (pkgs == null) slotApps - slot else slotApps + (slot to pkgs)
@@ -156,6 +149,15 @@ class Prefs(context: Context) {
     fun saveCloudflare(account: String, token: String) {
         cfAccount = account.trim(); cfToken = token.trim()
         sp.edit().putString("cfAccount", cfAccount).putString("cfToken", cfToken).apply()
+    }
+
+    /** Server di casa di Hommaterial: indirizzo, utente e token di sessione (mai la password). Token vuoto: non collegato. */
+    var hmUrl by mutableStateOf(sp.getString("hmUrl", "")!!); private set
+    var hmUser by mutableStateOf(sp.getString("hmUser", "")!!); private set
+    var hmToken by mutableStateOf(sp.getString("hmToken", "")!!); private set
+    fun saveHommaterial(url: String, user: String, token: String) {
+        hmUrl = url; hmUser = user; hmToken = token
+        sp.edit().putString("hmUrl", url).putString("hmUser", user).putString("hmToken", token).apply()
     }
 
     /** Ultimo riassunto AI dell'agenda, con quando è stato fatto e per quale giorno. */

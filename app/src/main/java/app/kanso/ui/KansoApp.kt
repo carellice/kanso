@@ -50,12 +50,11 @@ import kotlin.math.absoluteValue
 
 const val AWARENESS = 0
 const val HOME = 1
-const val LIBRARY = 2
+const val TODAY = 2
 
 @Composable
 fun KansoApp(vm: KansoViewModel) {
-    // Modalità classica: niente Libreria, solo Consapevolezza e Home.
-    val pages = if (vm.prefs.classic) 2 else 3
+    val pages = 3
     val pager = rememberPagerState(initialPage = HOME) { pages }
     val scope = rememberCoroutineScope()
 
@@ -82,7 +81,6 @@ fun KansoApp(vm: KansoViewModel) {
     BackHandler {
         when {
             vm.unlock != null -> vm.cancelUnlock()
-            vm.friction != null -> vm.cancelFriction()
             vm.pickerOpen -> vm.pickerOpen = false
             vm.slotPicker != null -> vm.slotPicker = null
             vm.hubOpen != null -> vm.hubOpen = null
@@ -95,7 +93,7 @@ fun KansoApp(vm: KansoViewModel) {
         }
     }
 
-    val covered = vm.searchOpen || vm.agendaOpen || vm.notesOpen || vm.settingsOpen || vm.friction != null || vm.unlock != null || vm.pickerOpen ||
+    val covered = vm.searchOpen || vm.agendaOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
         vm.hubOpen != null || vm.slotPicker != null
     val blur by animateDpAsState(if (covered) 18.dp else 0.dp, tween(420, easing = Motion.Calm), label = "blur")
     val dim by animateFloatAsState(if (covered) 0.92f else 1f, tween(420, easing = Motion.Calm), label = "dim")
@@ -123,7 +121,7 @@ fun KansoApp(vm: KansoViewModel) {
                     when (page) {
                         AWARENESS -> AwarenessPage(vm)
                         HOME -> HomePage(vm)
-                        LIBRARY -> LibraryPage(vm, active = pager.settledPage == LIBRARY)
+                        TODAY -> TodayPage(vm, active = pager.settledPage == TODAY)
                     }
                 }
             }
@@ -177,12 +175,6 @@ fun KansoApp(vm: KansoViewModel) {
             enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
         ) { vm.slotPicker?.let { SlotPicker(vm, it) } }
-
-        AnimatedVisibility(
-            vm.friction != null,
-            enter = fadeIn(tween(320)) + scaleIn(tween(520, easing = Motion.Calm), initialScale = 0.94f),
-            exit = fadeOut(tween(220)) + scaleOut(tween(260), targetScale = 0.97f),
-        ) { vm.friction?.let { FrictionPrompt(vm, it) } }
 
         AnimatedVisibility(
             vm.unlock != null,

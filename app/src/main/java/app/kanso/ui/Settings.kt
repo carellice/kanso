@@ -117,21 +117,15 @@ fun SettingsSheet(vm: KansoViewModel) {
                 },
                 {
                     Section("Home") {
-                        Row_("Modifica riquadri", "Aggiungi, togli e riordina le app della Home") {
+                        Row_("Modifica riquadri", "Scegli le app di ogni riquadro della Home") {
                             vm.settingsOpen = false; vm.editing = true
                         }
                         Divider()
-                        Toggle(
-                            "Modalità classica", "Come i telefoni di una volta: dodici funzioni fisse e niente Libreria",
-                            p.classic, p::saveClassic,
-                        )
-                        AnimatedVisibility(p.classic) {
-                            // I numeri sui riquadri vengono dalle notifiche nel pannello.
-                            Row_(
-                                "Numeri dei non letti", if (vm.hasNotificationAccess) "Attivi" else "Consenti la lettura delle notifiche",
-                                done = vm.hasNotificationAccess,
-                            ) { vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                        }
+                        // I numeri sui riquadri vengono dalle notifiche nel pannello.
+                        Row_(
+                            "Numeri dei non letti", if (vm.hasNotificationAccess) "Attivi" else "Consenti la lettura delle notifiche",
+                            done = vm.hasNotificationAccess,
+                        ) { vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                         Divider()
                         Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
                         Divider()
@@ -179,21 +173,10 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Section("Lavoro") { WorkSettings(vm) }
                 },
                 {
-                    Section("Attrito consapevole") {
-                        Toggle("Chiedi prima di aprire", if (p.classic) "Non in modalità classica: lì le app si aprono subito" else "Per le app che non sono nella Home", p.friction, p::saveFriction)
-                        AnimatedVisibility(p.friction) {
-                            Column {
-                                Spacer(Modifier.height(12.dp))
-                                Label("Durata del respiro per le app che distraggono")
-                                val options = listOf(3, 5, 10)
-                                Segmented(options.map { "$it s" }, options.indexOf(p.frictionSeconds).coerceAtLeast(0)) { p.saveFrictionSeconds(options[it]) }
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    "Social, video, giochi e shopping aspettano la durata intera; le altre app la metà.",
-                                    style = MaterialTheme.typography.bodyMedium, color = K.Muted,
-                                )
-                            }
-                        }
+                    // Il collegamento si fa dalla pagina Oggi; qui si vede con chi e si toglie.
+                    Section("Hommaterial") {
+                        if (vm.homeLinked) Row_("Scollega il server di casa", "${p.hmUser} · ${p.hmUrl}") { vm.unlinkHommaterial() }
+                        else Text("Collega il server di casa dalla pagina Oggi, a destra della Home.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
                     }
                 },
                 {

@@ -25,7 +25,6 @@ import app.kanso.data.AppEntry
 import app.kanso.data.AppsRepository
 import app.kanso.data.Category
 import app.kanso.data.DayUsage
-import app.kanso.data.DistractingCategories
 import app.kanso.data.LockMode
 import app.kanso.data.NoteStore
 import app.kanso.data.NotificationCollector
@@ -91,10 +90,9 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var pickerOpen by mutableStateOf(false)
     var agendaOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
-    /** Modalità classica: lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
+    /** Lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
     var hubOpen by mutableStateOf<Slot?>(null)
     var slotPicker by mutableStateOf<Slot?>(null)
-    var friction by mutableStateOf<AppEntry?>(null); private set
     var unlock by mutableStateOf<(() -> Unit)?>(null); private set
     /** Aumenta a ogni pressione del tasto Home, per tornare alla pagina centrale. */
     var homeSignal by mutableIntStateOf(0); private set
@@ -257,12 +255,9 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; editing = false
         agendaOpen = false; notesOpen = false; hubOpen = null; slotPicker = null
-        friction = null; unlock = null
+        unlock = null
         homeSignal++
     }
-
-    /** Le app della Home, e in orario di lavoro quelle di lavoro, si aprono senza attrito; in modalità classica tutte. */
-    fun skipsFriction(pkg: String) = prefs.classic || pkg in tiles || (atWork && pkg in workTiles)
 
     /** Le app di uno slot: quelle scelte dall'utente, altrimenti le predefinite; solo se ancora installate. */
     fun slotApps(slot: Slot): List<String> =
@@ -278,16 +273,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Le app della Home si aprono subito; le altre passano dall'attrito consapevole. */
-    fun open(app: AppEntry, options: Bundle? = null) {
-        if (prefs.friction && !skipsFriction(app.pkg)) { friction = app; frictionOptions = options } else launch(app.pkg, options)
-    }
-
-    fun isDistracting(app: AppEntry) = app.category in DistractingCategories
-
-    private var frictionOptions: Bundle? = null
-    fun confirmFriction() { friction?.let { launch(it.pkg, frictionOptions) }; friction = null }
-    fun cancelFriction() { friction = null }
+    fun open(app: AppEntry, options: Bundle? = null) = launch(app.pkg, options)
 
     /** [options]: animazione che parte dall'icona; senza, l'app cresce dal centro. */
     fun launch(pkg: String, options: Bundle? = null) {
@@ -412,6 +398,65 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }.joinToString("\n")
 
     fun dismissSummary() { summary = SummaryState.Idle }
+
+    // --- Pagina Oggi: la domotica e la squadra del cuore dal server di Hommaterial ---------------------------------
+
+    var home by mutableStateOf<app.kanso.data.HomeSnapshot?>(null); private set
+    var homeError by mutableStateOf<String?>(null); private set
+    var teamInfo by mutableStateOf<app.kanso.data.TeamInfo?>(null); private set
+    /** Dispositivi appena comandati: il loro stato resta quello scelto finché il server non risponde. */
+    private val pending = mutableMapOf<String, Boolean>()
+
+    val homeLinked get() = prefs.hmToken.isNotBlank()
+
+    /** Accede al server; null se è andata bene, altrimenti il motivo. */
+    suspend fun linkHommaterial(url: String, user: String, password: String): String? {
+        val base = url.trim().trimEnd('/').let { if (it.startsWith("http")) it else "http://$it" }
+        return try {
+            prefs.saveHommaterial(base, user.trim(), app.kanso.data.Hommaterial.login(base, user.trim(), password))
+            refreshHome()
+            null
+        } catch (e: app.kanso.data.HommaterialException) { e.message }
+    }
+
+    fun unlinkHommaterial() {
+        prefs.saveHommaterial(prefs.hmUrl, prefs.hmUser, "")
+        home = null; teamInfo = null; homeError = null
+    }
+
+    /** Dispositivi e squadra: prima gli ultimi stati noti al server, subito; poi quelli letti adesso. */
+    fun refreshHome() = viewModelScope.launch {
+        if (!homeLinked) return@launch
+        val (url, token) = prefs.hmUrl to prefs.hmToken
+        try {
+            val snap = app.kanso.data.Hommaterial.snapshot(url, token)
+            home = snap.withPending()
+            homeError = null
+            launch { snap.team?.let { t -> runCatching { app.kanso.data.Hommaterial.team(url, token, t) }.onSuccess { teamInfo = it } } }
+            val fresh = app.kanso.data.Hommaterial.states(url, token, snap.devices.map { it.id })
+            home = snap.copy(states = snap.states + fresh).withPending()
+        } catch (e: app.kanso.data.HommaterialException) {
+            if (e.expired) unlinkHommaterial()
+            homeError = if (e.expired) "Sessione scaduta: accedi di nuovo" else e.message
+        }
+    }
+
+    fun toggleDevice(id: String, on: Boolean) {
+        pending[id] = on
+        home = home?.withPending()
+        viewModelScope.launch {
+            try {
+                app.kanso.data.Hommaterial.power(prefs.hmUrl, prefs.hmToken, id, on)
+            } catch (e: app.kanso.data.HommaterialException) {
+                toast(e.message ?: "Comando non riuscito")
+                pending.remove(id); refreshHome(); return@launch
+            }
+            pending.remove(id)
+        }
+    }
+
+    private fun app.kanso.data.HomeSnapshot.withPending() =
+        copy(states = states + pending.mapValues { (id, on) -> (states[id] ?: app.kanso.data.DeviceState(on, null, null, true)).copy(power = on) })
 
     fun toast(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
 }

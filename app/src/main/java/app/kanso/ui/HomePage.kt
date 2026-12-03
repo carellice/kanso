@@ -123,9 +123,9 @@ fun HomePage(vm: KansoViewModel) {
     val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
     val toggles = anyToggle && !landscape
-    // Modalità classica: niente Libreria, lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
+    // Lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
     var privateOpen by remember { mutableStateOf(false) }
-    val openPrivate = if (vm.prefs.classic && vm.privateUser != null) ({ privateOpen = true }) else null
+    val openPrivate = if (vm.privateUser != null) ({ privateOpen = true }) else null
     val home = Modifier
         .fillMaxSize()
         // Il gesto si legge prima dello spostamento: così il dito non "insegue" il contenuto che si muove.
@@ -180,7 +180,7 @@ fun HomePage(vm: KansoViewModel) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
                     Spacer(Modifier.weight(1f))
-                    Text(if (vm.prefs.classic && !vm.showingWork) "Tocca un riquadro per le sue app" else "Trascina per riordinare", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                    Text(if (!vm.showingWork) "Tocca un riquadro per le sue app" else "Trascina per riordinare", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
                     Spacer(Modifier.weight(1f))
                     PillButton("Fine", Modifier.height(44.dp)) { vm.editing = false }
                 }
@@ -189,13 +189,6 @@ fun HomePage(vm: KansoViewModel) {
                     .then(if (openPrivate != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { openPrivate() }) } else Modifier),
             )
         }
-    }
-    val agenda = @Composable { m: Modifier ->
-        AnimatedVisibility(
-            !vm.editing, m,
-            enter = fadeIn(tween(300)) + expandVertically(Motion.soft()),
-            exit = fadeOut(tween(150)) + shrinkVertically(Motion.soft()),
-        ) { AgendaPeek(vm, Modifier.padding(top = 14.dp)) }
     }
     // Personale e Lavoro scorrono di lato, nella direzione del controllo.
     val tiles = @Composable { m: Modifier ->
@@ -209,17 +202,13 @@ fun HomePage(vm: KansoViewModel) {
             label = "workTab",
             modifier = m.fillMaxWidth(),
         ) { work ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (vm.prefs.classic && !work) ClassicGrid(vm) else TileGrid(vm, work) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (!work) ClassicGrid(vm) else TileGrid(vm, work) }
         }
     }
-    // In orizzontale due colonne: a sinistra orologio, agenda e ricerca; a destra i riquadri, alti quanto lo schermo.
+    // In orizzontale due colonne: a sinistra orologio e ricerca; a destra i riquadri, alti quanto lo schermo.
     if (landscape) Row(home, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            // La ricerca si misura per prima e resta in fondo: sugli schermi bassi è l'agenda ad accorciarsi.
-            Column(Modifier.weight(1f, fill = false)) {
-                topBar()
-                agenda(Modifier)
-            }
+            Column(Modifier.weight(1f, fill = false)) { topBar() }
             SearchBar(Modifier.padding(top = 12.dp, bottom = 16.dp)) { vm.searchOpen = true }
         }
         // In fondo, al centro, ci sono i pallini delle pagine: i riquadri si fermano poco sopra.
@@ -230,7 +219,6 @@ fun HomePage(vm: KansoViewModel) {
         }
     } else Column(home) {
         topBar()
-        agenda(Modifier)
         WorkBar(vm)
         tiles(Modifier.weight(1f))
         SearchBar(Modifier.padding(bottom = 40.dp)) { vm.searchOpen = true }

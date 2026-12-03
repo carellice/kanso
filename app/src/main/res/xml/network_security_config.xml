@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Il server di casa di Hommaterial può stare in http sulla rete di casa, oppure in https col certificato
+  che la sua installazione crea ("HTTPS in casa") e che l'utente installa sul telefono.
+  Cloudflare usa certificati pubblici come sempre.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

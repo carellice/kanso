@@ -205,13 +205,6 @@ private fun AppRow(vm: KansoViewModel, app: AppEntry, modifier: Modifier) {
             Text(app.label, style = MaterialTheme.typography.titleMedium, color = K.Paper)
             Text(app.category.title, style = MaterialTheme.typography.labelMedium, color = K.Muted)
         }
-        if (!vm.skipsFriction(app.pkg) && vm.prefs.friction && vm.isDistracting(app)) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(K.Shu))
-        }
-        if (app.pkg !in vm.tiles) {
-            Spacer(Modifier.width(12.dp))
-            IconCircle(Icons.Rounded.Add, "Aggiungi alla Home") { vm.guarded { vm.addTile(app.pkg); vm.toast("${app.label} aggiunta alla Home") } }
-        }
     }
 }
 

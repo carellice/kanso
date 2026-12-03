@@ -73,8 +73,7 @@ private class Slide(val eyebrow: String, val title: String, val body: String, va
 
 private val slides = listOf(
     Slide("簡素 · Kanso", "Togli il superfluo.", "Un launcher calmo che mette davanti solo quello che serve, e lascia il resto un passo più in là.") { Enso(it) },
-    Slide("Tre schermate", "Nessun cassetto di app.", "A sinistra la consapevolezza, al centro la tua Home, a destra la Libreria ordinata per categorie.") { ThreePages(it) },
-    Slide("Attrito consapevole", "Un respiro prima di aprire.", "Le app fuori dalla Home chiedono un momento. Social, video e giochi aspettano un po' di più.") { Breath(it) },
+    Slide("Tre schermate", "Nessun cassetto di app.", "A sinistra la consapevolezza, al centro la tua Home, a destra la tua giornata: agenda, casa e squadra del cuore.") { ThreePages(it) },
     Slide("Ricerca universale", "Tutto da un solo posto.", "App, contatti, indirizzi e siti. Scorri verso il basso in Home per il riassunto delle notifiche.") { SearchArt(it) },
 )
 
@@ -209,7 +208,7 @@ private fun Enso(active: Boolean) {
 private fun ThreePages(active: Boolean) {
     var lit by remember { mutableIntStateOf(1) }
     LaunchedEffect(active) { while (active) { delay(1600); lit = (lit + 1) % 3 } }
-    val labels = listOf("Consapevolezza", "Home", "Libreria")
+    val labels = listOf("Consapevolezza", "Home", "Oggi")
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         labels.forEachIndexed { i, label ->
             val on = i == lit
@@ -256,27 +255,6 @@ private fun MiniPage(kind: Int, glow: Float) {
                     Box(Modifier.width((18 + r * 7 % 20).dp).height(5.dp).clip(CircleShape).background(K.Faint))
                 }
             }
-        }
-    }
-}
-
-/** Un cerchio che si gonfia e si sgonfia: quattro secondi dentro, quattro fuori. */
-@Composable
-private fun Breath(active: Boolean) {
-    val t by rememberInfiniteTransition(label = "breath").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(4000, easing = Motion.Standard), RepeatMode.Reverse), label = "breathT",
-    )
-    val inhale = remember { mutableStateOf(true) }
-    LaunchedEffect(active) { while (active) { inhale.value = true; delay(4000); inhale.value = false; delay(4000) } }
-    Box(contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(240.dp)) {
-            val r = size.minDimension / 2 * lerp(0.5f, 1f, t)
-            drawCircle(Brush.radialGradient(listOf(K.Shu.copy(alpha = 0.28f), K.Shu.copy(alpha = 0f)), center, r * 1.3f), r * 1.3f)
-            drawCircle(K.Shu.copy(alpha = 0.85f), r * 0.82f, style = Stroke(2.dp.toPx()))
-            drawCircle(K.Paper.copy(alpha = 0.08f), r * 0.6f)
-        }
-        AnimatedContent(inhale.value, transitionSpec = { fadeIn(tween(700)) togetherWith fadeOut(tween(700)) }, label = "breathText") {
-            Text(if (it) "Inspira" else "Espira", style = MaterialTheme.typography.titleLarge, color = K.Paper)
         }
     }
 }
