@@ -19,7 +19,7 @@ enum class Slot(val title: String, val key: String) {
     MUSIC("Musica", "music"),
     BROWSER("Browser", "browser"),
     MAIL("Mail", "mail"),
-    FILES("File", "files"),
+    NOTES("Note", "notes"),
     CALCULATOR("Calcolatrice", "calculator"),
     CALENDAR("Calendario", "calendar"),
     ALARM("Sveglia", "alarm"),
@@ -28,8 +28,8 @@ enum class Slot(val title: String, val key: String) {
 /** Le app di messaggi più comuni: se installate, entrano da sole nello slot Messaggi accanto agli SMS. */
 private val Messengers = listOf("com.whatsapp", "org.telegram.messenger", "com.whatsapp.w4b", "org.thoughtcrime.securesms")
 
-/** I file manager più diffusi, per i telefoni che non dichiarano un'app File predefinita. */
-private val FileManagers = listOf("com.google.android.apps.nbu.files", "com.sec.android.app.myfiles", "com.mi.android.globalFileexplorer", "com.google.android.documentsui", "com.android.documentsui")
+/** Le app di note più diffuse: Android non ha una categoria "note", quindi si prende la prima installata. */
+private val NoteApps = listOf("com.google.android.keep", "com.samsung.android.app.notes", "com.miui.notes", "com.oneplus.note", "com.coloros.note", "com.microsoft.office.onenote", "com.evernote", "md.obsidian", "notion.id")
 
 private fun selector(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
 
@@ -46,7 +46,7 @@ fun AppsRepository.slotDefaults(installed: Set<String>): Map<Slot, List<String>>
         Slot.MUSIC -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_MUSIC)))
         Slot.BROWSER -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_BROWSER)) ?: resolve(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))))
         Slot.MAIL -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_EMAIL)) ?: resolve(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))))
-        Slot.FILES -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_FILES)) ?: FileManagers.firstOrNull { it in installed })
+        Slot.NOTES -> listOfNotNull(NoteApps.firstOrNull { it in installed })
         Slot.CALCULATOR -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_CALCULATOR)))
         Slot.CALENDAR -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_CALENDAR)))
         Slot.ALARM -> listOfNotNull(resolve(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
