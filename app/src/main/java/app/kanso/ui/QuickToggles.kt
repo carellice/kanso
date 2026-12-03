@@ -34,6 +34,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import app.kanso.R
 
 /** Id della fotocamera col flash, o null se il telefono non ha la torcia. */
 fun torchCamera(ctx: Context): String? = runCatching {
@@ -125,6 +131,7 @@ const val CHIARELLA = "it.chiarella.app"
 const val MONEY = "com.money.app"
 const val GEMINI = "com.google.android.apps.bard"
 const val CLAUDE = "com.anthropic.claude"
+const val DUEFFE_HOME = "it.dueffe.home"
 
 /** Chiarella: un tocco avvia o mette in pausa l'ultimo mix, tenendo premuto si apre l'app. Acceso mentre suona. */
 @Composable
@@ -163,4 +170,12 @@ fun GeminiButton(vm: KansoViewModel) {
 @Composable
 fun ClaudeButton(vm: KansoViewModel) {
     IconCircle(Icons.Rounded.Flare, "Apri Claude") { vm.launch(CLAUDE) }
+}
+
+/** Dueffe Home: il logo Dueffe, un tocco apre l'app. */
+@Composable
+fun DueffeHomeButton(vm: KansoViewModel) {
+    IconCircle(onClick = { vm.launch(DUEFFE_HOME) }) {
+        Image(painterResource(R.drawable.dueffe_mark), "Apri Dueffe Home", Modifier.size(34.dp))
+    }
 }

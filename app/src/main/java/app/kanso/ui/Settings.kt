@@ -156,6 +156,10 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Divider()
                             Toggle("Pulsante Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
                         }
+                        if (DUEFFE_HOME in vm.byPkg) {
+                            Divider()
+                            Toggle("Pulsante Dueffe Home", "Il logo Dueffe: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
+                        }
                         Divider()
                         Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
                         Divider()
