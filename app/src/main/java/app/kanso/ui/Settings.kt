@@ -173,13 +173,6 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Section("Lavoro") { WorkSettings(vm) }
                 },
                 {
-                    // Il collegamento si fa dalla pagina Oggi; qui si vede con chi e si toglie.
-                    Section("Hommaterial") {
-                        if (vm.homeLinked) Row_("Scollega il server di casa", "${p.hmUser} · ${p.hmUrl}") { vm.unlinkHommaterial() }
-                        else Text("Collega il server di casa dalla pagina Oggi, a destra della Home.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
-                    }
-                },
-                {
                     Section("Blocco") {
                         Text(
                             "Protegge impostazioni e Home da modifiche accidentali.",

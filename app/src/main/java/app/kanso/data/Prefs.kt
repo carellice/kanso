@@ -151,23 +151,6 @@ class Prefs(context: Context) {
         sp.edit().putString("cfAccount", cfAccount).putString("cfToken", cfToken).apply()
     }
 
-    /** Server di casa di Hommaterial: indirizzo, utente e token di sessione (mai la password). Token vuoto: non collegato. */
-    var hmUrl by mutableStateOf(sp.getString("hmUrl", "")!!); private set
-    var hmUser by mutableStateOf(sp.getString("hmUser", "")!!); private set
-    var hmToken by mutableStateOf(sp.getString("hmToken", "")!!); private set
-    fun saveHommaterial(url: String, user: String, token: String) {
-        hmUrl = url; hmUser = user; hmToken = token
-        sp.edit().putString("hmUrl", url).putString("hmUser", user).putString("hmToken", token).apply()
-    }
-
-    /** Ultimo riassunto AI dell'agenda, con quando è stato fatto e per quale giorno. */
-    val agendaSummary get() = sp.getString("agendaSummary", null)
-    val agendaSummaryAt get() = sp.getLong("agendaSummaryAt", 0)
-    val agendaSummaryDay get() = sp.getInt("agendaSummaryDay", 0)
-    fun saveAgendaSummary(text: String, at: Long, day: Int) {
-        sp.edit().putString("agendaSummary", text).putLong("agendaSummaryAt", at).putInt("agendaSummaryDay", day).apply()
-    }
-
     val hasPin get() = sp.contains("pinHash")
 
     fun setPin(pin: String) {

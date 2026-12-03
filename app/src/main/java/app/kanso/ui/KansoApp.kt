@@ -50,7 +50,7 @@ import kotlin.math.absoluteValue
 
 const val AWARENESS = 0
 const val HOME = 1
-const val TODAY = 2
+const val AGENDA = 2
 
 @Composable
 fun KansoApp(vm: KansoViewModel) {
@@ -85,7 +85,6 @@ fun KansoApp(vm: KansoViewModel) {
             vm.slotPicker != null -> vm.slotPicker = null
             vm.hubOpen != null -> vm.hubOpen = null
             vm.settingsOpen -> vm.settingsOpen = false
-            vm.agendaOpen -> vm.agendaOpen = false
             vm.notesOpen -> vm.notesOpen = false
             vm.searchOpen -> vm.searchOpen = false
             vm.editing -> vm.editing = false
@@ -93,7 +92,7 @@ fun KansoApp(vm: KansoViewModel) {
         }
     }
 
-    val covered = vm.searchOpen || vm.agendaOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
+    val covered = vm.searchOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
         vm.hubOpen != null || vm.slotPicker != null
     val blur by animateDpAsState(if (covered) 18.dp else 0.dp, tween(420, easing = Motion.Calm), label = "blur")
     val dim by animateFloatAsState(if (covered) 0.92f else 1f, tween(420, easing = Motion.Calm), label = "dim")
@@ -121,7 +120,7 @@ fun KansoApp(vm: KansoViewModel) {
                     when (page) {
                         AWARENESS -> AwarenessPage(vm)
                         HOME -> HomePage(vm)
-                        TODAY -> TodayPage(vm, active = pager.settledPage == TODAY)
+                        AGENDA -> AgendaPage(vm, active = pager.settledPage == AGENDA)
                     }
                 }
             }
@@ -138,12 +137,6 @@ fun KansoApp(vm: KansoViewModel) {
             enter = fadeIn(tween(260)) + slideInVertically(tween(420, easing = Motion.Calm)) { it / 10 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(260)) { it / 14 },
         ) { SearchOverlay(vm) }
-
-        AnimatedVisibility(
-            vm.agendaOpen,
-            enter = fadeIn(tween(260)) + scaleIn(tween(460, easing = Motion.Calm), initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 0.2f)),
-            exit = fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.95f, transformOrigin = TransformOrigin(0.5f, 0.2f)),
-        ) { AgendaOverlay(vm) }
 
         // Scende dall'alto come la tendina di sistema.
         AnimatedVisibility(

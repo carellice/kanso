@@ -176,15 +176,6 @@ object Summarizer {
         "Non scrivere mai righe per dire che non ci sono notifiche, che non ci sono altre notifiche importanti " +
         "o che non c'è nulla da leggere: se un'app non ha niente da dire, non scrivere nessuna riga per lei."
 
-    private const val AGENDA = "Sei l'assistente di un launcher. Riscrivi in italiano ogni impegno in forma breve e " +
-        "chiara, una riga per impegno, nello stesso ordine e sempre con lo stesso livello di dettaglio. Ogni riga inizia " +
-        "con il numero dell'impegno e due punti, poi l'orario di inizio, cosa è (poche parole, senza ripetere il giorno) " +
-        "e il luogo tra parentesi se c'è. Gli impegni di tutto il giorno non hanno orario. Non cambiare i numeri e non " +
-        "saltare impegni. Puoi unire in una riga sola impegni simili dello STESSO giorno, con i numeri separati da virgola: " +
-        "più compleanni diventano «compleanni di Marco e Anna», più turni uguali si scrivono una volta con tutti gli orari. " +
-        "Niente commenti, consigli o frasi di contorno, niente markdown.\n" +
-        "Esempio:\n1,2: compleanni di Marco e Anna\n3: 10:30 dentista (via Roma 3, Milano)\n4: 18:00 palestra (FitLife)"
-
     suspend fun summarize(account: String, token: String, notes: List<Note>): String {
         // Già raggruppate: un blocco per app, una riga per conversazione, dalla più recente.
         val digest = notes.sortedByDescending { it.time }.groupBy { it.app }.entries.joinToString("\n\n") { (app, list) ->
@@ -199,10 +190,6 @@ object Summarizer {
             temperature = 0.0,
         )
     }
-
-    /** [digest]: un evento per riga, numerato, già con giorno e orario leggibili. */
-    suspend fun summarizeAgenda(account: String, token: String, today: String, digest: String) =
-        run(account, token, AGENDA, "Oggi è $today. Impegni:\n$digest", maxTokens = 1200, temperature = 0.0)
 
     private suspend fun run(
         account: String, token: String, system: String, user: String, maxTokens: Int = 600, temperature: Double? = null,

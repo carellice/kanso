@@ -15,10 +15,9 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 
 | Sinistra | Centro | Destra |
 |---|---|---|
-| **Consapevolezza**: tempo schermo e sblocchi di oggi, grafico per ora, app più usate, e i widget di Android che scegli tu | **Home**: come i telefoni di una volta, dodici funzioni fisse (Telefono, Messaggi, Fotocamera, Galleria, Navigatore, Musica, Browser, Mail, Note, Calcolatrice, Calendario, Sveglia) con icone disegnate per ogni stile, orologio facoltativo e la barra di ricerca | **Oggi**: l'agenda dei prossimi 7 giorni e, dal server di casa di [Hommaterial](https://github.com/carellice/hommaterial), la squadra del cuore e i dispositivi della domotica da accendere e spegnere |
+| **Consapevolezza**: tempo schermo e sblocchi di oggi, grafico per ora, app più usate, e i widget di Android che scegli tu | **Home**: come i telefoni di una volta, dodici funzioni fisse (Telefono, Messaggi, Fotocamera, Galleria, Navigatore, Musica, Browser, Mail, Note, Calcolatrice, Calendario, Sveglia) con icone disegnate per ogni stile, orologio facoltativo e la barra di ricerca | **Agenda**: gli impegni dei prossimi 30 giorni a tutto schermo, divisi per giorno; un tocco apre l'impegno, e prima di quelli con un luogo compare il percorso |
 
 - **Home**: ogni riquadro apre l'app predefinita; tenendolo premuto se ne scelgono altre. Con più app (SMS, WhatsApp, Telegram…) mostra l'elenco, coi numeri delle notifiche.
-- **Hommaterial**: nella pagina Oggi si collega il server di casa con indirizzo, nome e password (la password non si salva, resta solo il token di sessione). I dispositivi si vedono per stanza come in Hommaterial, quelli nascosti no; un tocco accende o spegne. Si scollega dalle impostazioni.
 - **Ricerca universale**: app, contatti, indirizzi (aperti in Google Maps), siti e ricerca web. Il risultato evidenziato si apre con Invio.
 - **Pulsanti rapidi** in alto nella Home: torcia e suoneria/vibrazione (senza toccare il Non disturbare), ognuno nascondibile dalle impostazioni.
 - **App di lavoro**: in orario di lavoro la Home mostra il controllo Personale | Lavoro. Orario fisso (giorni e ore) oppure turni impostati settimana per settimana, anche di notte. Dalla Home si prendono ferie o un permesso, e il controllo sparisce finché dura.
@@ -33,7 +32,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - Lettura notifiche: solo per il riassunto.
 - Contatti: solo per la ricerca.
 - Calendario (sola lettura): solo per l'agenda.
-- Internet: solo per il riassunto AI e per il server di casa di Hommaterial, se lo colleghi.
+- Internet: solo per il riassunto AI.
 
 ## Riassunto AI
 

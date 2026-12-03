@@ -73,7 +73,7 @@ private class Slide(val eyebrow: String, val title: String, val body: String, va
 
 private val slides = listOf(
     Slide("簡素 · Kanso", "Togli il superfluo.", "Un launcher calmo che mette davanti solo quello che serve, e lascia il resto un passo più in là.") { Enso(it) },
-    Slide("Tre schermate", "Nessun cassetto di app.", "A sinistra la consapevolezza, al centro la tua Home, a destra la tua giornata: agenda, casa e squadra del cuore.") { ThreePages(it) },
+    Slide("Tre schermate", "Nessun cassetto di app.", "A sinistra la consapevolezza, al centro la tua Home, a destra l'agenda dei prossimi giorni.") { ThreePages(it) },
     Slide("Ricerca universale", "Tutto da un solo posto.", "App, contatti, indirizzi e siti. Scorri verso il basso in Home per il riassunto delle notifiche.") { SearchArt(it) },
 )
 
@@ -208,7 +208,7 @@ private fun Enso(active: Boolean) {
 private fun ThreePages(active: Boolean) {
     var lit by remember { mutableIntStateOf(1) }
     LaunchedEffect(active) { while (active) { delay(1600); lit = (lit + 1) % 3 } }
-    val labels = listOf("Consapevolezza", "Home", "Oggi")
+    val labels = listOf("Consapevolezza", "Home", "Agenda")
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         labels.forEachIndexed { i, label ->
             val on = i == lit

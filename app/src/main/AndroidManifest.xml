@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Riassunto con Cloudflare Workers AI su richiesta, e il server di casa di Hommaterial nella pagina Oggi. -->
+    <!-- Solo per il riassunto delle notifiche con Cloudflare Workers AI, su richiesta. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -48,7 +48,6 @@
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="false"
-        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Kanso">
 
         <activity

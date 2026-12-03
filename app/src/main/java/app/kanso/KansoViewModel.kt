@@ -55,7 +55,6 @@ sealed interface SummaryState {
 }
 
 const val AGENDA_DAYS = 30
-private const val AGENDA_SUMMARY_EVERY = 5 * 3_600_000L
 private val Tag = Regex("""^[•\-*\s]*\[([^\]]+)]""")
 private val EmptyLine = Regex(
     """(non ci sono|non c'è|nessuna?|nessun'|niente|nient'|nulla)\s*(altr[aeio]|nuov[aeio]|di)?\s*(notifich|messagg|novit|important|altro|da (leggere|segnalare))""",
@@ -77,9 +76,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var agenda by mutableStateOf<List<app.kanso.data.AgendaEvent>>(emptyList()); private set
     var hasCalendarAccess by mutableStateOf(false); private set
     var summary by mutableStateOf<SummaryState>(SummaryState.Idle); private set
-    /** Riassunto AI dell'agenda per la Home; null se l'AI non è configurata o non ha ancora risposto. */
-    var agendaSummary by mutableStateOf<String?>(null); private set
-    var agendaSummarizing by mutableStateOf(false); private set
     private var defaultTiles by mutableStateOf<List<String>>(emptyList())
     private var slotDefaults by mutableStateOf<Map<Slot, List<String>>>(emptyMap())
 
@@ -88,7 +84,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var settingsOpen by mutableStateOf(false)
     var editing by mutableStateOf(false)
     var pickerOpen by mutableStateOf(false)
-    var agendaOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
     /** Lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
     var hubOpen by mutableStateOf<Slot?>(null)
@@ -199,49 +194,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshAgenda() = viewModelScope.launch {
         hasCalendarAccess = ctx.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
         agenda = if (hasCalendarAccess) app.kanso.data.loadAgenda(ctx, AGENDA_DAYS) else emptyList()
-        summarizeAgenda(force = false)
-    }
-
-    /** Il tasto in Home: rifà subito il riassunto dell'agenda. */
-    fun regenerateAgenda() = viewModelScope.launch { summarizeAgenda(force = true) }
-
-    /**
-     * Con Cloudflare configurato la Home mostra il riassunto dei prossimi 7 giorni. Si rifà da solo al massimo
-     * ogni 5 ore o quando cambia il giorno (Oggi e Domani non sarebbero più giusti); altrimenti con il tasto.
-     */
-    private suspend fun summarizeAgenda(force: Boolean) {
-        if (prefs.cfAccount.isBlank() || prefs.cfToken.isBlank() || agenda.isEmpty()) {
-            agendaSummary = null; return
-        }
-        val now = System.currentTimeMillis()
-        val todayKey = app.kanso.data.dayKey(now, false)
-        // Il vecchio formato (righe «Oggi: …») non inizia con la data: si rifà.
-        val cached = prefs.agendaSummary?.takeIf { prefs.agendaSummaryDay == todayKey && it.firstOrNull()?.isDigit() == true }
-        agendaSummary = cached
-        if (!force && cached != null && now - prefs.agendaSummaryAt < AGENDA_SUMMARY_EVERY) return
-        if (agendaSummarizing) return
-        val until = app.kanso.data.dayKey(now + 7 * 86_400_000L, false)
-        val day = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN)
-        val time = SimpleDateFormat("HH:mm", Locale.ITALIAN)
-        // Lo stesso impegno su più calendari (o invitato più volte) va nel riassunto una volta sola.
-        val events = agenda.filter { it.day < until }
-            .distinctBy { listOf(it.day, if (it.allDay) 0L else it.begin, it.title.trim().lowercase()) }
-            .take(40)
-        // Impegni numerati: il giorno di ogni riga lo decide l'app dal numero, non l'AI (che a volte li spostava).
-        val digest = events.withIndex().joinToString("\n") { (i, e) ->
-            val date = Calendar.getInstance().apply { set(e.day / 10000, e.day / 100 % 100 - 1, e.day % 100) }.time
-            val d = SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(date)
-            val t = if (e.allDay) "tutto il giorno" else "${time.format(Date(e.begin))}-${time.format(Date(e.end))}"
-            "${i + 1}. $d, $t: ${e.title}" + if (e.location.isNotBlank()) " (${e.location})" else ""
-        }
-        val today = day.format(Date(now))
-        if (digest.isBlank()) return
-        agendaSummarizing = true
-        // In caso di errore resta il riassunto precedente (o gli impegni); si riprova al prossimo ritorno in Home.
-        runCatching { agendaLines(Summarizer.summarizeAgenda(prefs.cfAccount, prefs.cfToken, today, digest), events) }
-            .onSuccess { agendaSummary = it; prefs.saveAgendaSummary(it, now, todayKey) }
-            .onFailure { if (force) toast("Riassunto non riuscito: ${it.message}") }
-        agendaSummarizing = false
     }
 
     /** Mostra il percorso verso il luogo di un impegno (si avvia a mano): Google Maps se c'è, altrimenti l'app di mappe. */
@@ -254,7 +206,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; editing = false
-        agendaOpen = false; notesOpen = false; hubOpen = null; slotPicker = null
+        notesOpen = false; hubOpen = null; slotPicker = null
         unlock = null
         homeSignal++
     }
@@ -399,89 +351,5 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissSummary() { summary = SummaryState.Idle }
 
-    // --- Pagina Oggi: la domotica e la squadra del cuore dal server di Hommaterial ---------------------------------
-
-    var home by mutableStateOf<app.kanso.data.HomeSnapshot?>(null); private set
-    var homeError by mutableStateOf<String?>(null); private set
-    var teamInfo by mutableStateOf<app.kanso.data.TeamInfo?>(null); private set
-    /** Dispositivi appena comandati: il loro stato resta quello scelto finché il server non risponde. */
-    private val pending = mutableMapOf<String, Boolean>()
-
-    val homeLinked get() = prefs.hmToken.isNotBlank()
-
-    /** Accede al server; null se è andata bene, altrimenti il motivo. */
-    suspend fun linkHommaterial(url: String, user: String, password: String): String? {
-        val base = url.trim().trimEnd('/').let { if (it.startsWith("http")) it else "http://$it" }
-        return try {
-            prefs.saveHommaterial(base, user.trim(), app.kanso.data.Hommaterial.login(base, user.trim(), password))
-            refreshHome()
-            null
-        } catch (e: app.kanso.data.HommaterialException) { e.message }
-    }
-
-    fun unlinkHommaterial() {
-        prefs.saveHommaterial(prefs.hmUrl, prefs.hmUser, "")
-        home = null; teamInfo = null; homeError = null
-    }
-
-    /** Dispositivi e squadra: prima gli ultimi stati noti al server, subito; poi quelli letti adesso. */
-    fun refreshHome() = viewModelScope.launch {
-        if (!homeLinked) return@launch
-        val (url, token) = prefs.hmUrl to prefs.hmToken
-        try {
-            val snap = app.kanso.data.Hommaterial.snapshot(url, token)
-            home = snap.withPending()
-            homeError = null
-            launch { snap.team?.let { t -> runCatching { app.kanso.data.Hommaterial.team(url, token, t) }.onSuccess { teamInfo = it } } }
-            val fresh = app.kanso.data.Hommaterial.states(url, token, snap.devices.map { it.id })
-            home = snap.copy(states = snap.states + fresh).withPending()
-        } catch (e: app.kanso.data.HommaterialException) {
-            if (e.expired) unlinkHommaterial()
-            homeError = if (e.expired) "Sessione scaduta: accedi di nuovo" else e.message
-        }
-    }
-
-    fun toggleDevice(id: String, on: Boolean) {
-        pending[id] = on
-        home = home?.withPending()
-        viewModelScope.launch {
-            try {
-                app.kanso.data.Hommaterial.power(prefs.hmUrl, prefs.hmToken, id, on)
-            } catch (e: app.kanso.data.HommaterialException) {
-                toast(e.message ?: "Comando non riuscito")
-                pending.remove(id); refreshHome(); return@launch
-            }
-            pending.remove(id)
-        }
-    }
-
-    private fun app.kanso.data.HomeSnapshot.withPending() =
-        copy(states = states + pending.mapValues { (id, on) -> (states[id] ?: app.kanso.data.DeviceState(on, null, null, true)).copy(power = on) })
-
     fun toast(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
-}
-
-private val AgendaLine = Regex("""^(\d+(?:\s*,\s*\d+)*)\s*[:.)\-]\s*(.+)$""")
-
-/**
- * Dalle righe dell'AI («3: 10:30 dentista», «4,5: compleanni di …») alle righe salvate «giorno\tcolore\ttesto»:
- * giorno e colore vengono dall'impegno col primo numero. Gli impegni che l'AI ha saltato si aggiungono col titolo.
- */
-internal fun agendaLines(ai: String, events: List<app.kanso.data.AgendaEvent>): String {
-    val covered = mutableSetOf<Int>()
-    val out = mutableListOf<Pair<Int, String>>()
-    ai.lines().map { it.trim().trimStart('-', '•', '*', ' ') }.forEach { line ->
-        val m = AgendaLine.find(line) ?: return@forEach
-        val idx = m.groupValues[1].split(',').mapNotNull { it.trim().toIntOrNull()?.minus(1) }.filter { it in events.indices && it !in covered }
-        // Righe che ripetono impegni già scritti: l'AI a volte li elenca due volte.
-        if (idx.isEmpty()) return@forEach
-        covered += idx
-        out += idx.first() to m.groupValues[2].trim()
-    }
-    events.indices.filter { it !in covered }.forEach { i ->
-        val e = events[i]
-        val t = if (e.allDay) "" else SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(e.begin)) + " "
-        out += i to t + e.title + if (e.location.isNotBlank()) " (${e.location})" else ""
-    }
-    return out.sortedBy { it.first }.joinToString("\n") { (i, text) -> "${events[i].day}\t${events[i].color}\t$text" }
 }
