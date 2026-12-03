@@ -118,7 +118,9 @@ fun HomePage(vm: KansoViewModel) {
     val claude = vm.prefs.showClaude && CLAUDE in vm.byPkg
     val dueffe = vm.prefs.showDueffeHome && DUEFFE_HOME in vm.byPkg
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || dueffe
+    // Il logo Dueffe sta da solo nell'angolo in alto a destra: il resto scende quanto basta per lasciarlo staccato.
+    val logo = dueffe && !vm.editing
+    val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
     val toggles = anyToggle && !landscape
     // Modalità classica: niente Libreria, lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
@@ -171,9 +173,9 @@ fun HomePage(vm: KansoViewModel) {
             if (vm.editing) TopBar.EDIT else if (vm.prefs.showClock || Chrono.active.isNotEmpty() || toggles) TopBar.CLOCK else TopBar.NONE,
             transitionSpec = { (fadeIn(tween(300)) + slideInVertically { -it / 2 }) togetherWith (fadeOut(tween(200)) + slideOutVertically { -it / 2 }) },
             label = "editBar",
-            modifier = Modifier.padding(top = if (landscape) 8.dp else 20.dp).heightIn(min = 48.dp),
+            modifier = Modifier.padding(top = if (landscape) 8.dp else if (logo) 36.dp else 20.dp).heightIn(min = 48.dp),
         ) { bar ->
-            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, openPrivate) { m, a -> QuickButtons(vm, chiarella, money, gemini, claude, dueffe, m, a) }
+            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, openPrivate) { m, a -> QuickButtons(vm, chiarella, money, gemini, claude, m, a) }
             else if (bar == TopBar.EDIT) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
@@ -221,8 +223,8 @@ fun HomePage(vm: KansoViewModel) {
             SearchBar(Modifier.padding(top = 12.dp, bottom = 16.dp)) { vm.searchOpen = true }
         }
         // In fondo, al centro, ci sono i pallini delle pagine: i riquadri si fermano poco sopra.
-        Column(Modifier.weight(0.58f).fillMaxHeight().padding(bottom = 24.dp)) {
-            if (anyToggle && !vm.editing) QuickButtons(vm, chiarella, money, gemini, claude, dueffe, Modifier.fillMaxWidth().padding(top = 16.dp), Alignment.End)
+        Column(Modifier.weight(0.58f).fillMaxHeight().padding(top = if (logo) 44.dp else 0.dp, bottom = 24.dp)) {
+            if (anyToggle && !vm.editing) QuickButtons(vm, chiarella, money, gemini, claude, Modifier.fillMaxWidth().padding(top = 16.dp), Alignment.End)
             WorkBar(vm)
             tiles(Modifier.weight(1f))
         }
@@ -233,6 +235,9 @@ fun HomePage(vm: KansoViewModel) {
         tiles(Modifier.weight(1f))
         SearchBar(Modifier.padding(bottom = 40.dp)) { vm.searchOpen = true }
     }
+    if (logo) Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+        DueffeHomeButton(vm, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 10.dp))
+    }
     if (privateOpen && openPrivate != null) ModalCard({ privateOpen = false }) { PrivateSpaceContent(vm) { privateOpen = false } }
 }
 
@@ -240,7 +245,7 @@ private enum class TopBar { NONE, CLOCK, EDIT }
 
 /** Pulsanti rapidi in una riga sola: torcia, suoneria, rotazione e scorciatoie alle app. */
 @Composable
-private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean, gemini: Boolean, claude: Boolean, dueffe: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
+private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean, gemini: Boolean, claude: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, align)) {
         if (vm.prefs.showTorch) TorchButton()
         if (vm.prefs.showRinger) RingerButton(vm)
@@ -249,7 +254,6 @@ private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean,
         if (money) MoneyButton(vm)
         if (gemini) GeminiButton(vm)
         if (claude) ClaudeButton(vm)
-        if (dueffe) DueffeHomeButton(vm)
     }
 }
 

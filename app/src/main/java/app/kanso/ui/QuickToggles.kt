@@ -172,10 +172,11 @@ fun ClaudeButton(vm: KansoViewModel) {
     IconCircle(Icons.Rounded.Flare, "Apri Claude") { vm.launch(CLAUDE) }
 }
 
-/** Dueffe Home: il logo Dueffe, un tocco apre l'app. */
+/** Dueffe Home: il logo Dueffe da solo, senza cerchio, perché si riconosca; un tocco apre l'app. */
 @Composable
-fun DueffeHomeButton(vm: KansoViewModel) {
-    IconCircle(onClick = { vm.launch(DUEFFE_HOME) }) {
-        Image(painterResource(R.drawable.dueffe_mark), "Apri Dueffe Home", Modifier.size(34.dp))
-    }
+fun DueffeHomeButton(vm: KansoViewModel, modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.dueffe_mark), "Apri Dueffe Home",
+        modifier.size(52.dp).pressable(pressedScale = 0.9f) { vm.launch(DUEFFE_HOME) },
+    )
 }
