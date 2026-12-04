@@ -141,7 +141,8 @@ private class CalcParser(val s: String, val degrees: Boolean) {
             eat('√') -> unary().let { require(it.signum() >= 0); real(Math.sqrt(it.toDouble())) }
             c.isDigit() || c == '.' -> number()
             else -> {
-                val name = CalcFunctions.first { s.startsWith("$it(", i) }
+                // La parentesi dopo la funzione si può omettere (sin30): così funzionano anche i calcoli dettati.
+                val name = CalcFunctions.first { s.startsWith(it, i) }
                 i += name.length
                 function(name, power())
             }
@@ -195,6 +196,37 @@ fun formatNumber(n: BigDecimal): String {
         else -> r.toPlainString()
     }
     return text.replace('.', ',')
+}
+
+/** Le parole di un calcolo dettato e cosa diventano; prima le frasi più lunghe, così "diviso per" non diventa "÷×". */
+private val SpokenWords = listOf(
+    "aperta parentesi" to "(", "apri parentesi" to "(", "parentesi aperta" to "(",
+    "chiusa parentesi" to ")", "chiudi parentesi" to ")", "parentesi chiusa" to ")",
+    "radice quadrata di" to "√", "radice quadrata" to "√", "radice di" to "√", "radice" to "√",
+    "pi greco" to "π", "per cento" to "%", "percento" to "%",
+    "elevato alla" to "^", "elevato al" to "^", "elevato a" to "^", "alla" to "^",
+    "al quadrato" to "^2", "al cubo" to "^3", "fattoriale" to "!",
+    "seno di" to "sin", "seno" to "sin", "coseno di" to "cos", "coseno" to "cos", "tangente di" to "tan", "tangente" to "tan",
+    "logaritmo naturale di" to "ln", "logaritmo naturale" to "ln", "logaritmo di" to "log", "logaritmo" to "log",
+    "diviso per" to "÷", "diviso" to "÷", "fratto" to "÷", "moltiplicato per" to "×", "per" to "×", "x" to "×", "di" to "×",
+    "più" to "+", "meno" to "−", "virgola" to ".",
+    "zero" to "0", "uno" to "1", "due" to "2", "tre" to "3", "quattro" to "4", "cinque" to "5",
+    "sei" to "6", "sette" to "7", "otto" to "8", "nove" to "9", "dieci" to "10",
+)
+
+/**
+ * Un calcolo dettato al microfono ("3 per 4 più 1.500", "radice di 16") come espressione della calcolatrice;
+ * null se non resta niente da calcolare. I numeri all'italiana: punto per le migliaia, virgola per i decimali.
+ */
+fun spokenToExpression(spoken: String): String? {
+    var s = spoken.lowercase()
+        .replace(Regex("(?<=\\d)\\.(?=\\d{3}(\\D|$))"), "")
+        .replace(Regex("(?<=\\d),(?=\\d)"), ".")
+        .replace('*', '×').replace('/', '÷').replace(':', '÷').replace('-', '−')
+    SpokenWords.forEach { (words, symbol) -> s = s.replace(Regex("(?<!\\p{L})${Regex.escape(words)}(?!\\p{L})"), " $symbol ") }
+    // Restano solo i simboli e i nomi delle funzioni: via le parole che non c'entrano ("quanto fa", "e").
+    s = Regex("\\p{L}+").replace(s) { if (it.value in CalcFunctions || it.value == "π") it.value else "" }
+    return s.filter { !it.isWhitespace() }.ifEmpty { null }
 }
 
 /** I pezzi che "⌫" toglie in una volta sola. */

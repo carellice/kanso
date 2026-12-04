@@ -94,4 +94,17 @@ class LogicTest {
         assertEquals("0.", type(","))
         assertEquals("sin⁻¹(0,5", displayExpression("asin(0.5"))
     }
+
+    @Test fun spokenCalculations() {
+        assertEquals("3×4+2", spokenToExpression("3 per 4 più 2"))
+        assertEquals("1500÷3", spokenToExpression("1.500 diviso per 3"))
+        assertEquals("2.5×4", spokenToExpression("quanto fa 2,5 x 4"))
+        assertEquals("√16", spokenToExpression("radice quadrata di 16"))
+        assertEquals("2^3", spokenToExpression("due alla tre"))
+        assertEquals("10%×200", spokenToExpression("10 per cento di 200"))
+        assertEquals("sin30", spokenToExpression("seno di 30"))
+        assertEquals("(2+3)×4", spokenToExpression("aperta parentesi 2 + 3 chiusa parentesi per 4"))
+        assertEquals("5", calculate(spokenToExpression("seno di 30 per 10")!!, degrees = true)?.let(::formatNumber))
+        assertEquals(null, spokenToExpression("ciao"))
+    }
 }

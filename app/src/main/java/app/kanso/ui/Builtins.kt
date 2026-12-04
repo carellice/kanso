@@ -1,6 +1,12 @@
 package app.kanso.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -17,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,6 +72,7 @@ import app.kanso.data.Builtin
 import app.kanso.data.CalcEntry
 import app.kanso.data.displayExpression
 import app.kanso.data.pressKey
+import app.kanso.data.spokenToExpression
 import app.kanso.data.Memo
 import app.kanso.data.calculate
 import app.kanso.data.formatNumber
@@ -212,6 +221,15 @@ private fun CalculatorApp(vm: KansoViewModel) {
         if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let(::formatNumber) else null
     }
 
+    val context = LocalContext.current
+    // Il calcolo dettato: il riconoscimento vocale di Android, in italiano; si tiene la prima trascrizione che torna un numero.
+    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty().mapNotNull(::spokenToExpression)
+        val spoken = heard.firstOrNull { calculate(it, degrees) != null } ?: heard.firstOrNull()
+        if (spoken != null) { expression = spoken; done = false; history = false }
+        else if (result.resultCode == Activity.RESULT_OK) Toast.makeText(context, "Non ho capito il calcolo, riprova", Toast.LENGTH_SHORT).show()
+    }
+
     fun press(key: String) {
         when (key) {
             "inv" -> { inv = !inv; return }
@@ -234,6 +252,16 @@ private fun CalculatorApp(vm: KansoViewModel) {
                 SlotIcon(Builtin.CALCULATOR.slot, 36.dp)
                 Spacer(Modifier.width(14.dp))
                 Text(Builtin.CALCULATOR.slot.title, style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Detta il calcolo, per esempio: 12 per 3 più 5")
+                    runCatching { listen.launch(intent) }.onFailure {
+                        Toast.makeText(context, "Riconoscimento vocale non disponibile su questo telefono", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
                 IconCircle(Icons.Rounded.History, "Cronologia", active = history) { history = !history }
                 Text("Chiudi", style = MaterialTheme.typography.labelLarge, color = K.Paper,
                     modifier = Modifier.clip(CircleShape).pressable { vm.builtinOpen = null }.padding(12.dp))
