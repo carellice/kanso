@@ -39,8 +39,6 @@ class Prefs(context: Context) {
     var showDueffeHome by mutableStateOf(sp.getBoolean("showDueffeHome", true)); private set
     /** Compleanni dei contatti in Home: spenti finché non li si accende. */
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
-    /** Contatti a cui si sono già fatti gli auguri, come "giorno:id" (giorno = epochDay): il giorno dopo non contano più. */
-    var greeted by mutableStateOf(sp.getStringSet("greeted", emptySet())!!.toSet()); private set
     var landscape by mutableStateOf(sp.getBoolean("landscape", false)); private set
     /** Id dei widget di Android nella pagina Consapevolezza, in ordine. */
     var widgets by mutableStateOf(sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
@@ -126,11 +124,6 @@ class Prefs(context: Context) {
     fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
     fun saveShowDueffeHome(v: Boolean) { showDueffeHome = v; sp.edit().putBoolean("showDueffeHome", v).apply() }
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
-    /** Segna gli auguri fatti oggi a [contactId]; quelli dei giorni passati si buttano. */
-    fun saveGreeted(day: Long, contactId: Long) {
-        greeted = greeted.filter { it.startsWith("$day:") }.toSet() + "$day:$contactId"
-        sp.edit().putStringSet("greeted", greeted).apply()
-    }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
     fun saveLandscape(v: Boolean) { landscape = v; sp.edit().putBoolean("landscape", v).apply() }
     fun saveWidgets(list: List<Int>) {

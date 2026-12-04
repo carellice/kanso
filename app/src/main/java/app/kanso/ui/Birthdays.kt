@@ -1,9 +1,7 @@
 package app.kanso.ui
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.provider.ContactsContract
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -27,8 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +54,7 @@ import kotlin.math.sin
 
 /**
  * I compleanni di oggi in Home, se accesi nelle impostazioni: una scheda con la torta dello stile e i coriandoli
- * che cadono. Resta finché non si fanno gli auguri (o si segna "fatto"), così fa da promemoria per tutto il giorno.
+ * che cadono. Senza bottoni e sempre visibile per tutto il giorno, così fa da promemoria per gli auguri.
  */
 @Composable
 fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
@@ -66,12 +62,10 @@ fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
     val on = vm.prefs.showBirthdays
     // Si rilegge tornando in Home: il giorno può essere cambiato, o un contatto modificato.
     val today = remember(vm.returnSignal) { LocalDate.now() }
-    val all by produceState(emptyList<Birthday>(), on, today) {
+    val people by produceState(emptyList<Birthday>(), on, today) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         value = if (on && granted) withContext(Dispatchers.IO) { birthdaysOn(context, today) } else emptyList()
     }
-    val day = today.toEpochDay()
-    val people = all.filter { "$day:${it.contactId}" !in vm.prefs.greeted }
     AnimatedVisibility(
         people.isNotEmpty() && !vm.editing, modifier,
         enter = expandVertically(Motion.soft()) + fadeIn(tween(400)) + scaleIn(Motion.soft(), initialScale = 0.9f),
@@ -100,13 +94,6 @@ fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f)) {
                         if (people.size > 1) Text(person.name, style = MaterialTheme.typography.bodyLarge, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         person.age?.let { Text("Compie $it anni", style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
-                    }
-                    IconCircle(Icons.Rounded.Check, "Auguri già fatti a ${person.name}") { vm.prefs.saveGreeted(day, person.contactId) }
-                    Spacer(Modifier.width(8.dp))
-                    // Apre il contatto, da cui si sceglie come scrivergli o chiamarlo; gli auguri contano come fatti.
-                    PillButton("Auguri", Modifier.height(44.dp)) {
-                        vm.prefs.saveGreeted(day, person.contactId)
-                        vm.start(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.getLookupUri(person.contactId, person.lookupKey)))
                     }
                 }
             }
