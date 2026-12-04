@@ -36,6 +36,8 @@ import app.kanso.data.WorkMode
 import app.kanso.data.shiftEnd
 import app.kanso.data.shiftOn
 import app.kanso.data.Slot
+import app.kanso.data.Builtin
+import app.kanso.data.MemoStore
 import app.kanso.data.slotDefaults
 import java.time.Instant
 import java.time.LocalDateTime
@@ -88,6 +90,9 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** Lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
     var hubOpen by mutableStateOf<Slot?>(null)
     var slotPicker by mutableStateOf<Slot?>(null)
+    /** L'app di Kanso aperta sopra la Home (Note, Calcolatrice). */
+    var builtinOpen by mutableStateOf<Builtin?>(null)
+    val memos = MemoStore(app)
     var unlock by mutableStateOf<(() -> Unit)?>(null); private set
     /** Aumenta a ogni pressione del tasto Home, per tornare alla pagina centrale. */
     var homeSignal by mutableIntStateOf(0); private set
@@ -206,14 +211,15 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; editing = false
-        notesOpen = false; hubOpen = null; slotPicker = null
+        notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null
         unlock = null
         homeSignal++
     }
 
     /** Le app di uno slot: quelle scelte dall'utente, altrimenti le predefinite; solo se ancora installate. */
     fun slotApps(slot: Slot): List<String> =
-        (prefs.slotApps[slot] ?: slotDefaults[slot].orEmpty()).filter { pkg -> apps.isEmpty() || apps.any { it.pkg == pkg } }
+        (prefs.slotApps[slot] ?: slotDefaults[slot].orEmpty())
+            .filter { pkg -> apps.isEmpty() || Builtin.of(pkg) != null || apps.any { it.pkg == pkg } }
 
     /** Uno slot apre la sua app; con più app mostra l'elenco; senza app fa sceglierne una. */
     fun openSlot(slot: Slot, options: Bundle? = null) {
@@ -229,6 +235,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [options]: animazione che parte dall'icona; senza, l'app cresce dal centro. */
     fun launch(pkg: String, options: Bundle? = null) {
+        Builtin.of(pkg)?.let { builtinOpen = it; return }
         val intent = appsRepo.launchIntent(pkg) ?: return toast("App non disponibile")
         start(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), options)
     }

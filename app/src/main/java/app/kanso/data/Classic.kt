@@ -28,9 +28,6 @@ enum class Slot(val title: String, val key: String) {
 /** Le app di messaggi più comuni: se installate, entrano da sole nello slot Messaggi accanto agli SMS. */
 private val Messengers = listOf("com.whatsapp", "org.telegram.messenger", "com.whatsapp.w4b", "org.thoughtcrime.securesms")
 
-/** Le app di note più diffuse: Android non ha una categoria "note", quindi si prende la prima installata. */
-private val NoteApps = listOf("com.google.android.keep", "com.samsung.android.app.notes", "com.miui.notes", "com.oneplus.note", "com.coloros.note", "com.microsoft.office.onenote", "com.evernote", "md.obsidian", "notion.id")
-
 private fun selector(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
 
 /** Le app predefinite per ogni slot; lista vuota se il telefono non ne ha una. */
@@ -46,9 +43,10 @@ fun AppsRepository.slotDefaults(installed: Set<String>): Map<Slot, List<String>>
         Slot.MUSIC -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_MUSIC)))
         Slot.BROWSER -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_BROWSER)) ?: resolve(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))))
         Slot.MAIL -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_EMAIL)) ?: resolve(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))))
-        Slot.NOTES -> listOfNotNull(NoteApps.firstOrNull { it in installed })
-        Slot.CALCULATOR -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_CALCULATOR)))
+        // Note e Calcolatrice: quelle di Kanso, finché l'utente non ne sceglie altre.
+        Slot.NOTES -> listOf(Builtin.NOTES.id)
+        Slot.CALCULATOR -> listOf(Builtin.CALCULATOR.id)
         Slot.CALENDAR -> listOfNotNull(resolve(selector(Intent.CATEGORY_APP_CALENDAR)))
         Slot.ALARM -> listOfNotNull(resolve(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
-    }.distinct().filter { it in installed }
+    }.distinct().filter { it in installed || Builtin.of(it) != null }
 }

@@ -49,4 +49,16 @@ class LogicTest {
         assertEquals(null, shiftEnd(mon.atTime(10, 0)) { shiftOn(it, WorkMode.NONE, 0b1111111, Shift(0, 1440), emptyMap()) })
     }
 
+    @Test fun calculator() {
+        fun calc(e: String) = calculate(e)?.let(::formatNumber)
+        assertEquals("14", calc("2+3×4"))
+        assertEquals("-1,5", calc("−3÷2"))
+        assertEquals("0,333333333333", calc("1÷3"))
+        assertEquals("25", calc("50%×50"))
+        assertEquals("1", calc("0.1+0.2+0.7"))
+        assertEquals("6", calc("2×−3+12"))
+        assertEquals(null, calc("5÷0"))
+        assertEquals(null, calc("5+"))
+        assertEquals(null, calc(""))
+    }
 }

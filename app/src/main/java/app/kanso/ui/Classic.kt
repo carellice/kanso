@@ -48,13 +48,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kanso.KansoViewModel
+import app.kanso.data.AppEntry
+import app.kanso.data.Builtin
+import app.kanso.data.Category
 import app.kanso.data.NotificationCollector
 import app.kanso.data.Slot
 import app.kanso.data.normalize
 
 /** Icona dello slot disegnata per lo stile in uso; è una maschera bianca che si colora col tema. */
 @Composable
-private fun SlotIcon(slot: Slot, size: Dp, modifier: Modifier = Modifier) {
+internal fun SlotIcon(slot: Slot, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val style = K.style().name.lowercase()
     // Nomi fissi (classic_<stile>_<slot>), protetti dallo shrink in res/raw/keep_classic.xml.
@@ -163,9 +166,9 @@ fun SlotHub(vm: KansoViewModel, slot: Slot) {
                         .padding(horizontal = 8.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(vm.appsRepo, pkg, 44.dp)
+                    EntryIcon(vm, pkg, 44.dp)
                     Spacer(Modifier.width(16.dp))
-                    Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                    Text(vm.byPkg[pkg]?.label ?: Builtin.of(pkg)?.title ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
                     Badge(NotificationCollector.unread[pkg] ?: 0)
                 }
             }
@@ -187,7 +190,9 @@ fun SlotPicker(vm: KansoViewModel, slot: Slot) {
     // In cima le app già scelte all'apertura; l'ordine non cambia mentre si tocca, così le righe non saltano sotto il dito.
     val list = remember(vm.apps, query) {
         val q = normalize(query.trim())
-        vm.apps.filter { q.isEmpty() || normalize(it.label).contains(q) }
+        // Le app di Kanso per questo slot stanno in cima, scelte come le altre.
+        (Builtin.entries.filter { it.slot == slot }.map { AppEntry(it.id, it.title, Category.ALTRO) } + vm.apps)
+            .filter { q.isEmpty() || normalize(it.label).contains(q) }
             .sortedBy { if (it.pkg in initial) initial.indexOf(it.pkg) else Int.MAX_VALUE }
     }
     Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding()) {
@@ -212,7 +217,7 @@ fun SlotPicker(vm: KansoViewModel, slot: Slot) {
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(vm.appsRepo, app.pkg, 40.dp)
+                    EntryIcon(vm, app.pkg, 40.dp)
                     Spacer(Modifier.width(16.dp))
                     Text(app.label, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
                     if (on) Icon(Icons.Rounded.Check, "Scelta", Modifier.size(22.dp), tint = K.Shu)
@@ -225,4 +230,12 @@ fun SlotPicker(vm: KansoViewModel, slot: Slot) {
                 .clip(CircleShape).pressable { vm.prefs.saveSlotApps(slot, null); vm.slotPicker = null }.padding(12.dp),
         )
     }
+}
+
+/** L'icona di un'app dello slot: quella di Android, o il disegno dello stile per le app di Kanso. */
+@Composable
+private fun EntryIcon(vm: KansoViewModel, pkg: String, size: Dp) {
+    val builtin = Builtin.of(pkg)
+    if (builtin == null) AppIcon(vm.appsRepo, pkg, size)
+    else Box(Modifier.size(size).skin(RoundedCornerShape(28), elevation = 2.dp), contentAlignment = Alignment.Center) { SlotIcon(builtin.slot, size * 0.62f) }
 }
