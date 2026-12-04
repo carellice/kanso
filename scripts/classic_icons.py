@@ -1,6 +1,7 @@
 """Ritaglia le tavole 4x3 di branding/classic in 60 maschere alpha (bianco + trasparenza) per res/drawable-nodpi.
 
-Il nono riquadro delle tavole (la cartella File) non si usa più: l'icona Note viene da branding/classic/notes.
+Il nono riquadro delle tavole (la cartella File) non si usa più: l'icona Note viene da branding/classic/notes,
+la torta dei compleanni da branding/classic/birthday.
 
 Uso: python scripts/classic_icons.py   (dalla radice del progetto)
 """
@@ -59,4 +60,6 @@ for style, sheet in SHEETS.items():
         if SLOTS[i]:
             icon.save(OUT / f"classic_{style}_{SLOTS[i]}.png", optimize=True)
     to_icon(ink_of(ROOT / f"branding/classic/notes/classic-{style}-notes.png")).save(OUT / f"classic_{style}_notes.png", optimize=True)
+    # La torta dei compleanni in Home.
+    to_icon(ink_of(ROOT / f"branding/classic/birthday/classic-{style}-birthday.png")).save(OUT / f"classic_{style}_birthday.png", optimize=True)
 print("ok", len(list(OUT.glob("classic_*.png"))))

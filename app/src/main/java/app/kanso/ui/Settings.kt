@@ -1,6 +1,9 @@
 package app.kanso.ui
 
+import android.Manifest
 import android.app.role.RoleManager
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -58,6 +61,8 @@ import app.kanso.data.LockMode
 @Composable
 fun SettingsSheet(vm: KansoViewModel) {
     val context = LocalContext.current
+    // I compleanni vengono dai contatti: il permesso si chiede accendendoli.
+    val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val p = vm.prefs
     var settingPin by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
@@ -128,6 +133,13 @@ fun SettingsSheet(vm: KansoViewModel) {
                         ) { vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                         Divider()
                         Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
+                        Divider()
+                        Toggle("Compleanni in Home", "Chi compie gli anni oggi, tra i tuoi contatti, con il promemoria per gli auguri", p.showBirthdays) { on ->
+                            p.saveShowBirthdays(on)
+                            if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                                askContacts.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        }
                         Divider()
                         Toggle("Pulsante torcia", "In alto nella Home, accanto all'orologio", p.showTorch, p::saveShowTorch)
                         Divider()

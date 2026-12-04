@@ -107,4 +107,16 @@ class LogicTest {
         assertEquals("5", calculate(spokenToExpression("seno di 30 per 10")!!, degrees = true)?.let(::formatNumber))
         assertEquals(null, spokenToExpression("ciao"))
     }
+
+    @Test fun birthdays() {
+        val (day, year) = parseBirthday("1990-05-12")!!
+        assertEquals(java.time.MonthDay.of(5, 12), day); assertEquals(1990, year)
+        assertEquals(java.time.MonthDay.of(5, 12) to null, parseBirthday("--05-12"))
+        assertEquals(java.time.MonthDay.of(5, 12) to 1990, parseBirthday("19900512"))
+        assertEquals(null, parseBirthday("domani"))
+        val leap = java.time.MonthDay.of(2, 29)
+        assertTrue(isBirthday(java.time.LocalDate.of(2027, 2, 28), leap))
+        assertFalse(isBirthday(java.time.LocalDate.of(2028, 2, 28), leap))
+        assertTrue(isBirthday(java.time.LocalDate.of(2028, 2, 29), leap))
+    }
 }

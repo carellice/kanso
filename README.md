@@ -19,6 +19,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 
 - **Home**: ogni riquadro apre l'app predefinita; tenendolo premuto se ne scelgono altre.
 - **App di Kanso**: Note e Calcolatrice fatte per il launcher, nello stile grafico scelto. Sono le predefinite dei loro riquadri; tenendo premuto il riquadro si può scegliere un'altra app al loro posto. Le note restano solo sul telefono. La calcolatrice ha parentesi, cronologia e, dal tasto Funzioni, √, π, potenze, fattoriale, seno, coseno e tangente (in gradi o radianti, anche inversi), ln e log. Col microfono si detta il calcolo ("12 per 3 più 5", "radice di 16"); nello stile Dueffe ha lo sfondo animato della Home. Con più app (SMS, WhatsApp, Telegram…) mostra l'elenco, coi numeri delle notifiche.
+- **Compleanni** (facoltativi, dalle impostazioni): chi compie gli anni oggi tra i contatti compare in Home con la torta dello stile e i coriandoli, e resta lì come promemoria finché non fai gli auguri.
 - **Ricerca universale**: app, contatti, indirizzi (aperti in Google Maps), siti e ricerca web. Il risultato evidenziato si apre con Invio.
 - **Pulsanti rapidi** in alto nella Home: torcia e suoneria/vibrazione (senza toccare il Non disturbare), ognuno nascondibile dalle impostazioni.
 - **App di lavoro**: in orario di lavoro la Home mostra il controllo Personale | Lavoro. Orario fisso (giorni e ore) oppure turni impostati settimana per settimana, anche di notte. Dalla Home si prendono ferie o un permesso, e il controllo sparisce finché dura.
@@ -31,7 +32,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 
 - Accesso ai dati di utilizzo: tempo schermo e sblocchi (resta sul telefono).
 - Lettura notifiche: solo per il riassunto.
-- Contatti: solo per la ricerca.
+- Contatti: solo per la ricerca e i compleanni.
 - Calendario (sola lettura): solo per l'agenda.
 - Internet: solo per il riassunto AI.
 
