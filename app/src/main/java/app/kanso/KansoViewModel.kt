@@ -37,6 +37,7 @@ import app.kanso.data.shiftEnd
 import app.kanso.data.shiftOn
 import app.kanso.data.Slot
 import app.kanso.data.Builtin
+import app.kanso.data.CalcHistory
 import app.kanso.data.MemoStore
 import app.kanso.data.slotDefaults
 import java.time.Instant
@@ -93,6 +94,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** L'app di Kanso aperta sopra la Home (Note, Calcolatrice). */
     var builtinOpen by mutableStateOf<Builtin?>(null)
     val memos = MemoStore(app)
+    val calcHistory = CalcHistory(app)
     var unlock by mutableStateOf<(() -> Unit)?>(null); private set
     /** Aumenta a ogni pressione del tasto Home, per tornare alla pagina centrale. */
     var homeSignal by mutableIntStateOf(0); private set

@@ -61,4 +61,37 @@ class LogicTest {
         assertEquals(null, calc("5+"))
         assertEquals(null, calc(""))
     }
+
+    @Test fun scientific() {
+        fun calc(e: String, deg: Boolean = false) = calculate(e, deg)?.let(::formatNumber)
+        assertEquals("20", calc("(2+3)×4"))
+        assertEquals("20", calc("4(2+3"))
+        assertEquals("-9", calc("−3^2"))
+        assertEquals("512", calc("2^3^2"))
+        assertEquals("120", calc("5!"))
+        assertEquals("4", calc("√(16)"))
+        assertEquals("1", calc("sin(90)", deg = true))
+        assertEquals("0", calc("sin(180)", deg = true))
+        assertEquals("90", calc("asin(1)", deg = true))
+        assertEquals("2", calc("log(100)"))
+        assertEquals("1", calc("ln(e)"))
+        assertEquals("6,28318530718", calc("2π"))
+        assertEquals("1E+15", calc("1E+15"))
+        assertEquals(null, calc("ln(0)"))
+        assertEquals(null, calc("tan(90)", deg = true))
+        assertEquals(null, calc("2.5!"))
+    }
+
+    @Test fun calculatorKeys() {
+        fun type(vararg keys: String) = keys.fold("" to false) { (e, done), k -> pressKey(e, k, done) to (k == "=") }.first
+        assertEquals("(2+3)", type("()", "2", "+", "3", "()"))
+        assertEquals("sin(", type("1", "=", "sin"))
+        assertEquals("2×", type("2", "+", "×"))
+        assertEquals("2×−", type("2", "×", "−"))
+        assertEquals("", type("1", "sin", "⌫", "⌫"))
+        assertEquals("5", type("2", "+", "3", "="))
+        assertEquals("5×", type("2", "+", "3", "=", "×"))
+        assertEquals("0.", type(","))
+        assertEquals("sin⁻¹(0,5", displayExpression("asin(0.5"))
+    }
 }

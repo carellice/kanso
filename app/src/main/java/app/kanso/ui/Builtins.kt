@@ -1,6 +1,26 @@
 package app.kanso.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kanso.KansoViewModel
 import app.kanso.data.Builtin
+import app.kanso.data.CalcEntry
+import app.kanso.data.displayExpression
+import app.kanso.data.pressKey
 import app.kanso.data.Memo
 import app.kanso.data.calculate
 import app.kanso.data.formatNumber
@@ -154,65 +177,101 @@ private fun NoteEditor(vm: KansoViewModel, id: Long, close: () -> Unit) {
 
 // --- Calcolatrice ----------------------------------------------------------------------------------
 
-private val Operators = "+−×÷"
-
-/** I tasti, riga per riga; "0" occupa due posti. */
-private val Keys = listOf(
-    listOf("C", "⌫", "%", "÷"),
+/** I tasti di sempre, riga per riga. */
+private val MainKeys = listOf(
+    listOf("AC", "()", "%", "÷"),
     listOf("7", "8", "9", "×"),
     listOf("4", "5", "6", "−"),
     listOf("1", "2", "3", "+"),
-    listOf("0", ",", "="),
+    listOf("0", ",", "⌫", "="),
 )
 
-/** L'espressione dopo un tasto premuto; [done] dice se si è appena premuto "=". */
-private fun press(expression: String, key: String, done: Boolean): String {
-    val last = expression.lastOrNull()
-    return when {
-        key == "C" -> ""
-        key == "⌫" -> if (done) "" else expression.dropLast(1)
-        key == "=" -> calculate(expression)?.let { formatNumber(it).replace(',', '.') } ?: expression
-        // Dopo "=" una cifra comincia un conto nuovo, un operatore continua col risultato.
-        key[0].isDigit() -> (if (done) "" else expression) + key
-        key == "," -> {
-            val number = (if (done) "" else expression).takeLastWhile { it.isDigit() || it == '.' }
-            if ('.' in number) expression else (if (done) "" else expression) + (if (number.isEmpty()) "0." else ".")
-        }
-        key == "%" -> if (last != null && (last.isDigit() || last == '%')) expression + "%" else expression
-        // Il meno va bene anche all'inizio o dopo × e ÷ (numero negativo); gli altri operatori sostituiscono l'ultimo.
-        key == "−" && (last == null || last == '×' || last == '÷') -> expression + key
-        last == null -> expression
-        last in Operators || last == '.' -> expression.trimEnd { it in Operators || it == '.' }.let { if (it.isEmpty()) it else it + key }
-        else -> expression + key
-    }
-}
+/** I tasti scientifici, come (etichetta, tasto): con Inv attivo alcuni diventano il loro inverso. */
+private fun scientificKeys(inv: Boolean, degrees: Boolean) = listOf(
+    listOf(if (inv) "x²" to "x²" else "√" to "√", "π" to "π", "^" to "^", "!" to "!"),
+    listOf(
+        (if (degrees) "Deg" else "Rad") to "mode",
+        if (inv) "sin⁻¹" to "asin" else "sin" to "sin",
+        if (inv) "cos⁻¹" to "acos" else "cos" to "cos",
+        if (inv) "tan⁻¹" to "atan" else "tan" to "tan",
+    ),
+    listOf("Inv" to "inv", "e" to "e", if (inv) "eˣ" to "eˣ" else "ln" to "ln", if (inv) "10ˣ" to "10ˣ" else "log" to "log"),
+)
+
+private enum class KeyKind { DIGIT, OPERATOR, ACCENT, CLEAR, FUNCTION, ON }
 
 @Composable
 private fun CalculatorApp(vm: KansoViewModel) {
     var expression by rememberSaveable { mutableStateOf("") }
     var done by rememberSaveable { mutableStateOf(false) }
-    val preview = remember(expression) { if (expression.any { it in Operators || it == '%' }) calculate(expression)?.let(::formatNumber) else null }
-    Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
-        AppHeader(Builtin.CALCULATOR, "Chiudi") { vm.builtinOpen = null }
-        // Il display: l'espressione grande, sotto il risultato mentre si scrive.
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.End,
-        ) {
-            Text(
-                expression.ifEmpty { "0" }.replace('.', ','),
-                style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Light, fontSize = if (expression.length > 12) 36.sp else 52.sp),
-                color = K.Paper, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            Text(preview?.let { "= $it" } ?: " ", style = MaterialTheme.typography.titleLarge, color = K.Muted, maxLines = 1)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var inv by rememberSaveable { mutableStateOf(false) }
+    var degrees by rememberSaveable { mutableStateOf(true) }
+    var history by rememberSaveable { mutableStateOf(false) }
+    val preview = remember(expression, degrees) {
+        if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let(::formatNumber) else null
+    }
+
+    fun press(key: String) {
+        when (key) {
+            "inv" -> { inv = !inv; return }
+            "mode" -> { degrees = !degrees; return }
+            "=" -> calculate(expression, degrees)?.let { result ->
+                if (preview != null) vm.calcHistory.add(CalcEntry(displayExpression(expression), formatNumber(result)))
+            }
         }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(if (K.metro) 6.dp else 12.dp)) {
-            Keys.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(if (K.metro) 6.dp else 12.dp)) {
-                    row.forEach { key ->
-                        CalcKey(key, Modifier.weight(if (key == "0") 2f else 1f)) {
-                            expression = press(expression, key, done)
-                            done = key == "="
+        expression = pressKey(expression, key, done, degrees)
+        done = key == "="
+        // Come nelle calcolatrici scientifiche: Inv vale per un solo tasto.
+        if (inv && key != "x²" && key != "^") inv = false
+    }
+
+    Box(Modifier.fillMaxSize().backdrop(cloth = true)) {
+        // Dueffe: le nebulose e il pulviscolo che sale, come nella Home.
+        if (K.dueffe) Aurora()
+        Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
+            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                SlotIcon(Builtin.CALCULATOR.slot, 36.dp)
+                Spacer(Modifier.width(14.dp))
+                Text(Builtin.CALCULATOR.slot.title, style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                IconCircle(Icons.Rounded.History, "Cronologia", active = history) { history = !history }
+                Text("Chiudi", style = MaterialTheme.typography.labelLarge, color = K.Paper,
+                    modifier = Modifier.clip(CircleShape).pressable { vm.builtinOpen = null }.padding(12.dp))
+            }
+            BackHandler(history) { history = false }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(history, Modifier.fillMaxSize(), label = "display", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }) { showHistory ->
+                    if (showHistory) CalcHistoryList(vm) { entry ->
+                        expression = entry.result.replace(',', '.'); done = true; history = false
+                    } else CalcDisplay(expression, preview, expanded)
+                }
+            }
+            ExpandHandle(expanded, degrees) { expanded = it }
+            val gap = if (K.metro) 6.dp else 10.dp
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+                AnimatedVisibility(expanded, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        scientificKeys(inv, degrees).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                row.forEach { (label, key) ->
+                                    val on = key == "inv" && inv
+                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, 46.dp, Modifier.weight(1f)) { press(key) }
+                                }
+                            }
+                        }
+                    }
+                }
+                val height by animateDpAsState(if (expanded) 56.dp else 68.dp, Motion.soft(), label = "keyHeight")
+                MainKeys.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        row.forEach { key ->
+                            val kind = when (key) {
+                                "=" -> KeyKind.ACCENT
+                                "AC" -> KeyKind.CLEAR
+                                "÷", "×", "−", "+", "%", "()" -> KeyKind.OPERATOR
+                                else -> KeyKind.DIGIT
+                            }
+                            CalcKey(key, kind, height, Modifier.weight(1f)) { press(key) }
                         }
                     }
                 }
@@ -221,35 +280,117 @@ private fun CalculatorApp(vm: KansoViewModel) {
     }
 }
 
+/** Il display: l'espressione grande, che rimpicciolisce quando si allunga, e sotto il risultato mentre si scrive. */
 @Composable
-private fun CalcKey(key: String, modifier: Modifier, onClick: () -> Unit) {
-    val accent = key == "="
-    val operator = key in Operators || key == "%"
+private fun CalcDisplay(expression: String, preview: String?, expanded: Boolean) {
+    val text = displayExpression(expression).ifEmpty { "0" }
+    val size = when {
+        text.length > 18 -> 30.sp
+        text.length > 11 || expanded -> 40.sp
+        else -> 56.sp
+    }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.End,
+    ) {
+        Text(
+            text, style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Light, fontSize = size, lineHeight = size * 1.15f),
+            color = K.Paper, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis,
+        )
+        Text(preview?.let { "= $it" } ?: " ", style = MaterialTheme.typography.titleLarge, color = K.Muted, maxLines = 1)
+    }
+}
+
+/** La cronologia al posto del display: il conto più recente in basso, vicino ai tasti. Un tocco riprende il risultato. */
+@Composable
+private fun CalcHistoryList(vm: KansoViewModel, onPick: (CalcEntry) -> Unit) {
+    val entries = vm.calcHistory.entries
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("Cronologia", Modifier.weight(1f))
+            if (entries.isNotEmpty()) Text("Cancella", style = MaterialTheme.typography.labelLarge, color = K.Alert,
+                modifier = Modifier.clip(CircleShape).pressable { vm.calcHistory.clear() }.padding(10.dp))
+        }
+        if (entries.isEmpty()) Text(
+            "Nessun conto ancora. Quelli che chiudi con = compaiono qui.",
+            style = MaterialTheme.typography.bodyLarge, color = K.Muted, modifier = Modifier.padding(12.dp),
+        ) else LazyColumn(Modifier.weight(1f), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
+            items(entries) { entry ->
+                Column(
+                    Modifier.fillMaxWidth().skin(RoundedCornerShape(if (K.metro) 0.dp else 20.dp), elevation = 2.dp)
+                        .pressable(pressedScale = 0.98f) { onPick(entry) }.padding(horizontal = 18.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text(entry.expression, style = MaterialTheme.typography.bodyMedium, color = K.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("= ${entry.result}", style = MaterialTheme.typography.titleLarge, color = K.Paper, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * La maniglia tra display e tasti: un tocco, o un trascinamento verso l'alto, apre i tasti scientifici.
+ * A destra l'unità degli angoli in uso.
+ */
+@Composable
+private fun ExpandHandle(expanded: Boolean, degrees: Boolean, onChange: (Boolean) -> Unit) {
+    val turn by animateFloatAsState(if (expanded) 180f else 0f, Motion.soft(), label = "chevron")
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
+            .pointerInput(expanded) {
+                var drag = 0f
+                detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = {
+                    if (drag < -40f && !expanded) onChange(true)
+                    if (drag > 40f && expanded) onChange(false)
+                }) { _, dy -> drag += dy }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.clip(CircleShape).skin(CircleShape, K.SurfaceHigh, elevation = 2.dp).pressable { onChange(!expanded) }
+                .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.KeyboardArrowUp, null, Modifier.size(20.dp).rotate(turn), tint = K.Shu)
+            Spacer(Modifier.width(6.dp))
+            Text(if (expanded) "Meno funzioni" else "Funzioni", style = MaterialTheme.typography.labelLarge, color = K.Paper)
+        }
+        Spacer(Modifier.weight(1f))
+        Text(if (degrees) "DEG" else "RAD", style = MaterialTheme.typography.labelSmall, color = K.Muted)
+    }
+}
+
+@Composable
+private fun CalcKey(label: String, kind: KeyKind, height: Dp, modifier: Modifier, onClick: () -> Unit) {
     val shape = when {
         K.metro -> RoundedCornerShape(0.dp)
-        K.nothing || K.skeuo -> CircleShape
+        K.nothing || K.skeuo || kind == KeyKind.FUNCTION || kind == KeyKind.ON -> CircleShape
         else -> RoundedCornerShape(30)
     }
+    val accent = kind == KeyKind.ACCENT || kind == KeyKind.ON
     Box(
-        modifier.height(68.dp)
+        modifier.height(height)
             .then(
                 when {
-                    accent && K.skeuo -> Modifier.brass()
+                    accent && K.skeuo -> Modifier.brass(shape)
                     accent && K.dueffe -> Modifier.gold(shape)
                     accent -> Modifier.skin(shape, K.Shu, elevation = 3.dp)
-                    operator || key == "C" || key == "⌫" -> Modifier.skin(shape, K.SurfaceHigh, elevation = 3.dp)
-                    else -> Modifier.skin(shape, elevation = 3.dp)
+                    kind == KeyKind.DIGIT -> Modifier.skin(shape, elevation = 3.dp)
+                    else -> Modifier.skin(shape, K.SurfaceHigh, elevation = 3.dp)
                 },
             )
             .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            key, style = MaterialTheme.typography.headlineSmall,
+        if (label == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, "Cancella", Modifier.size(24.dp), tint = K.Paper)
+        else Text(
+            if (label == "()") "( )" else label,
+            style = if (kind == KeyKind.FUNCTION || kind == KeyKind.ON) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
             color = when {
                 accent && K.dueffe -> DF.OnPrimary
                 accent -> if (K.metro) K.Paper else K.Ink
-                operator -> K.Shu
+                kind == KeyKind.OPERATOR || kind == KeyKind.CLEAR -> K.Shu
                 else -> K.Paper
             },
         )

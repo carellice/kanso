@@ -206,7 +206,7 @@ private fun Modifier.pageTransition(pager: PagerState, page: Int) = graphicsLaye
 @Composable
 private fun Glow(pager: PagerState) {
     if (K.metro || K.nothing) return // Metro e Nothing: nero pieno, nessun alone.
-    if (K.dueffe) return Aurora(pager)
+    if (K.dueffe) return Aurora { pager.currentPage + pager.currentPageOffsetFraction }
     Box(
         Modifier.fillMaxSize().drawBehind {
             val pos = pager.currentPage + pager.currentPageOffsetFraction // 0..2
@@ -229,9 +229,12 @@ private fun Glow(pager: PagerState) {
     )
 }
 
-/** Dueffe: nebulose oro e ambra che derivano piano, e pulviscolo avorio che sale e scintilla. Segue lo scorrimento. */
+/**
+ * Dueffe: nebulose oro e ambra che derivano piano, e pulviscolo avorio che sale e scintilla.
+ * Segue lo scorrimento: [page] è la pagina visibile, anche frazionaria (0 fuori dalla Home).
+ */
 @Composable
-private fun Aurora(pager: PagerState) {
+internal fun Aurora(page: () -> Float = { 0f }) {
     val t by androidx.compose.animation.core.rememberInfiniteTransition(label = "aurora").animateFloat(
         0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(32_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift",
     )
@@ -239,8 +242,7 @@ private fun Aurora(pager: PagerState) {
     Box(
         Modifier.fillMaxSize().drawBehind {
             val a = t * 2f * Math.PI.toFloat()
-            val pos = pager.currentPage + pager.currentPageOffsetFraction
-            val shift = -pos * size.width * 0.12f
+            val shift = -page() * size.width * 0.12f
             fun nebula(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) {
                 val c = Offset(cx + shift, cy)
                 drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), c, r), r, c)
