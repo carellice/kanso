@@ -191,7 +191,7 @@ object Summarizer {
         )
     }
 
-    private suspend fun run(
+    internal suspend fun run(
         account: String, token: String, system: String, user: String, maxTokens: Int = 600, temperature: Double? = null,
     ): String = withContext(Dispatchers.IO) {
         val body = JSONObject()

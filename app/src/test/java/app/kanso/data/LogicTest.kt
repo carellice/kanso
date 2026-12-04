@@ -12,6 +12,14 @@ class LogicTest {
         listOf("instagram", "meteo domani", "via", "pizza margherita").forEach { assertFalse(it, looksLikeAddress(it)) }
     }
 
+    @Test fun eventKinds() {
+        val titles = listOf("compleanno di anna", "riunione", "boh")
+        val k = parseKinds("1=COMPLEANNO\n2: lavoro\n3=INVENTATA", titles)
+        assertEquals(EventKind.COMPLEANNO, k["compleanno di anna"])
+        assertEquals(EventKind.LAVORO, k["riunione"])
+        assertEquals(EventKind.ALTRO, k["boh"])
+    }
+
     @Test fun urls() {
         assertTrue(looksLikeUrl("github.com"))
         assertTrue(looksLikeUrl("https://example.org/x"))

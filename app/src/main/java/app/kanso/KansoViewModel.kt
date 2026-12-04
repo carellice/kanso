@@ -25,6 +25,8 @@ import app.kanso.data.AppEntry
 import app.kanso.data.AppsRepository
 import app.kanso.data.Category
 import app.kanso.data.DayUsage
+import app.kanso.data.EventKind
+import app.kanso.data.EventKinds
 import app.kanso.data.LockMode
 import app.kanso.data.NoteStore
 import app.kanso.data.NotificationCollector
@@ -201,7 +203,21 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshAgenda() = viewModelScope.launch {
         hasCalendarAccess = ctx.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
         agenda = if (hasCalendarAccess) app.kanso.data.loadAgenda(ctx, AGENDA_DAYS) else emptyList()
+        if (smartAgenda && !classifying) {
+            classifying = true
+            try {
+                if (eventKinds.isEmpty()) eventKinds = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EventKinds.read(ctx) }
+                eventKinds = EventKinds.classify(ctx, prefs.cfAccount, prefs.cfToken, agenda.map { it.title })
+            } finally { classifying = false }
+        }
     }
+
+    /** Agenda illustrata: accesa nelle impostazioni e con le chiavi di Cloudflare. */
+    val smartAgenda get() = prefs.smartAgenda && prefs.cfAccount.isNotBlank() && prefs.cfToken.isNotBlank()
+    /** Tipo di ogni impegno, per titolo (vedi [EventKinds.key]). */
+    var eventKinds by mutableStateOf<Map<String, EventKind>>(emptyMap()); private set
+    private var classifying = false
+    fun kindOf(e: app.kanso.data.AgendaEvent): EventKind? = if (smartAgenda) eventKinds[EventKinds.key(e.title)] else null
 
     /** Mostra il percorso verso il luogo di un impegno (si avvia a mano): Google Maps se c'è, altrimenti l'app di mappe. */
     fun navigate(place: String) {

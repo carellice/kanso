@@ -204,6 +204,17 @@ fun SettingsSheet(vm: KansoViewModel) {
                     }
                 },
                 {
+                    Section("Agenda") {
+                        val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
+                        Toggle(
+                            "Agenda illustrata",
+                            if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
+                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Serve la chiave di Cloudflare, qui sotto",
+                            p.smartAgenda,
+                        ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
+                    }
+                },
+                {
                     Section("Riassunto AI") {
                         var account by remember { mutableStateOf(p.cfAccount) }
                         var token by remember { mutableStateOf(p.cfToken) }
@@ -211,7 +222,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                         Text(
                             "Usa Cloudflare Workers AI con la tua chiave personale. Crea un token API con il permesso «Workers AI» " +
                                 "su dash.cloudflare.com. Il testo delle notifiche lascia il telefono solo quando premi «Riassumi». " +
-                                "Gli impegni dei prossimi 7 giorni vengono inviati per il riassunto dell'agenda in Home.",
+                                "Con l'agenda illustrata vengono inviati solo i titoli degli impegni nuovi, per sceglierne l'icona.",
                             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                         )
                         Spacer(Modifier.height(16.dp))

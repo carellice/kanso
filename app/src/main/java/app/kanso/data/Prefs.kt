@@ -39,6 +39,8 @@ class Prefs(context: Context) {
     var showDueffeHome by mutableStateOf(sp.getBoolean("showDueffeHome", true)); private set
     /** Compleanni dei contatti in Home: spenti finché non li si accende. */
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
+    /** Agenda illustrata: icone e filtri per tipo di impegno, scelti con l'AI. Spenta finché non la si accende. */
+    var smartAgenda by mutableStateOf(sp.getBoolean("smartAgenda", false)); private set
     var landscape by mutableStateOf(sp.getBoolean("landscape", false)); private set
     /** Id dei widget di Android nella pagina Consapevolezza, in ordine. */
     var widgets by mutableStateOf(sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
@@ -125,6 +127,7 @@ class Prefs(context: Context) {
     fun saveShowDueffeHome(v: Boolean) { showDueffeHome = v; sp.edit().putBoolean("showDueffeHome", v).apply() }
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
+    fun saveSmartAgenda(v: Boolean) { smartAgenda = v; sp.edit().putBoolean("smartAgenda", v).apply() }
     fun saveLandscape(v: Boolean) { landscape = v; sp.edit().putBoolean("landscape", v).apply() }
     fun saveWidgets(list: List<Int>) {
         widgets = list
