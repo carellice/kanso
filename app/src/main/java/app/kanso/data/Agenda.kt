@@ -69,3 +69,19 @@ fun dayKey(time: Long, utc: Boolean): Int {
 }
 
 fun eventUri(id: Long) = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
+
+/** Chiede subito ai calendari dei vari account di sincronizzarsi col server, senza aspettare il loro turno. */
+suspend fun requestCalendarSync(context: Context) = withContext(Dispatchers.IO) {
+    runCatching {
+        val accounts = context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE),
+            null, null, null,
+        )?.use { c -> buildSet { while (c.moveToNext()) add(android.accounts.Account(c.getString(0), c.getString(1))) } }.orEmpty()
+        val extras = android.os.Bundle().apply {
+            putBoolean(android.content.ContentResolver.SYNC_EXTRAS_MANUAL, true)
+            putBoolean(android.content.ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+        }
+        accounts.forEach { android.content.ContentResolver.requestSync(it, CalendarContract.AUTHORITY, extras) }
+    }
+}

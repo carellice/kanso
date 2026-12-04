@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ShoppingCart
@@ -118,8 +119,11 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
         item {
             Box(Modifier.statusBarsPadding()) {
                 PageHeader("Prossimi $AGENDA_DAYS giorni", "Agenda") {
-                    if (vm.hasCalendarAccess) IconCircle(Icons.Rounded.Add, "Nuovo impegno") {
-                        vm.start(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
+                    if (vm.hasCalendarAccess) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconCircle(Icons.Rounded.Refresh, "Aggiorna gli impegni", active = vm.agendaSyncing) { vm.forceRefreshAgenda() }
+                        IconCircle(Icons.Rounded.Add, "Nuovo impegno") {
+                            vm.start(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
+                        }
                     }
                 }
             }

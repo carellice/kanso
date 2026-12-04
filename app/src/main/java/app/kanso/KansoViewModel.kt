@@ -212,6 +212,21 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Aggiornamento forzato dal tasto dell'agenda: sincronizza i calendari col server e rilegge gli impegni man mano che arrivano. */
+    var agendaSyncing by mutableStateOf(false); private set
+    fun forceRefreshAgenda() {
+        if (agendaSyncing) return
+        agendaSyncing = true
+        viewModelScope.launch {
+            try {
+                app.kanso.data.requestCalendarSync(ctx)
+                refreshAgenda().join()
+                // La sincronizzazione è asincrona: si rilegge ancora un paio di volte mentre i calendari si aggiornano.
+                repeat(2) { kotlinx.coroutines.delay(3_000); refreshAgenda().join() }
+            } finally { agendaSyncing = false }
+        }
+    }
+
     /** Agenda illustrata: accesa nelle impostazioni e con le chiavi di Cloudflare. */
     val smartAgenda get() = prefs.smartAgenda && prefs.cfAccount.isNotBlank() && prefs.cfToken.isNotBlank()
     /** Tipo di ogni impegno, per titolo (vedi [EventKinds.key]). */
