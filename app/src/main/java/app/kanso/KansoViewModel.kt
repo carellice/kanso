@@ -218,12 +218,28 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         if (agendaSyncing) return
         agendaSyncing = true
         viewModelScope.launch {
+            val before = agenda
+            // La sincronizzazione è asincrona: finché dura si rilegge ogni volta che il calendario cambia.
+            var changed = false
+            val observer = object : android.database.ContentObserver(null) { override fun onChange(self: Boolean) { changed = true } }
+            ctx.contentResolver.registerContentObserver(android.provider.CalendarContract.CONTENT_URI, true, observer)
             try {
                 app.kanso.data.requestCalendarSync(ctx)
                 refreshAgenda().join()
-                // La sincronizzazione è asincrona: si rilegge ancora un paio di volte mentre i calendari si aggiornano.
-                repeat(2) { kotlinx.coroutines.delay(3_000); refreshAgenda().join() }
-            } finally { agendaSyncing = false }
+                repeat(8) {
+                    kotlinx.coroutines.delay(1_000)
+                    if (changed) { changed = false; refreshAgenda().join() }
+                }
+                refreshAgenda().join()
+            } finally {
+                ctx.contentResolver.unregisterContentObserver(observer)
+                agendaSyncing = false
+            }
+            toast(when {
+                !hasCalendarAccess -> "Serve l'accesso al calendario"
+                agenda != before -> "Agenda aggiornata"
+                else -> "Agenda già aggiornata"
+            })
         }
     }
 

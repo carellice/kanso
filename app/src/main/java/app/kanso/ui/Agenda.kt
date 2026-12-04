@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -120,7 +121,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             Box(Modifier.statusBarsPadding()) {
                 PageHeader("Prossimi $AGENDA_DAYS giorni", "Agenda") {
                     if (vm.hasCalendarAccess) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        IconCircle(Icons.Rounded.Refresh, "Aggiorna gli impegni", active = vm.agendaSyncing) { vm.forceRefreshAgenda() }
+                        RefreshButton(vm)
                         IconCircle(Icons.Rounded.Add, "Nuovo impegno") {
                             vm.start(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
                         }
@@ -153,6 +154,20 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
     }
+}
+
+/** Il tasto Aggiorna: mentre i calendari si sincronizzano l'icona gira, accesa; alla fine un messaggio dice com'è andata. */
+@Composable
+private fun RefreshButton(vm: KansoViewModel) {
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(vm.agendaSyncing) {
+        if (vm.agendaSyncing) while (true) { turn.animateTo(turn.value + 360f, tween(900, easing = LinearEasing)) }
+        else { turn.animateTo(kotlin.math.ceil(turn.value / 360f) * 360f, tween(400, easing = Motion.Calm)); turn.snapTo(0f) }
+    }
+    IconCircle(
+        Icons.Rounded.Refresh, if (vm.agendaSyncing) "Aggiornamento in corso" else "Aggiorna gli impegni",
+        Modifier.graphicsLayer { rotationZ = turn.value }, active = vm.agendaSyncing,
+    ) { vm.forceRefreshAgenda() }
 }
 
 /** Il numero del giorno grande, accanto «Oggi», «Domani» o il nome del giorno, e sotto il mese. */
