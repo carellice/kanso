@@ -47,8 +47,10 @@ class Prefs(context: Context) {
     /** Vista dell'agenda: elenco, settimana, mese o anno. */
     var agendaView by mutableStateOf(runCatching { AgendaView.valueOf(sp.getString("agendaView", "")!!) }.getOrDefault(AgendaView.LIST)); private set
     var landscape by mutableStateOf(sp.getBoolean("landscape", false)); private set
-    /** Id dei widget di Android nella pagina Consapevolezza, in ordine. */
-    var widgets by mutableStateOf(sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
+    /** Widget della pagina Widget, in ordine: id di Android (positivi) o widget di Kanso (negativi, vedi [KansoWidget]). */
+    var widgets by mutableStateOf(loadWidgets()); private set
+    /** Widget a metà larghezza: due di fila stanno affiancati. */
+    var halfWidgets by mutableStateOf(sp.getString("halfWidgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }.toSet()); private set
     /** Altezza scelta dall'utente per ogni widget, in dp. */
     var widgetHeights by mutableStateOf(
         sp.getString("widgetHeights", "")!!.split(',').mapNotNull { e ->
@@ -136,12 +138,25 @@ class Prefs(context: Context) {
     fun saveShowTodayEvents(v: Boolean) { showTodayEvents = v; sp.edit().putBoolean("showTodayEvents", v).apply() }
     fun saveAgendaView(v: AgendaView) { agendaView = v; sp.edit().putString("agendaView", v.name).apply() }
     fun saveLandscape(v: Boolean) { landscape = v; sp.edit().putBoolean("landscape", v).apply() }
+    private fun loadWidgets(): List<Int> {
+        val saved = sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }
+        if (sp.getBoolean("kansoWidgets", false)) return saved
+        // Prima tempo schermo e app più usate stavano fissi in cima: ora sono widget come gli altri, e partono lì.
+        return (listOf(KansoWidget.SCREEN_TIME.id, KansoWidget.TOP_APPS.id) + saved).also {
+            sp.edit().putString("widgets", it.joinToString(",")).putBoolean("kansoWidgets", true).apply()
+        }
+    }
     fun saveWidgets(list: List<Int>) {
         widgets = list
         widgetHeights = widgetHeights.filterKeys { it in list }
         fixedWidgets = fixedWidgets.filter { it in list }.toSet()
+        halfWidgets = halfWidgets.filter { it in list }.toSet()
         sp.edit().putString("widgets", list.joinToString(",")).putString("widgetHeights", widgetHeights.entries.joinToString(",") { "${it.key}=${it.value}" })
-            .putString("fixedWidgets", fixedWidgets.joinToString(",")).apply()
+            .putString("fixedWidgets", fixedWidgets.joinToString(",")).putString("halfWidgets", halfWidgets.joinToString(",")).apply()
+    }
+    fun saveWidgetHalf(id: Int, half: Boolean) {
+        halfWidgets = if (half) halfWidgets + id else halfWidgets - id
+        sp.edit().putString("halfWidgets", halfWidgets.joinToString(",")).apply()
     }
     fun saveWidgetFixed(id: Int, fixed: Boolean) {
         fixedWidgets = if (fixed) fixedWidgets + id else fixedWidgets - id

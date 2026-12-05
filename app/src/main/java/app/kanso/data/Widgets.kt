@@ -14,7 +14,27 @@ import android.view.View
 import android.view.ViewConfiguration
 import kotlin.math.abs
 
-/** I widget di Android ospitati nella pagina Consapevolezza. */
+/** Widget disegnati da Kanso. Hanno id negativi, così non si scontrano con quelli di Android. */
+enum class KansoWidget(val id: Int, val title: String, val hint: String) {
+    SCREEN_TIME(-1, "Tempo schermo", "Tempo e sblocchi di oggi, ora per ora"),
+    TOP_APPS(-2, "App più usate", "Dove è andato il tempo oggi"),
+    SUMMARY(-3, "Riassunto notifiche", "Le notifiche nel pannello in poche righe, con l'AI");
+
+    companion object { fun of(id: Int) = entries.firstOrNull { it.id == id } }
+}
+
+/** Righe della pagina Widget: due widget a metà larghezza di fila stanno affiancati; gli altri occupano una riga. */
+fun widgetRows(ids: List<Int>, half: Set<Int>): List<List<Int>> {
+    val rows = mutableListOf<List<Int>>()
+    var i = 0
+    while (i < ids.size) {
+        if (ids[i] in half && i + 1 < ids.size && ids[i + 1] in half) { rows += ids.subList(i, i + 2).toList(); i += 2 }
+        else { rows += listOf(ids[i]); i++ }
+    }
+    return rows
+}
+
+/** I widget di Android ospitati nella pagina Widget. */
 object Widgets {
     private const val HOST_ID = 0x4b414e // "KAN"
     private var host: AppWidgetHost? = null

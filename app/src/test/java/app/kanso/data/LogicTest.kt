@@ -6,6 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LogicTest {
+    @Test fun widgetRows() {
+        // Le metà si affiancano a coppie, nell'ordine; una metà sola resta da sola.
+        assertEquals(listOf(listOf(1), listOf(2, 3), listOf(4), listOf(5)), widgetRows(listOf(1, 2, 3, 4, 5), setOf(2, 3, 5)))
+        assertEquals(listOf(listOf(-1, -2), listOf(-3, 7)), widgetRows(listOf(-1, -2, -3, 7), setOf(-1, -2, -3, 7)))
+        assertEquals(emptyList<List<Int>>(), widgetRows(emptyList(), emptySet()))
+    }
+
     @Test fun addresses() {
         listOf("via Roma 12", "Piazza Duomo, Milano", "10 Downing Street", "corso Buenos Aires 5 Milano", "20121 Milano centro")
             .forEach { assertTrue(it, looksLikeAddress(it)) }

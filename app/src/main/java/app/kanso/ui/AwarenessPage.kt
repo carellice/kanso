@@ -34,12 +34,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import app.kanso.KansoViewModel
 import app.kanso.SummaryState
 import app.kanso.data.DayUsage
+import app.kanso.data.KansoWidget
 import app.kanso.data.formatDuration
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -59,8 +65,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+/** La pagina a sinistra della Home: solo widget, di Kanso e di Android, scelti e disposti dall'utente. */
 @Composable
 fun AwarenessPage(vm: KansoViewModel) {
+    var editing by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
@@ -71,25 +79,35 @@ fun AwarenessPage(vm: KansoViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val date = remember { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date()) }
-        PageHeader(date, "Consapevolezza") {
-            IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.guarded { vm.settingsOpen = true } }
+        PageHeader(date, "Widget") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconCircle(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, if (editing) "Fine" else "Modifica i widget", active = editing) {
+                    if (editing) editing = false else vm.guarded { editing = true }
+                }
+                IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.guarded { vm.settingsOpen = true } }
+            }
         }
 
-        val usage = vm.usage
-        if (!vm.hasUsageAccess) {
-            PermissionCard(
-                "Il tuo tempo, in chiaro",
-                "Per mostrarti tempo schermo e sblocchi di oggi, Kanso ha bisogno dell'accesso ai dati di utilizzo. Restano sul telefono.",
-                "Concedi accesso",
-            ) { vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
-        } else if (usage != null) {
-            // In orizzontale tempo schermo e classifica stanno affiancati.
-            TwoColumns(listOf({ ScreenTimeCard(usage) }, { TopAppsCard(vm, usage) }))
-        }
-
-        WidgetsSection(vm)
+        WidgetBoard(vm, editing) { editing = it }
 
         Spacer(Modifier.navigationBarsPadding().height(60.dp))
+    }
+}
+
+/** Un widget di Kanso. [compact]: a metà larghezza, con i numeri più piccoli. */
+@Composable
+fun KansoWidgetContent(vm: KansoViewModel, widget: KansoWidget, compact: Boolean) {
+    val usage = vm.usage
+    when {
+        widget == KansoWidget.SUMMARY -> SummaryCard(vm)
+        !vm.hasUsageAccess -> PermissionCard(
+            widget.title,
+            "Kanso ha bisogno dell'accesso ai dati di utilizzo. Restano sul telefono.",
+            "Concedi accesso",
+        ) { vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        usage == null -> KCard { Eyebrow(widget.title) }
+        widget == KansoWidget.SCREEN_TIME -> ScreenTimeCard(usage, compact)
+        else -> TopAppsCard(vm, usage)
     }
 }
 
@@ -115,21 +133,24 @@ private fun rememberCountUp(target: Float, delayMs: Long = 0): Float {
 }
 
 @Composable
-private fun ScreenTimeCard(usage: DayUsage) {
+private fun ScreenTimeCard(usage: DayUsage, compact: Boolean) {
     val minutes = rememberCountUp(usage.screenMs / 60_000f)
     val unlocks = rememberCountUp(usage.unlocks.toFloat(), 150)
     val m = minutes.toInt()
+    val big = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge
+    val unit = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleLarge
+    val lift = if (compact) 6.dp else 10.dp
     KCard {
         Column {
             Eyebrow("Tempo schermo")
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 if (m >= 60) {
-                    Text("${m / 60}", style = MaterialTheme.typography.displayLarge, color = K.Paper)
-                    Text(" h  ", style = MaterialTheme.typography.titleLarge, color = K.Muted, modifier = Modifier.padding(bottom = 10.dp))
+                    Text("${m / 60}", style = big, color = K.Paper)
+                    Text(" h  ", style = unit, color = K.Muted, modifier = Modifier.padding(bottom = lift))
                 }
-                Text("${m % 60}", style = MaterialTheme.typography.displayLarge, color = K.Paper)
-                Text(" min", style = MaterialTheme.typography.titleLarge, color = K.Muted, modifier = Modifier.padding(bottom = 10.dp))
+                Text("${m % 60}", style = big, color = K.Paper)
+                Text(" min", style = unit, color = K.Muted, modifier = Modifier.padding(bottom = lift))
             }
             Spacer(Modifier.height(18.dp))
             HourlyChart(usage.hourly)
@@ -187,7 +208,13 @@ private fun HourlyChart(hourly: List<Long>) {
 private fun TopAppsCard(vm: KansoViewModel, usage: DayUsage) {
     // Solo app avviabili: launcher e servizi di sistema contano nel totale ma non in classifica.
     val top = usage.top.filter { it.first in vm.byPkg }.take(4)
-    if (top.isEmpty()) return
+    if (top.isEmpty()) return KCard {
+        Column {
+            Eyebrow("Dove è andato il tempo")
+            Spacer(Modifier.height(8.dp))
+            Text("Ancora nessuna app usata oggi.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+        }
+    }
     val max = top.first().second.toFloat()
     KCard {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
