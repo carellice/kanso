@@ -161,6 +161,10 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Divider()
                             Toggle("Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
                         }
+                        if (HOMMATERIAL in vm.byPkg) {
+                            Divider()
+                            Toggle("Assistente hommaterial", "Apri il pannello vocale di hommaterial con un tocco, anche se l'assistente predefinito è un altro", p.showHommaterial, p::saveShowHommaterial)
+                        }
                         if (DUEFFE_HOME in vm.byPkg) {
                             Divider()
                             Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
