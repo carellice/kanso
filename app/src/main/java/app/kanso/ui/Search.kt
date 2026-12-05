@@ -103,12 +103,12 @@ fun SearchOverlay(vm: KansoViewModel) {
     val q = query.trim()
     val results = buildList {
         if (q.isNotEmpty()) {
-            if (looksLikeAddress(q)) add(Result.Place(q))
             if (looksLikeUrl(q)) add(Result.Site(q))
             matchApps(vm.apps, q).forEach { add(Result.App(it)) }
             contacts.forEach { add(Result.Person(it)) }
-            if (none { it is Result.Place } && q.length >= 4) add(Result.Place(q))
+            // Tra web e Google Maps viene prima il web, anche quando il testo sembra un indirizzo.
             add(Result.Web(q))
+            if (looksLikeAddress(q) || q.length >= 4) add(Result.Place(q))
         }
     }
 
