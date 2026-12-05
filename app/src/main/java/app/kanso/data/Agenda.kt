@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.TimeZone
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class AgendaEvent(
     val id: Long,
@@ -27,10 +29,40 @@ suspend fun loadAgenda(context: Context, days: Int = 7): List<AgendaEvent> = wit
     }
     val from = start.timeInMillis
     val to = start.apply { add(Calendar.DAY_OF_YEAR, days) }.timeInMillis
+    val now = System.currentTimeMillis()
+    queryInstances(context, from, to)
+        // Già finito. Per gli eventi di tutto il giorno conta l'ultimo giorno, letto in UTC.
+        .filterNot { if (it.allDay) dayKey(it.end - 1, true) < dayKey(now, false) else it.end < now }
+        // Gli eventi di più giorni ancora in corso partono da oggi.
+        .map { if (it.day < dayKey(now, false)) it.copy(day = dayKey(now, false)) else it }
+        .sortedWith(compareBy({ it.day }, { !it.allDay }, { it.begin }))
+        .take(200)
+}
+
+/**
+ * Impegni dal giorno [from] al giorno [to] (escluso), anche già passati, per le viste settimana, mese e anno.
+ * Un impegno di più giorni compare in ognuno dei suoi giorni.
+ */
+suspend fun loadRange(context: Context, from: LocalDate, to: LocalDate): List<AgendaEvent> = withContext(Dispatchers.IO) {
+    val zone = ZoneId.systemDefault()
+    val first = key(from); val last = key(to.minusDays(1))
+    queryInstances(context, from.atStartOfDay(zone).toInstant().toEpochMilli(), to.atStartOfDay(zone).toInstant().toEpochMilli())
+        .flatMap { e ->
+            val endDay = if (e.allDay) dayKey(e.end - 1, true) else dayKey(maxOf(e.begin, e.end - 1), false)
+            generateSequence(fromKey(e.day)) { it.plusDays(1) }.take(62).map(::key)
+                .takeWhile { it <= endDay }.filter { it in first..last }.map { e.copy(day = it) }.toList()
+        }
+        .sortedWith(compareBy({ it.day }, { !it.allDay }, { it.begin }))
+        .take(3000)
+}
+
+fun key(d: LocalDate) = d.year * 10000 + d.monthValue * 100 + d.dayOfMonth
+fun fromKey(k: Int): LocalDate = LocalDate.of(k / 10000, k / 100 % 100, k % 100)
+
+private fun queryInstances(context: Context, from: Long, to: Long): List<AgendaEvent> {
     val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
         .also { ContentUris.appendId(it, from); ContentUris.appendId(it, to) }.build()
-    val now = System.currentTimeMillis()
-    runCatching {
+    return runCatching {
         context.contentResolver.query(
             uri,
             arrayOf(
@@ -45,8 +77,6 @@ suspend fun loadAgenda(context: Context, days: Int = 7): List<AgendaEvent> = wit
                 while (c.moveToNext()) {
                     val allDay = c.getInt(4) == 1
                     val begin = c.getLong(2); val end = c.getLong(3)
-                    // Già finito. Per gli eventi di tutto il giorno conta l'ultimo giorno, letto in UTC.
-                    if (if (allDay) dayKey(end - 1, true) < dayKey(now, false) else end < now) continue
                     add(AgendaEvent(
                         c.getLong(0), c.getString(1).orEmpty().ifBlank { "(senza titolo)" }, begin, end, allDay,
                         c.getInt(5), c.getString(6).orEmpty(), dayKey(begin, allDay),
@@ -55,10 +85,6 @@ suspend fun loadAgenda(context: Context, days: Int = 7): List<AgendaEvent> = wit
             }
         }.orEmpty()
     }.getOrDefault(emptyList())
-        // Gli eventi di più giorni ancora in corso partono da oggi.
-        .map { if (it.day < dayKey(now, false)) it.copy(day = dayKey(now, false)) else it }
-        .sortedWith(compareBy({ it.day }, { !it.allDay }, { it.begin }))
-        .take(200)
 }
 
 /** Gli eventi "tutto il giorno" sono salvati in UTC: la data va letta in UTC, non nel fuso locale. */

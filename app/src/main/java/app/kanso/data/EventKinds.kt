@@ -10,7 +10,12 @@ import java.io.File
 enum class EventKind(val label: String) {
     COMPLEANNO("Compleanni"), LAVORO("Lavoro"), SALUTE("Salute"), SPORT("Sport"), VIAGGIO("Viaggi"),
     CIBO("Pranzi e cene"), FESTA("Feste"), STUDIO("Studio"), SPESA("Acquisti"), SCADENZA("Scadenze"),
-    CHIAMATA("Chiamate"), CASA("Casa"), ALTRO("Altro"),
+    CHIAMATA("Chiamate"), CASA("Casa"), MUSICA("Musica"), SPETTACOLO("Cinema e teatro"), AUTO("Auto e moto"),
+    ANIMALI("Animali"), FAMIGLIA("Famiglia"), BAMBINI("Bambini"), BELLEZZA("Bellezza"), AMICI("Amici"), RIUNIONE("Riunioni"),
+    RELIGIONE("Religione"), VOLONTARIATO("Volontariato"), TECNOLOGIA("Tecnologia"), GIOCHI("Giochi"), LETTURA("Lettura"),
+    ARTE("Arte"), NATURA("Natura"), MARE("Mare"), CALCIO("Calcio"), BANCA("Banca"), POSTA("Posta e pacchi"),
+    VIDEOCHIAMATA("Videochiamate"), FARMACI("Farmaci"), ANNIVERSARIO("Anniversari"), GIARDINO("Giardino"),
+    PROMEMORIA("Promemoria"), ALTRO("Altro"),
 }
 
 /**
@@ -27,7 +32,9 @@ object EventKinds {
     private val SYSTEM = "Classifica gli impegni di un'agenda personale in italiano. Per ogni titolo scegli una sola categoria tra: " +
         EventKind.entries.joinToString(", ") { it.name } + ". COMPLEANNO per compleanni e onomastici, LAVORO per riunioni e " +
         "turni, SALUTE per medici, esami e farmaci, CIBO per pranzi, cene e aperitivi, FESTA per feste, matrimoni e concerti, " +
-        "SCADENZA per bollette, pagamenti e scadenze, CASA per pulizie, lavori e manutenzioni. Se nessuna va bene, ALTRO. " +
+        "SCADENZA per bollette, pagamenti e scadenze, CASA per pulizie, lavori e manutenzioni, SPETTACOLO per cinema e teatro, " +
+        "AUTO per tagliandi, revisioni e gomme, BELLEZZA per parrucchiere ed estetista, FARMACI per medicine da prendere, " +
+        "RIUNIONE per riunioni e call di lavoro. Se nessuna va bene, ALTRO. " +
         "Rispondi solo con una riga per impegno nel formato numero=CATEGORIA, ad esempio 1=LAVORO, senza altro testo."
 
     @Synchronized
@@ -39,6 +46,37 @@ object EventKinds {
     @Synchronized
     private fun write(c: Context, map: Map<String, EventKind>) =
         file(c).writeText(JSONObject(map.entries.toList().takeLast(MAX_CACHE).associate { it.key to it.value.name }).toString())
+
+    private fun overridesFile(c: Context) = File(c.filesDir, "event_kind_choices.json")
+
+    /**
+     * La parola che rende simili due impegni: la prima parola vera del titolo, senza numeri né articoli.
+     * «Cena da Marco» e «Cena con Giulia» → «cena»; «Turno 2» → «turno».
+     */
+    fun similarKey(title: String): String? = normalize(title).split(Regex("[^a-z]+"))
+        .firstOrNull { it.length >= 3 && it !in Stop }?.let { "~$it" }
+
+    private val Stop = setOf("del", "dei", "della", "dello", "delle", "con", "per", "tra", "fra", "alle", "alla", "allo", "agli", "the", "and", "una", "uno", "gli")
+
+    /** Le icone scelte a mano: per titolo esatto e per parola simile (vedi [similarKey]). */
+    @Synchronized
+    fun readChoices(c: Context): Map<String, EventKind> = runCatching {
+        val o = JSONObject(overridesFile(c).readText())
+        o.keys().asSequence().mapNotNull { k -> runCatching { k to EventKind.valueOf(o.getString(k)) }.getOrNull() }.toMap()
+    }.getOrDefault(emptyMap())
+
+    /** Sceglie [kind] per [title] e per gli impegni simili; null torna alla scelta automatica. */
+    @Synchronized
+    fun choose(c: Context, title: String, kind: EventKind?): Map<String, EventKind> {
+        val keys = listOfNotNull(key(title), similarKey(title))
+        val map = readChoices(c).let { if (kind == null) it - keys.toSet() else it + keys.associateWith { kind } }
+        overridesFile(c).writeText(JSONObject(map.mapValues { it.value.name }).toString())
+        return map
+    }
+
+    /** Il tipo di un impegno: prima la scelta a mano (titolo, poi simili), poi quella dell'AI. */
+    fun resolve(title: String, choices: Map<String, EventKind>, ai: Map<String, EventKind>?): EventKind? =
+        choices[key(title)] ?: similarKey(title)?.let { choices[it] } ?: ai?.get(key(title))
 
     /** Tutti i tipi noti, dopo aver chiesto all'AI quelli dei [titles] mai visti. Senza rete restano i noti. */
     suspend fun classify(c: Context, account: String, token: String, titles: List<String>): Map<String, EventKind> = withContext(Dispatchers.IO) {

@@ -46,6 +46,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -203,12 +204,16 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshAgenda() = viewModelScope.launch {
         hasCalendarAccess = ctx.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
         agenda = if (hasCalendarAccess) app.kanso.data.loadAgenda(ctx, AGENDA_DAYS) else emptyList()
-        if (smartAgenda && !classifying) {
-            classifying = true
-            try {
-                if (eventKinds.isEmpty()) eventKinds = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EventKinds.read(ctx) }
-                eventKinds = EventKinds.classify(ctx, prefs.cfAccount, prefs.cfToken, agenda.map { it.title })
-            } finally { classifying = false }
+        classify(agenda.map { it.title })
+    }
+
+    /** Chiede all'AI il tipo dei titoli mai visti (agenda illustrata); uno alla volta, per non mandarli due volte. */
+    suspend fun classify(titles: List<String>) {
+        if (kindChoices == null) kindChoices = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EventKinds.readChoices(ctx) }
+        if (!smartAgenda) return
+        classifying.withLock {
+            if (eventKinds.isEmpty()) eventKinds = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EventKinds.read(ctx) }
+            eventKinds = EventKinds.classify(ctx, prefs.cfAccount, prefs.cfToken, titles)
         }
     }
 
@@ -247,8 +252,16 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     val smartAgenda get() = prefs.smartAgenda && prefs.cfAccount.isNotBlank() && prefs.cfToken.isNotBlank()
     /** Tipo di ogni impegno, per titolo (vedi [EventKinds.key]). */
     var eventKinds by mutableStateOf<Map<String, EventKind>>(emptyMap()); private set
-    private var classifying = false
-    fun kindOf(e: app.kanso.data.AgendaEvent): EventKind? = if (smartAgenda) eventKinds[EventKinds.key(e.title)] else null
+    private val classifying = kotlinx.coroutines.sync.Mutex()
+    /** Le icone scelte a mano, che valgono anche per gli impegni simili; null finché non lette. */
+    var kindChoices by mutableStateOf<Map<String, EventKind>?>(null); private set
+    fun kindOf(e: app.kanso.data.AgendaEvent): EventKind? = EventKinds.resolve(e.title, kindChoices.orEmpty(), eventKinds.takeIf { smartAgenda })
+    /** L'impegno di cui si sceglie l'icona. */
+    var kindPicker by mutableStateOf<app.kanso.data.AgendaEvent?>(null)
+    /** Sceglie l'icona di un impegno e dei simili; null torna a quella automatica. */
+    fun chooseKind(title: String, kind: EventKind?) = viewModelScope.launch {
+        kindChoices = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EventKinds.choose(ctx, title, kind) }
+    }
 
     /** Mostra il percorso verso il luogo di un impegno (si avvia a mano): Google Maps se c'è, altrimenti l'app di mappe. */
     fun navigate(place: String) {
@@ -260,7 +273,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; editing = false
-        notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null
+        notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
         unlock = null
         homeSignal++
     }

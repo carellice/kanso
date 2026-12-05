@@ -20,6 +20,19 @@ class LogicTest {
         assertEquals(EventKind.ALTRO, k["boh"])
     }
 
+    @Test fun eventKindChoices() {
+        assertEquals("~cena", EventKinds.similarKey("Cena da Marco"))
+        assertEquals("~turno", EventKinds.similarKey("Turno 2"))
+        assertEquals("~visita", EventKinds.similarKey("Della visita"))
+        // Una scelta a mano vale per il titolo e per i simili, e vince sull'AI; il titolo esatto vince sui simili.
+        val choices = mapOf("~cena" to EventKind.AMICI, "cena di lavoro" to EventKind.LAVORO)
+        val ai = mapOf("cena con giulia" to EventKind.CIBO, "palestra" to EventKind.SPORT)
+        assertEquals(EventKind.AMICI, EventKinds.resolve("Cena con Giulia", choices, ai))
+        assertEquals(EventKind.LAVORO, EventKinds.resolve("Cena di lavoro", choices, ai))
+        assertEquals(EventKind.SPORT, EventKinds.resolve("Palestra", choices, ai))
+        assertEquals(null, EventKinds.resolve("Palestra", choices, null))
+    }
+
     @Test fun urls() {
         assertTrue(looksLikeUrl("github.com"))
         assertTrue(looksLikeUrl("https://example.org/x"))

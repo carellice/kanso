@@ -10,6 +10,7 @@ import java.security.SecureRandom
 /** Stile grafico: Kanso (piatto), skeuomorfismo, Modern UI (Windows Phone), Nothing, Dueffe. */
 enum class Style { KANSO, SKEUO, METRO, NOTHING, DUEFFE }
 enum class Theme { SYSTEM, LIGHT, DARK }
+enum class AgendaView(val title: String) { LIST("Elenco"), WEEK("Settimana"), MONTH("Mese"), YEAR("Anno") }
 
 enum class LockMode(val title: String, val hint: String) {
     NONE("Nessuno", "Impostazioni e Home sempre modificabili"),
@@ -41,6 +42,10 @@ class Prefs(context: Context) {
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
     /** Agenda illustrata: icone e filtri per tipo di impegno, scelti con l'AI. Spenta finché non la si accende. */
     var smartAgenda by mutableStateOf(sp.getBoolean("smartAgenda", false)); private set
+    /** Impegni di oggi in Home, in un carosello: spenti finché non li si accende. */
+    var showTodayEvents by mutableStateOf(sp.getBoolean("showTodayEvents", false)); private set
+    /** Vista dell'agenda: elenco, settimana, mese o anno. */
+    var agendaView by mutableStateOf(runCatching { AgendaView.valueOf(sp.getString("agendaView", "")!!) }.getOrDefault(AgendaView.LIST)); private set
     var landscape by mutableStateOf(sp.getBoolean("landscape", false)); private set
     /** Id dei widget di Android nella pagina Consapevolezza, in ordine. */
     var widgets by mutableStateOf(sp.getString("widgets", "")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
@@ -128,6 +133,8 @@ class Prefs(context: Context) {
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
     fun saveSmartAgenda(v: Boolean) { smartAgenda = v; sp.edit().putBoolean("smartAgenda", v).apply() }
+    fun saveShowTodayEvents(v: Boolean) { showTodayEvents = v; sp.edit().putBoolean("showTodayEvents", v).apply() }
+    fun saveAgendaView(v: AgendaView) { agendaView = v; sp.edit().putString("agendaView", v.name).apply() }
     fun saveLandscape(v: Boolean) { landscape = v; sp.edit().putBoolean("landscape", v).apply() }
     fun saveWidgets(list: List<Int>) {
         widgets = list

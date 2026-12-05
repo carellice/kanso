@@ -176,6 +176,8 @@ fun KansoApp(vm: KansoViewModel) {
             exit = fadeOut(tween(200)) + scaleOut(tween(280), targetScale = 0.96f),
         ) { vm.builtinOpen?.let { BuiltinApp(vm, it) } }
 
+        vm.kindPicker?.let { KindPicker(vm, it) }
+
         AnimatedVisibility(
             vm.unlock != null,
             enter = fadeIn(tween(260)) + scaleIn(tween(460, easing = Motion.Calm), initialScale = 0.96f),

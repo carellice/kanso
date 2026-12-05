@@ -44,6 +44,42 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.BeachAccess
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Church
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.EmojiPeople
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.TheaterComedy
+import androidx.compose.material.icons.rounded.VideoCall
+import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.style.TextAlign
+import app.kanso.data.AgendaView
+import app.kanso.data.fromKey
+import app.kanso.data.key
+import app.kanso.data.loadRange
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.TextStyle
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Celebration
@@ -93,24 +129,49 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * La pagina a destra della Home: l'agenda dei prossimi giorni a tutto schermo. Un giorno per gruppo, col numero grande;
- * sotto, un impegno per riga con l'orario a sinistra, il colore del calendario e il luogo. Un tocco apre l'impegno.
+ * La pagina a destra della Home: l'agenda. Elenco dei prossimi giorni, uno per gruppo col numero grande e anche quelli
+ * liberi; oppure la settimana, il mese o l'anno, scorrendo avanti e indietro. Un tocco apre l'impegno; tenendolo premuto
+ * se ne sceglie l'icona.
  */
 @Composable
 fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAgenda() }
     val list = rememberLazyListState()
     var filter by remember { mutableStateOf<EventKind?>(null) }
-    // Arrivando sulla pagina gli impegni si rileggono; uscendo si torna in cima, senza filtro.
-    LaunchedEffect(active) { if (active) vm.refreshAgenda() else { list.scrollToItem(0); filter = null } }
+    /** Periodi di distanza da quello di oggi, nelle viste settimana, mese e anno. */
+    var offset by remember { mutableIntStateOf(0) }
+    /** Il giorno toccato nella vista mese. */
+    var picked by remember { mutableStateOf<Int?>(null) }
+    val view = vm.prefs.agendaView
+    // Arrivando sulla pagina gli impegni si rileggono; uscendo si torna in cima, a oggi e senza filtro.
+    LaunchedEffect(active) { if (active) vm.refreshAgenda() else { list.scrollToItem(0); filter = null; offset = 0; picked = null } }
     val now = System.currentTimeMillis()
     val today = dayKey(now, false)
     val tomorrow = dayKey(now + 86_400_000L, false)
-    // Agenda illustrata: il tipo di ogni impegno; vuota nell'agenda classica.
-    val kinds = remember(vm.agenda, vm.eventKinds, vm.smartAgenda) { vm.agenda.mapNotNull { e -> vm.kindOf(e)?.let { e to it } }.toMap() }
+    val (from, to) = remember(view, offset, today) { period(view, offset, fromKey(today)) }
+    val ranged by produceState(emptyList<AgendaEvent>(), view, from, vm.agenda, vm.hasCalendarAccess) {
+        if (view == AgendaView.LIST || !vm.hasCalendarAccess) { value = emptyList(); return@produceState }
+        value = loadRange(vm.appContext, from, to)
+        vm.classify(value.map { it.title }.distinct())
+    }
+    val events = if (view == AgendaView.LIST) vm.agenda else ranged
+    // Il tipo di ogni impegno: scelto a mano o, con l'agenda illustrata, dall'AI.
+    val kinds = remember(events, vm.eventKinds, vm.kindChoices, vm.smartAgenda) { events.mapNotNull { e -> vm.kindOf(e)?.let { e to it } }.toMap() }
     val counts = remember(kinds) { kinds.values.groupingBy { it }.eachCount().toList().sortedByDescending { it.second } }
     val shown = filter?.takeIf { f -> counts.any { it.first == f } }
-    val days = remember(vm.agenda, kinds, shown) { vm.agenda.filter { shown == null || kinds[it] == shown }.groupBy { it.day }.toList() }
+    val visible = remember(events, kinds, shown) { events.filter { shown == null || kinds[it] == shown } }
+    val byDay = remember(visible) { visible.groupBy { it.day } }
+    // Tutti i giorni del periodo, anche quelli liberi; col filtro solo quelli che hanno impegni di quel tipo.
+    val days = remember(from, to, byDay, shown) {
+        generateSequence(from) { it.plusDays(1) }.takeWhile { it < to }.map(::key).filter { shown == null || it in byDay }.toList()
+    }
+    val dayItems: androidx.compose.foundation.lazy.LazyListScope.(List<Int>) -> Unit = { ds ->
+        ds.forEachIndexed { d, day ->
+            val es = byDay[day].orEmpty()
+            item(key = "day$day") { DayHeader(day, today, tomorrow, es.size, first = d == 0, es.mapNotNull { kinds[it] }.distinct()) }
+            items(es, key = { "${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
+        }
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().sideInsetsPadding(),
@@ -119,7 +180,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     ) {
         item {
             Box(Modifier.statusBarsPadding()) {
-                PageHeader("Prossimi $AGENDA_DAYS giorni", "Agenda") {
+                PageHeader(if (view == AgendaView.LIST) "Prossimi $AGENDA_DAYS giorni" else view.title, "Agenda") {
                     if (vm.hasCalendarAccess) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         RefreshButton(vm)
                         IconCircle(Icons.Rounded.Add, "Nuovo impegno") {
@@ -130,27 +191,165 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
         item { NavigateButtons(vm) }
-        if (counts.size > 1) item { KindFilters(counts, shown) { filter = if (filter == it) null else it } }
-        when {
-            !vm.hasCalendarAccess -> item {
-                PermissionCard(
-                    "I tuoi impegni, qui",
-                    "Per mostrarti l'agenda, Kanso ha bisogno di leggere il calendario. Solo lettura, resta sul telefono.",
-                    "Consenti",
-                ) { ask.launch(Manifest.permission.READ_CALENDAR) }
+        if (vm.hasCalendarAccess) item(key = "views") {
+            Box(Modifier.padding(bottom = 8.dp)) {
+                Segmented(AgendaView.entries.map { it.title }, view.ordinal) {
+                    vm.prefs.saveAgendaView(AgendaView.entries[it]); offset = 0; picked = null
+                }
             }
-            days.isEmpty() -> item {
-                KCard {
-                    Column {
-                        Text("Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Nei prossimi $AGENDA_DAYS giorni hai spazio libero, per te.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+        }
+        if (counts.size > 1) item { KindFilters(counts, shown) { filter = if (filter == it) null else it } }
+        if (!vm.hasCalendarAccess) item {
+            PermissionCard(
+                "I tuoi impegni, qui",
+                "Per mostrarti l'agenda, Kanso ha bisogno di leggere il calendario. Solo lettura, resta sul telefono.",
+                "Consenti",
+            ) { ask.launch(Manifest.permission.READ_CALENDAR) }
+        } else {
+            if (view != AgendaView.LIST) item(key = "period") {
+                PeriodBar(periodLabel(view, from), offset != 0, { offset--; picked = null }, { offset++; picked = null }) { offset = 0; picked = null }
+            }
+            when (view) {
+                AgendaView.LIST, AgendaView.WEEK -> if (days.isEmpty()) item {
+                    KCard {
+                        Column {
+                            Text("Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
+                            Spacer(Modifier.height(4.dp))
+                            Text("Nessun impegno di questo tipo nel periodo.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                        }
+                    }
+                } else dayItems(days)
+                AgendaView.MONTH -> {
+                    val sel = picked?.takeIf { it / 100 == key(from) / 100 } ?: if (today / 100 == key(from) / 100) today else key(from)
+                    item(key = "month") { MonthGrid(from, byDay, kinds, today, sel) { picked = it } }
+                    dayItems(listOf(sel))
+                }
+                AgendaView.YEAR -> item(key = "year") {
+                    YearGrid(from.year, byDay, kinds, today) { month ->
+                        val current = fromKey(today)
+                        vm.prefs.saveAgendaView(AgendaView.MONTH)
+                        offset = (from.year - current.year) * 12 + month - current.monthValue
+                        picked = null
                     }
                 }
             }
-            else -> days.forEachIndexed { d, (day, events) ->
-                item(key = "day$day") { DayHeader(day, today, tomorrow, events.size, first = d == 0, events.mapNotNull { kinds[it] }.distinct()) }
-                items(events, key = { "${it.id}-${it.begin}" }) { e -> EventRow(vm, e, vm.agenda.indexOf(e), kinds[e]) }
+        }
+    }
+}
+
+/** Il periodo mostrato: [offset] settimane, mesi o anni da quello di [today]; l'elenco va da oggi ai prossimi giorni. */
+private fun period(view: AgendaView, offset: Int, today: LocalDate): Pair<LocalDate, LocalDate> = when (view) {
+    AgendaView.LIST -> today to today.plusDays(AGENDA_DAYS.toLong())
+    AgendaView.WEEK -> today.with(DayOfWeek.MONDAY).plusWeeks(offset.toLong()).let { it to it.plusWeeks(1) }
+    AgendaView.MONTH -> today.withDayOfMonth(1).plusMonths(offset.toLong()).let { it to it.plusMonths(1) }
+    AgendaView.YEAR -> today.withDayOfYear(1).plusYears(offset.toLong()).let { it to it.plusYears(1) }
+}
+
+private fun periodLabel(view: AgendaView, from: LocalDate): String = when (view) {
+    AgendaView.WEEK -> from.plusDays(6).let { to ->
+        if (from.month == to.month) "${from.dayOfMonth} – ${to.dayOfMonth} ${monthName(to)}"
+        else "${from.dayOfMonth} ${monthName(from)} – ${to.dayOfMonth} ${monthName(to)}"
+    }
+    AgendaView.MONTH -> monthName(from).replaceFirstChar { it.uppercase() } + " ${from.year}"
+    else -> "${from.year}"
+}
+
+private fun monthName(d: LocalDate) = d.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ITALIAN)
+
+/** Le frecce per il periodo prima e dopo; tra le due il periodo, che riporta a oggi con un tocco. */
+@Composable
+private fun PeriodBar(label: String, away: Boolean, onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconCircle(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Prima", onClick = onPrev)
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable(pressedScale = 0.97f, onClick = onToday).padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (away) Text("Torna a oggi", style = MaterialTheme.typography.labelMedium, color = K.Shu)
+        }
+        IconCircle(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Dopo", onClick = onNext)
+    }
+}
+
+private val WeekLetters = listOf("L", "M", "M", "G", "V", "S", "D")
+
+/** Il mese a griglia: sotto ogni giorno i puntini dei suoi impegni. Un tocco sceglie il giorno, mostrato sotto. */
+@Composable
+private fun MonthGrid(first: LocalDate, byDay: Map<Int, List<AgendaEvent>>, kinds: Map<AgendaEvent, EventKind>, today: Int, selected: Int, onPick: (Int) -> Unit) {
+    val lead = first.dayOfWeek.value - 1
+    val cells = List(lead) { null } + (1..first.lengthOfMonth()).map { key(first.withDayOfMonth(it)) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            WeekLetters.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = K.Faint, textAlign = TextAlign.Center) }
+        }
+        Spacer(Modifier.height(6.dp))
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                (week + List(7 - week.size) { null }).forEach { day ->
+                    Box(Modifier.weight(1f).height(52.dp).padding(2.dp), contentAlignment = Alignment.Center) {
+                        if (day != null) {
+                            val on = day == selected
+                            Column(
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                                    .background(if (on) K.Shu.copy(alpha = 0.22f) else Color.Transparent)
+                                    .then(if (on) Modifier.border(1.dp, K.Shu.copy(alpha = 0.6f), RoundedCornerShape(14.dp)) else Modifier)
+                                    .pressable(pressedScale = 0.92f) { onPick(day) },
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text("${day % 100}", style = MaterialTheme.typography.titleSmall, color = if (day == today) K.Shu else K.Paper)
+                                Spacer(Modifier.height(3.dp))
+                                Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    byDay[day].orEmpty().take(3).forEach { e ->
+                                        Box(Modifier.size(5.dp).clip(CircleShape).background(kinds[e]?.let(::kindColor) ?: Color(e.color)))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** L'anno: dodici mesi piccoli, coi giorni che hanno impegni accesi. Un tocco apre il mese. */
+@Composable
+private fun YearGrid(year: Int, byDay: Map<Int, List<AgendaEvent>>, kinds: Map<AgendaEvent, EventKind>, today: Int, onMonth: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        (1..12).chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { m ->
+                    val first = LocalDate.of(year, m, 1)
+                    val count = (1..first.lengthOfMonth()).sumOf { byDay[key(first.withDayOfMonth(it))]?.size ?: 0 }
+                    Column(
+                        Modifier.weight(1f).skin(RoundedCornerShape(18.dp), K.Surface, border = K.Line, elevation = 2.dp)
+                            .pressable(pressedScale = 0.96f) { onMonth(m) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                    ) {
+                        Text(monthName(first).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelLarge,
+                            color = if (today / 100 == year * 100 + m) K.Shu else K.Paper, maxLines = 1)
+                        Text(if (count == 1) "1 impegno" else "$count impegni", style = MaterialTheme.typography.labelSmall, color = K.Muted, maxLines = 1)
+                        Spacer(Modifier.height(6.dp))
+                        val cells = List(first.dayOfWeek.value - 1) { null } + (1..first.lengthOfMonth()).map { key(first.withDayOfMonth(it)) }
+                        cells.chunked(7).forEach { week ->
+                            Row(Modifier.fillMaxWidth()) {
+                                (week + List(7 - week.size) { null }).forEach { day ->
+                                    Box(Modifier.weight(1f).height(9.dp), contentAlignment = Alignment.Center) {
+                                        if (day != null) {
+                                            val e = byDay[day]?.firstOrNull()
+                                            val color = when {
+                                                day == today -> K.Shu
+                                                e != null -> kinds[e]?.let(::kindColor) ?: Color(e.color)
+                                                else -> K.Faint.copy(alpha = 0.35f)
+                                            }
+                                            Box(Modifier.size(if (e != null || day == today) 6.dp else 3.dp).clip(CircleShape).background(color))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -197,7 +396,7 @@ private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Bo
         }
         // Agenda illustrata: al posto del conteggio, le icone dei tipi di impegno della giornata.
         if (kinds.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(-6.dp)) { kinds.take(4).forEach { KindBadge(it, 26.dp) } }
-        else Text(if (count == 1) "1 impegno" else "$count impegni", style = MaterialTheme.typography.labelMedium, color = K.Faint)
+        else Text(when (count) { 0 -> "Libero"; 1 -> "1 impegno"; else -> "$count impegni" }, style = MaterialTheme.typography.labelMedium, color = K.Faint)
     }
 }
 
@@ -217,7 +416,7 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
                 RoundedCornerShape(20.dp), if (live) K.SurfaceHigh else K.Surface,
                 border = if (live) K.Shu.copy(alpha = 0.5f) else kind?.let { kindColor(it).copy(alpha = 0.35f) } ?: K.Line, elevation = 3.dp,
             )
-            .pressable(pressedScale = 0.98f) { vm.start(Intent(Intent.ACTION_VIEW, eventUri(e.id))) }
+            .pressable(pressedScale = 0.98f, onLongClick = { vm.kindPicker = e }) { vm.start(Intent(Intent.ACTION_VIEW, eventUri(e.id))) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -230,7 +429,8 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
         }
         Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Color(e.color)))
         Spacer(Modifier.width(14.dp))
-        if (kind != null) { KindBadge(kind, 38.dp); Spacer(Modifier.width(12.dp)) }
+        // Un tocco sull'icona la cambia, come tenere premuto l'impegno.
+        if (kind != null) { KindBadge(kind, 38.dp, Modifier.clip(CircleShape).pressable { vm.kindPicker = e }); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (live) Text("In corso", style = MaterialTheme.typography.labelMedium, color = K.Shu)
@@ -308,15 +508,15 @@ private fun KindFilters(counts: List<Pair<EventKind, Int>>, selected: EventKind?
 
 /** L'icona del tipo di impegno in un cerchio del suo colore. */
 @Composable
-private fun KindBadge(kind: EventKind, size: Dp) {
+internal fun KindBadge(kind: EventKind, size: Dp, modifier: Modifier = Modifier) {
     val color = kindColor(kind)
     Box(
-        Modifier.size(size).clip(CircleShape).background(K.Surface).background(color.copy(alpha = 0.22f)).border(1.dp, color.copy(alpha = 0.5f), CircleShape),
+        modifier.size(size).clip(CircleShape).background(K.Surface).background(color.copy(alpha = 0.22f)).border(1.dp, color.copy(alpha = 0.5f), CircleShape),
         contentAlignment = Alignment.Center,
     ) { Icon(kindIcon(kind), kind.label, Modifier.size(size * 0.55f), tint = color) }
 }
 
-private fun kindIcon(kind: EventKind): ImageVector = when (kind) {
+internal fun kindIcon(kind: EventKind): ImageVector = when (kind) {
     EventKind.COMPLEANNO -> Icons.Rounded.Cake
     EventKind.LAVORO -> Icons.Rounded.Work
     EventKind.SALUTE -> Icons.Rounded.MedicalServices
@@ -329,11 +529,36 @@ private fun kindIcon(kind: EventKind): ImageVector = when (kind) {
     EventKind.SCADENZA -> Icons.Rounded.Payments
     EventKind.CHIAMATA -> Icons.Rounded.Call
     EventKind.CASA -> Icons.Rounded.Home
+    EventKind.MUSICA -> Icons.Rounded.MusicNote
+    EventKind.SPETTACOLO -> Icons.Rounded.TheaterComedy
+    EventKind.AUTO -> Icons.Rounded.DirectionsCar
+    EventKind.ANIMALI -> Icons.Rounded.Pets
+    EventKind.FAMIGLIA -> Icons.Rounded.FamilyRestroom
+    EventKind.BAMBINI -> Icons.Rounded.ChildCare
+    EventKind.BELLEZZA -> Icons.Rounded.ContentCut
+    EventKind.AMICI -> Icons.Rounded.EmojiPeople
+    EventKind.RIUNIONE -> Icons.Rounded.Groups
+    EventKind.RELIGIONE -> Icons.Rounded.Church
+    EventKind.VOLONTARIATO -> Icons.Rounded.VolunteerActivism
+    EventKind.TECNOLOGIA -> Icons.Rounded.Computer
+    EventKind.GIOCHI -> Icons.Rounded.SportsEsports
+    EventKind.LETTURA -> Icons.Rounded.AutoStories
+    EventKind.ARTE -> Icons.Rounded.Palette
+    EventKind.NATURA -> Icons.Rounded.Park
+    EventKind.MARE -> Icons.Rounded.BeachAccess
+    EventKind.CALCIO -> Icons.Rounded.SportsSoccer
+    EventKind.BANCA -> Icons.Rounded.AccountBalance
+    EventKind.POSTA -> Icons.Rounded.LocalShipping
+    EventKind.VIDEOCHIAMATA -> Icons.Rounded.VideoCall
+    EventKind.FARMACI -> Icons.Rounded.Medication
+    EventKind.ANNIVERSARIO -> Icons.Rounded.Favorite
+    EventKind.GIARDINO -> Icons.Rounded.LocalFlorist
+    EventKind.PROMEMORIA -> Icons.Rounded.NotificationsActive
     EventKind.ALTRO -> Icons.Rounded.Event
 }
 
 /** Colori vivi ma non accesi, leggibili sia sul chiaro sia sullo scuro. */
-private fun kindColor(kind: EventKind): Color = Color(when (kind) {
+internal fun kindColor(kind: EventKind): Color = Color(when (kind) {
     EventKind.COMPLEANNO -> 0xFFE0609A
     EventKind.LAVORO -> 0xFF4F8FD9
     EventKind.SALUTE -> 0xFF3BAE8E
@@ -346,8 +571,73 @@ private fun kindColor(kind: EventKind): Color = Color(when (kind) {
     EventKind.SCADENZA -> 0xFFD9534F
     EventKind.CHIAMATA -> 0xFF4BB0A0
     EventKind.CASA -> 0xFFA6845C
+    EventKind.MUSICA -> 0xFFC85FB8
+    EventKind.SPETTACOLO -> 0xFFB5577A
+    EventKind.AUTO -> 0xFF5C7A99
+    EventKind.ANIMALI -> 0xFFB98A4E
+    EventKind.FAMIGLIA -> 0xFFE08A6B
+    EventKind.BAMBINI -> 0xFF5FB8D9
+    EventKind.BELLEZZA -> 0xFFD97BB3
+    EventKind.AMICI -> 0xFFE0A33B
+    EventKind.RIUNIONE -> 0xFF5A86C2
+    EventKind.RELIGIONE -> 0xFF9C8BC4
+    EventKind.VOLONTARIATO -> 0xFF66B37A
+    EventKind.TECNOLOGIA -> 0xFF5B9BA8
+    EventKind.GIOCHI -> 0xFF8C6BE0
+    EventKind.LETTURA -> 0xFF9A7B5C
+    EventKind.ARTE -> 0xFFD9714F
+    EventKind.NATURA -> 0xFF4E9A5A
+    EventKind.MARE -> 0xFF3B9BD9
+    EventKind.CALCIO -> 0xFF4FA84F
+    EventKind.BANCA -> 0xFF7A8C5C
+    EventKind.POSTA -> 0xFFC9853B
+    EventKind.VIDEOCHIAMATA -> 0xFF3FAFC0
+    EventKind.FARMACI -> 0xFF4FB8A3
+    EventKind.ANNIVERSARIO -> 0xFFD94F6E
+    EventKind.GIARDINO -> 0xFF8BB84F
+    EventKind.PROMEMORIA -> 0xFFD9B23B
     EventKind.ALTRO -> 0xFF8E8E8E
 })
+
+/** La scelta dell'icona di un impegno: vale anche per gli impegni simili (stessa prima parola del titolo). */
+@Composable
+fun KindPicker(vm: KansoViewModel, e: AgendaEvent) {
+    val current = vm.kindOf(e)
+    ModalCard({ vm.kindPicker = null }) {
+        Column {
+            Text("Icona", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
+            Spacer(Modifier.height(4.dp))
+            Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Vale anche per gli impegni simili.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+            Spacer(Modifier.height(16.dp))
+            EventKind.entries.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    (row + List(4 - row.size) { null }).forEach { kind ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            if (kind != null) Column(
+                                Modifier.clip(RoundedCornerShape(16.dp))
+                                    .background(if (kind == current) kindColor(kind).copy(alpha = 0.2f) else Color.Transparent)
+                                    .pressable(pressedScale = 0.92f) { vm.chooseKind(e.title, kind); vm.kindPicker = null }
+                                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                KindBadge(kind, 40.dp)
+                                Spacer(Modifier.height(4.dp))
+                                Text(kind.label, style = MaterialTheme.typography.labelSmall, color = if (kind == current) K.Paper else K.Muted,
+                                    textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Automatica", filled = false) { vm.chooseKind(e.title, null); vm.kindPicker = null }
+                PillButton("Chiudi", filled = false) { vm.kindPicker = null }
+            }
+        }
+    }
+}
 
 private fun isLive(e: AgendaEvent): Boolean {
     val now = System.currentTimeMillis()
