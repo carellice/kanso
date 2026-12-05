@@ -208,7 +208,7 @@ fun HomePage(vm: KansoViewModel) {
     // In orizzontale due colonne: a sinistra orologio e ricerca; a destra i riquadri, alti quanto lo schermo.
     if (landscape) Row(home, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f, fill = false)) { topBar(); BirthdayCard(vm) }
+            Column(Modifier.weight(1f, fill = false)) { topBar(); BirthdayCard(vm); TodayEventsCard(vm) }
             SearchBar(Modifier.padding(top = 12.dp, bottom = 16.dp)) { vm.searchOpen = true }
         }
         // In fondo, al centro, ci sono i pallini delle pagine: i riquadri si fermano poco sopra.
@@ -220,6 +220,7 @@ fun HomePage(vm: KansoViewModel) {
     } else Column(home) {
         topBar()
         BirthdayCard(vm)
+        TodayEventsCard(vm)
         WorkBar(vm)
         tiles(Modifier.weight(1f))
         SearchBar(Modifier.padding(bottom = 40.dp)) { vm.searchOpen = true }

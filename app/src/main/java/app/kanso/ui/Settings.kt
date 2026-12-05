@@ -63,6 +63,7 @@ fun SettingsSheet(vm: KansoViewModel) {
     val context = LocalContext.current
     // I compleanni vengono dai contatti: il permesso si chiede accendendoli.
     val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAgenda() }
     val p = vm.prefs
     var settingPin by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
@@ -138,6 +139,13 @@ fun SettingsSheet(vm: KansoViewModel) {
                             p.saveShowBirthdays(on)
                             if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                                 askContacts.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        }
+                        Divider()
+                        Toggle("Impegni di oggi in Home", "Gli impegni del calendario di oggi, da scorrere; spariscono quando sono passati", p.showTodayEvents) { on ->
+                            p.saveShowTodayEvents(on)
+                            if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                                askCalendar.launch(Manifest.permission.READ_CALENDAR)
                             }
                         }
                         Divider()
