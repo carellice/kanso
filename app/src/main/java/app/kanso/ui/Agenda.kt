@@ -429,8 +429,8 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
         }
         Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Color(e.color)))
         Spacer(Modifier.width(14.dp))
-        // Un tocco sull'icona la cambia, come tenere premuto l'impegno.
-        if (kind != null) { KindBadge(kind, 38.dp, Modifier.clip(CircleShape).pressable { vm.kindPicker = e }); Spacer(Modifier.width(12.dp)) }
+        // L'icona si cambia tenendo premuto l'impegno; un tocco sull'icona apre l'impegno come il resto della riga.
+        if (kind != null) { KindBadge(kind, 38.dp); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (live) Text("In corso", style = MaterialTheme.typography.labelMedium, color = K.Shu)
