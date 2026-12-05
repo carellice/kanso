@@ -43,7 +43,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalance
@@ -142,9 +151,11 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     var offset by remember { mutableIntStateOf(0) }
     /** Il giorno toccato nella vista mese. */
     var picked by remember { mutableStateOf<Int?>(null) }
+    /** Gli impegni passati del periodo, nella loro sezione: si vedono solo se richiesti. */
+    var showPast by remember { mutableStateOf(false) }
     val view = vm.prefs.agendaView
     // Arrivando sulla pagina gli impegni si rileggono; uscendo si torna in cima, a oggi e senza filtro.
-    LaunchedEffect(active) { if (active) vm.refreshAgenda() else { list.scrollToItem(0); filter = null; offset = 0; picked = null } }
+    LaunchedEffect(active) { if (active) vm.refreshAgenda() else { list.scrollToItem(0); filter = null; offset = 0; picked = null; showPast = false } }
     val now = System.currentTimeMillis()
     val today = dayKey(now, false)
     val tomorrow = dayKey(now + 86_400_000L, false)
@@ -161,15 +172,21 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     val shown = filter?.takeIf { f -> counts.any { it.first == f } }
     val visible = remember(events, kinds, shown) { events.filter { shown == null || kinds[it] == shown } }
     val byDay = remember(visible) { visible.groupBy { it.day } }
+    // Settimana, mese e anno: i passati del periodo vanno nella loro sezione, dal più recente.
+    val pastByDay = remember(visible, view, now / 60_000) {
+        if (view == AgendaView.LIST) emptyMap()
+        else visible.filter { isPast(it, now) }.groupBy { it.day }.toSortedMap(compareByDescending { it })
+    }
+    val pastCount = pastByDay.values.sumOf { it.size }
     // Tutti i giorni del periodo, anche quelli liberi; col filtro solo quelli che hanno impegni di quel tipo.
     val days = remember(from, to, byDay, shown) {
         generateSequence(from) { it.plusDays(1) }.takeWhile { it < to }.map(::key).filter { shown == null || it in byDay }.toList()
     }
-    val dayItems: androidx.compose.foundation.lazy.LazyListScope.(List<Int>) -> Unit = { ds ->
+    val dayItems: androidx.compose.foundation.lazy.LazyListScope.(List<Int>, Map<Int, List<AgendaEvent>>, String) -> Unit = { ds, map, tag ->
         ds.forEachIndexed { d, day ->
-            val es = byDay[day].orEmpty()
-            item(key = "day$day") { DayHeader(day, today, tomorrow, es.size, first = d == 0, es.mapNotNull { kinds[it] }.distinct()) }
-            items(es, key = { "${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
+            val es = map[day].orEmpty()
+            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size, first = d == 0, es.mapNotNull { kinds[it] }.distinct(), frozen = tag == "past") }
+            items(es, key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
         }
     }
 
@@ -210,19 +227,28 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
                 PeriodBar(periodLabel(view, from), offset != 0, { offset--; picked = null }, { offset++; picked = null }) { offset = 0; picked = null }
             }
             when (view) {
-                AgendaView.LIST, AgendaView.WEEK -> if (days.isEmpty()) item {
-                    KCard {
-                        Column {
-                            Text("Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
-                            Spacer(Modifier.height(4.dp))
-                            Text("Nessun impegno di questo tipo nel periodo.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                AgendaView.LIST, AgendaView.WEEK -> {
+                    // Nella settimana i giorni già passati stanno tra i passati, non qui.
+                    val ahead = if (view == AgendaView.WEEK) days.filter { it >= today } else days
+                    val gone = key(to) <= today
+                    val upcoming = byDay.mapValues { (_, es) -> es.filterNot { isPast(it, now) } }
+                    if (ahead.isEmpty()) item {
+                        KCard {
+                            Column {
+                                Text(if (gone) "Settimana passata" else "Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    if (gone) "Gli impegni di questa settimana sono tra i passati, qui sotto." else "Nessun impegno di questo tipo nel periodo.",
+                                    style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                                )
+                            }
                         }
-                    }
-                } else dayItems(days)
+                    } else dayItems(ahead, upcoming, "day")
+                }
                 AgendaView.MONTH -> {
                     val sel = picked?.takeIf { it / 100 == key(from) / 100 } ?: if (today / 100 == key(from) / 100) today else key(from)
                     item(key = "month") { MonthGrid(from, byDay, kinds, today, sel) { picked = it } }
-                    dayItems(listOf(sel))
+                    dayItems(listOf(sel), byDay, "day")
                 }
                 AgendaView.YEAR -> item(key = "year") {
                     YearGrid(from.year, byDay, kinds, today) { month ->
@@ -233,8 +259,46 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
                     }
                 }
             }
+            if (pastCount > 0) {
+                item(key = "pastToggle") { PastToggle(pastCount, showPast) { showPast = !showPast } }
+                if (showPast) dayItems(pastByDay.keys.toList(), pastByDay, "past")
+            }
         }
     }
+}
+
+/** Già passato: il giorno è prima di oggi, o l'impegno è finito. */
+private fun isPast(e: AgendaEvent, now: Long): Boolean =
+    e.day < dayKey(now, false) || if (e.allDay) dayKey(e.end - 1, true) < dayKey(now, false) else e.end <= now
+
+/** Il tasto che apre e chiude la sezione dei passati, col loro numero. */
+@Composable
+private fun PastToggle(count: Int, open: Boolean, onClick: () -> Unit) {
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, tween(300, easing = Motion.Calm), label = "past")
+    Row(
+        Modifier.padding(top = 28.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(K.Surface.copy(alpha = 0.6f)).border(1.dp, K.Line, RoundedCornerShape(20.dp))
+            .pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.AcUnit, null, Modifier.size(20.dp), tint = K.Muted)
+        Spacer(Modifier.width(12.dp))
+        Text(if (open) "Nascondi i passati" else "Mostra i passati", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = K.Paper)
+        Text(if (count == 1) "1 impegno" else "$count impegni", style = MaterialTheme.typography.labelMedium, color = K.Faint)
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Rounded.ExpandMore, null, Modifier.size(20.dp).graphicsLayer { rotationZ = turn }, tint = K.Muted)
+    }
+}
+
+/** Gli impegni passati: quasi senza colore e sbiaditi, come congelati. */
+private fun Modifier.frozen() = drawWithCache {
+    val paint = Paint().apply {
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.15f) })
+        alpha = 0.5f
+    }
+    // Il livello sborda un poco, per non tagliare l'ombra della scheda.
+    val bounds = Rect(Offset(-24f, -24f), androidx.compose.ui.geometry.Size(size.width + 48f, size.height + 48f))
+    onDrawWithContent { drawIntoCanvas { it.saveLayer(bounds, paint); drawContent(); it.restore() } }
 }
 
 /** Il periodo mostrato: [offset] settimane, mesi o anni da quello di [today]; l'elenco va da oggi ai prossimi giorni. */
@@ -371,13 +435,13 @@ private fun RefreshButton(vm: KansoViewModel) {
 
 /** Il numero del giorno grande, accanto «Oggi», «Domani» o il nome del giorno, e sotto il mese. */
 @Composable
-private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Boolean, kinds: List<EventKind> = emptyList()) {
+private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Boolean, kinds: List<EventKind> = emptyList(), frozen: Boolean = false) {
     val date = remember(day) { Calendar.getInstance().apply { set(day / 10000, day / 100 % 100 - 1, day % 100) }.time }
     val weekday = remember(day) { SimpleDateFormat("EEEE", Locale.ITALIAN).format(date).replaceFirstChar { it.uppercase() } }
     val month = remember(day) { SimpleDateFormat("MMMM", Locale.ITALIAN).format(date) }
     val isToday = day == today
     Row(
-        Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 28.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 28.dp, bottom = 12.dp).then(if (frozen) Modifier.frozen() else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -406,12 +470,14 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
     val a = remember(e.id, e.begin) { Animatable(0f) }
     LaunchedEffect(e.id, e.begin) { delay(40L * index.coerceIn(0, 10)); a.animateTo(1f, tween(500, easing = Motion.Calm)) }
     val live = isLive(e)
+    val past = isPast(e, System.currentTimeMillis())
     Row(
         Modifier
             .padding(bottom = 10.dp)
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .graphicsLayer { alpha = a.value; translationY = (1 - a.value) * 12.dp.toPx() }
+            .then(if (past) Modifier.frozen() else Modifier)
             .skin(
                 RoundedCornerShape(20.dp), if (live) K.SurfaceHigh else K.Surface,
                 border = if (live) K.Shu.copy(alpha = 0.5f) else kind?.let { kindColor(it).copy(alpha = 0.35f) } ?: K.Line, elevation = 3.dp,
