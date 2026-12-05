@@ -78,30 +78,11 @@ fun SettingsSheet(vm: KansoViewModel) {
                 PageHeader("Kanso", "Impostazioni") { PillButton("Fine", filled = false) { vm.settingsOpen = false } }
             }
 
-            // In orizzontale le sezioni si dividono su due colonne.
+            // Le sezioni vanno dalla più usata alla più tecnica; in orizzontale si dividono su due colonne.
             TwoColumns(listOf(
                 {
-                    Section("Launcher") {
-                        Row_(
-                            "Kanso come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
-                            onClick = requestHome,
-                        )
-                        Divider()
-                        Row_("Dati di utilizzo", "Tempo schermo e sblocchi", done = vm.hasUsageAccess) {
-                            vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                        }
-                        Divider()
-                        Row_("Lettura notifiche", "Per il riassunto e per timer e cronometro in Home", done = vm.hasNotificationAccess) {
-                            vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                        }
-                        Divider()
-                        Row_("Rivedi la presentazione", "Le schede del primo avvio") {
-                            vm.settingsOpen = false; p.saveOnboarded(false)
-                        }
-                    }
-                },
-                {
-                    Section("Stile") {
+                    Section("Aspetto") {
+                        Label("Stile")
                         Segmented(listOf("Kanso", "Skeuo", "Modern UI", "Nothing", "Dueffe"), p.style.ordinal) { p.saveStyle(app.kanso.data.Style.entries[it]) }
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -114,11 +95,13 @@ fun SettingsSheet(vm: KansoViewModel) {
                             },
                             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                         )
-                    }
-                },
-                {
-                    Section("Tema") {
+                        Spacer(Modifier.height(18.dp))
+                        Label("Tema")
                         Segmented(listOf("Sistema", "Chiaro", "Scuro"), p.theme.ordinal) { p.saveTheme(app.kanso.data.Theme.entries[it]) }
+                        Spacer(Modifier.height(8.dp))
+                        Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
+                        Divider()
+                        Toggle("Rotazione orizzontale", "Kanso ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
                     }
                 },
                 {
@@ -127,57 +110,21 @@ fun SettingsSheet(vm: KansoViewModel) {
                             vm.settingsOpen = false; vm.editing = true
                         }
                         Divider()
-                        // I numeri sui riquadri vengono dalle notifiche nel pannello.
-                        Row_(
-                            "Numeri dei non letti", if (vm.hasNotificationAccess) "Attivi" else "Consenti la lettura delle notifiche",
-                            done = vm.hasNotificationAccess,
-                        ) { vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                        Divider()
                         Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
                         Divider()
-                        Toggle("Compleanni in Home", "Chi compie gli anni oggi, tra i tuoi contatti, con il promemoria per gli auguri", p.showBirthdays) { on ->
+                        Toggle("Compleanni", "Chi compie gli anni oggi, tra i tuoi contatti, con il promemoria per gli auguri", p.showBirthdays) { on ->
                             p.saveShowBirthdays(on)
                             if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                                 askContacts.launch(Manifest.permission.READ_CONTACTS)
                             }
                         }
                         Divider()
-                        Toggle("Impegni di oggi in Home", "Gli impegni del calendario di oggi, da scorrere; spariscono quando sono passati", p.showTodayEvents) { on ->
+                        Toggle("Impegni di oggi", "Gli impegni del calendario di oggi, da scorrere; spariscono quando sono passati", p.showTodayEvents) { on ->
                             p.saveShowTodayEvents(on)
                             if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
                                 askCalendar.launch(Manifest.permission.READ_CALENDAR)
                             }
                         }
-                        Divider()
-                        Toggle("Pulsante torcia", "In alto nella Home, accanto all'orologio", p.showTorch, p::saveShowTorch)
-                        Divider()
-                        Toggle("Pulsante suoneria", "Suoneria o vibrazione con un tocco", p.showRinger, p::saveShowRinger)
-                        Divider()
-                        Toggle("Pulsante rotazione", "Blocca o sblocca la rotazione dello schermo", p.showRotation, p::saveShowRotation)
-                        if (CHIARELLA in vm.byPkg) {
-                            Divider()
-                            Toggle("Pulsante Chiarella", "Avvia o metti in pausa i suoni; tieni premuto per aprirla", p.showChiarella, p::saveShowChiarella)
-                        }
-                        if (MONEY in vm.byPkg) {
-                            Divider()
-                            Toggle("Pulsante Money", "Nuova spesa con un tocco; tieni premuto per aprirla", p.showMoney, p::saveShowMoney)
-                        }
-                        if (GEMINI in vm.byPkg) {
-                            Divider()
-                            Toggle("Pulsante Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
-                        }
-                        if (CLAUDE in vm.byPkg) {
-                            Divider()
-                            Toggle("Pulsante Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
-                        }
-                        if (DUEFFE_HOME in vm.byPkg) {
-                            Divider()
-                            Toggle("Pulsante Dueffe Home", "Il logo Dueffe: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
-                        }
-                        Divider()
-                        Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
-                        Divider()
-                        Toggle("Rotazione orizzontale", "Kanso ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
                         Divider()
                         Toggle("Doppio tocco per bloccare", "Tocca due volte la Home per spegnere lo schermo", p.doubleTapLock, p::saveDoubleTapLock)
                         AnimatedVisibility(p.doubleTapLock) {
@@ -187,6 +134,66 @@ fun SettingsSheet(vm: KansoViewModel) {
                                 vm.start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                             }
                         }
+                    }
+                },
+                {
+                    Section("Pulsanti rapidi") {
+                        Text("In alto nella Home, accanto all'orologio.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                        Spacer(Modifier.height(6.dp))
+                        Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
+                        Divider()
+                        Toggle("Suoneria", "Suoneria o vibrazione con un tocco", p.showRinger, p::saveShowRinger)
+                        Divider()
+                        Toggle("Rotazione", "Blocca o sblocca la rotazione dello schermo", p.showRotation, p::saveShowRotation)
+                        if (CHIARELLA in vm.byPkg) {
+                            Divider()
+                            Toggle("Chiarella", "Avvia o metti in pausa i suoni; tieni premuto per aprirla", p.showChiarella, p::saveShowChiarella)
+                        }
+                        if (MONEY in vm.byPkg) {
+                            Divider()
+                            Toggle("Money", "Nuova spesa con un tocco; tieni premuto per aprirla", p.showMoney, p::saveShowMoney)
+                        }
+                        if (GEMINI in vm.byPkg) {
+                            Divider()
+                            Toggle("Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
+                        }
+                        if (CLAUDE in vm.byPkg) {
+                            Divider()
+                            Toggle("Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
+                        }
+                        if (DUEFFE_HOME in vm.byPkg) {
+                            Divider()
+                            Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
+                        }
+                    }
+                },
+                {
+                    Section("Intelligenza artificiale") {
+                        var account by remember { mutableStateOf(p.cfAccount) }
+                        var token by remember { mutableStateOf(p.cfToken) }
+                        val dirty = account.trim() != p.cfAccount || token.trim() != p.cfToken
+                        val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
+                        Text(
+                            "Il riassunto delle notifiche (swipe in basso nella Home) e l'agenda illustrata usano Cloudflare Workers AI " +
+                                "con la tua chiave personale: crea un token API con il permesso «Workers AI» su dash.cloudflare.com. " +
+                                "Il testo delle notifiche lascia il telefono solo quando premi «Riassumi»; dell'agenda partono solo i titoli degli impegni nuovi.",
+                            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        FieldBox(account, { account = it }, "Account ID")
+                        Spacer(Modifier.height(10.dp))
+                        FieldBox(token, { token = it }, "Token API", password = true)
+                        Spacer(Modifier.height(14.dp))
+                        PillButton(if (dirty) "Salva" else "Salvato", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
+                            p.saveCloudflare(account, token)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Toggle(
+                            "Agenda illustrata",
+                            if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
+                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Prima salva la chiave qui sopra",
+                            p.smartAgenda,
+                        ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
                     }
                 },
                 {
@@ -212,34 +219,23 @@ fun SettingsSheet(vm: KansoViewModel) {
                     }
                 },
                 {
-                    Section("Agenda") {
-                        val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
-                        Toggle(
-                            "Agenda illustrata",
-                            if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
-                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Serve la chiave di Cloudflare, qui sotto",
-                            p.smartAgenda,
-                        ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
-                    }
-                },
-                {
-                    Section("Riassunto AI") {
-                        var account by remember { mutableStateOf(p.cfAccount) }
-                        var token by remember { mutableStateOf(p.cfToken) }
-                        val dirty = account.trim() != p.cfAccount || token.trim() != p.cfToken
-                        Text(
-                            "Usa Cloudflare Workers AI con la tua chiave personale. Crea un token API con il permesso «Workers AI» " +
-                                "su dash.cloudflare.com. Il testo delle notifiche lascia il telefono solo quando premi «Riassumi». " +
-                                "Con l'agenda illustrata vengono inviati solo i titoli degli impegni nuovi, per sceglierne l'icona.",
-                            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                    Section("Launcher e permessi") {
+                        Row_(
+                            "Kanso come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
+                            onClick = requestHome,
                         )
-                        Spacer(Modifier.height(16.dp))
-                        FieldBox(account, { account = it }, "Account ID")
-                        Spacer(Modifier.height(10.dp))
-                        FieldBox(token, { token = it }, "Token API", password = true)
-                        Spacer(Modifier.height(14.dp))
-                        PillButton(if (dirty) "Salva" else "Salvato", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
-                            p.saveCloudflare(account, token)
+                        Divider()
+                        Row_("Dati di utilizzo", "Tempo schermo e sblocchi", done = vm.hasUsageAccess) {
+                            vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        }
+                        Divider()
+                        // I numeri sui riquadri, il riassunto e timer e cronometro vengono tutti dalle notifiche nel pannello.
+                        Row_("Lettura notifiche", "Numeri dei non letti, riassunto, timer e cronometro in Home", done = vm.hasNotificationAccess) {
+                            vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        }
+                        Divider()
+                        Row_("Rivedi la presentazione", "Le schede del primo avvio") {
+                            vm.settingsOpen = false; p.saveOnboarded(false)
                         }
                     }
                 },
