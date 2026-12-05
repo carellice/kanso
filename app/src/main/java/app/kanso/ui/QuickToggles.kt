@@ -178,5 +178,19 @@ fun DueffeHomeButton(vm: KansoViewModel, modifier: Modifier = Modifier) {
     Image(
         painterResource(R.drawable.dueffe_mark), "Apri Dueffe Home",
         modifier.size(52.dp).pressable(pressedScale = 0.9f) { vm.launch(DUEFFE_HOME) },
+        colorFilter = if (K.light()) LightMark else null,
     )
 }
+
+/**
+ * Il logo è avorio con l'ombra d'oro: sul fondo avorio del tema chiaro non si vede. Il blu distingue le due tinte
+ * (avorio ~238, oro ~70), quindi lo si usa per riportare l'avorio all'inchiostro (#1A1508) e l'oro all'oro scuro (#B98500).
+ */
+private val LightMark = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+        0f, 0f, -0.9464f, 0f, 251.25f,
+        0f, 0f, -0.6667f, 0f, 179.67f,
+        0f, 0f, 0.0476f, 0f, -3.33f,
+        0f, 0f, 0f, 1f, 0f,
+    )),
+)

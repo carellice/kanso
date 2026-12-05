@@ -241,6 +241,8 @@ internal fun Aurora(page: () -> Float = { 0f }) {
         0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(32_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift",
     )
     val dust = remember { val r = kotlin.random.Random(9); List(34) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.2f) } }
+    // Nel tema chiaro i granelli avorio sparirebbero sul fondo avorio: diventano d'oro.
+    val star = if (K.light()) K.Shu else Color(0xFFFFFAF0)
     Box(
         Modifier.fillMaxSize().drawBehind {
             val a = t * 2f * Math.PI.toFloat()
@@ -255,7 +257,7 @@ internal fun Aurora(page: () -> Float = { 0f }) {
             dust.forEach { (x, y, phase, r) ->
                 val rise = ((y - t * 3f) % 1f + 1f) % 1f
                 val twinkle = (kotlin.math.sin((t * 18f + phase) * 2f * Math.PI.toFloat()) + 1f) / 2f
-                drawCircle(Color(0xFFFFFAF0).copy(alpha = 0.10f + 0.35f * twinkle), r.dp.toPx(), Offset(x * size.width + shift * 0.5f, rise * size.height))
+                drawCircle(star.copy(alpha = 0.10f + 0.35f * twinkle), r.dp.toPx(), Offset(x * size.width + shift * 0.5f, rise * size.height))
             }
         },
     )

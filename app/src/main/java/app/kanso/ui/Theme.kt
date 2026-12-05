@@ -67,7 +67,8 @@ object DF {
     val PrimaryStrong = Color(0xFFFFB800)
     val Secondary = Color(0xFFFFF0AD)
     val OnPrimary = Color(0xFF161006)
-    val LineStrong = Color(0x57FFD84D)
+    /** Sul fondo avorio del tema chiaro l'oro tenue sparisce: lì il filo è d'oro scuro. */
+    val LineStrong get() = Color(if (K.light()) 0x57B98500 else 0x57FFD84D)
 }
 
 object Motion {
