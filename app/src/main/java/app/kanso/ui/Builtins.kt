@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Mic
@@ -249,9 +250,9 @@ private fun CalculatorApp(vm: KansoViewModel) {
         if (K.dueffe) Aurora()
         Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati.
                 SlotIcon(Builtin.CALCULATOR.slot, 36.dp)
-                Spacer(Modifier.width(14.dp))
-                Text(Builtin.CALCULATOR.slot.title, style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
                 IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -261,10 +262,10 @@ private fun CalculatorApp(vm: KansoViewModel) {
                         Toast.makeText(context, "Riconoscimento vocale non disponibile su questo telefono", Toast.LENGTH_SHORT).show()
                     }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 IconCircle(Icons.Rounded.History, "Cronologia", active = history) { history = !history }
-                Text("Chiudi", style = MaterialTheme.typography.labelLarge, color = K.Paper,
-                    modifier = Modifier.clip(CircleShape).pressable { vm.builtinOpen = null }.padding(12.dp))
+                Spacer(Modifier.width(12.dp))
+                IconCircle(Icons.Rounded.Close, "Chiudi") { vm.builtinOpen = null }
             }
             BackHandler(history) { history = false }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -283,13 +284,13 @@ private fun CalculatorApp(vm: KansoViewModel) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 row.forEach { (label, key) ->
                                     val on = key == "inv" && inv
-                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, 46.dp, Modifier.weight(1f)) { press(key) }
+                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, 54.dp, Modifier.weight(1f)) { press(key) }
                                 }
                             }
                         }
                     }
                 }
-                val height by animateDpAsState(if (expanded) 56.dp else 68.dp, Motion.soft(), label = "keyHeight")
+                val height by animateDpAsState(if (expanded) 66.dp else 84.dp, Motion.soft(), label = "keyHeight")
                 MainKeys.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         row.forEach { key ->
@@ -411,10 +412,10 @@ private fun CalcKey(label: String, kind: KeyKind, height: Dp, modifier: Modifier
             .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (label == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, "Cancella", Modifier.size(24.dp), tint = K.Paper)
+        if (label == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, "Cancella", Modifier.size(30.dp), tint = K.Paper)
         else Text(
             if (label == "()") "( )" else label,
-            style = if (kind == KeyKind.FUNCTION || kind == KeyKind.ON) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+            style = if (kind == KeyKind.FUNCTION || kind == KeyKind.ON) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
             color = when {
                 accent && K.dueffe -> DF.OnPrimary
                 accent -> if (K.metro) K.Paper else K.Ink
