@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import app.kanso.data.Backup
+import app.kanso.data.Sync
 import app.kanso.data.Theme
 import app.kanso.data.Widgets
 import app.kanso.ui.K
@@ -46,7 +48,12 @@ class MainActivity : ComponentActivity() {
 
     // I widget si aggiornano solo mentre l'host è in ascolto.
     override fun onStart() { super.onStart(); runCatching { Widgets.host(this).startListening() } }
-    override fun onStop() { super.onStop(); runCatching { Widgets.host(this).stopListening() } }
+    override fun onStop() {
+        super.onStop()
+        runCatching { Widgets.host(this).stopListening() }
+        val c = applicationContext
+        Sync.worker.execute { Sync.push(c) }
+    }
 
     /** Aggiunge un widget: permesso di collegarlo, poi l'eventuale configurazione, poi in pagina. */
     fun addWidget(info: AppWidgetProviderInfo) {
@@ -86,6 +93,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.refresh()
         vm.resumed()
+        // Un altro telefono ha cambiato la configurazione sul server di casa: Kanso riparte con quella.
+        val c = applicationContext
+        Sync.worker.execute { if (Sync.pull(c)) Backup.restart(c) }
     }
 
     // Il tasto Home con il launcher già aperto: torna alla pagina centrale e chiude tutto.

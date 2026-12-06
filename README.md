@@ -30,13 +30,24 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - **Spazio privato** (Android 15): con Kanso come Home, si apre tenendo premuto in alto nella Home (orologio o fascia vuota).
 - **Riassunto notifiche** con uno swipe verso il basso in Home, con Cloudflare Workers AI e la tua chiave personale. Kanso tiene solo una copia locale delle notifiche ancora nel pannello (al massimo 24 ore): quelle che togli escono anche dal riassunto. Invia il testo solo quando premi "Riassumi". Le notifiche restano gestite da Android.
 
+## Backup e server di casa
+
+- **Esporta / Importa** (Impostazioni → Backup e server di casa): tutta la configurazione in un file JSON (Home, widget, stile, lavoro, note, cronologia della calcolatrice, chiavi dell'AI e PIN). Importarlo su un telefono nuovo sostituisce la sua configurazione e riavvia Kanso. Il file contiene le chiavi: tienilo al sicuro.
+- **Server di casa (CasaOS)**: un piccolo server di sync (un file Node, senza dipendenze) che tiene la configurazione. Si installa con un comando sul server:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/casaos/installa.sh | sudo bash
+```
+
+  Alla fine stampa un link (`http://IP:porta/codice`): incollalo in Kanso e tocca **Collega**. Se il server è vuoto riceve la configurazione del telefono; se ne ha già una, la porta sul telefono. Poi Kanso la invia da solo quando esci dal launcher e scarica quella nuova quando ci torni, se l'ha cambiata un altro telefono (vince l'ultima modifica). Rilanciando il comando si aggiorna il server.
+
 ## Permessi
 
 - Accesso ai dati di utilizzo: tempo schermo e sblocchi (resta sul telefono).
 - Lettura notifiche: solo per il riassunto.
 - Contatti: solo per la ricerca e i compleanni.
 - Calendario (sola lettura): solo per l'agenda.
-- Internet: solo per il riassunto AI e l'agenda illustrata.
+- Internet: solo per il riassunto AI, l'agenda illustrata e la sync col server di casa, se collegato.
 
 ## Riassunto AI
 

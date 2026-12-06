@@ -56,7 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kanso.BuildConfig
 import app.kanso.KansoViewModel
+import android.widget.Toast
+import app.kanso.data.Backup
 import app.kanso.data.LockMode
+import app.kanso.data.Sync
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 @Composable
 fun SettingsSheet(vm: KansoViewModel) {
@@ -221,6 +227,9 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Row_("Cambia PIN", "") { settingPin = true }
                         }
                     }
+                },
+                {
+                    Section("Backup e server di casa") { BackupSettings() }
                 },
                 {
                     Section("Launcher e permessi") {
@@ -419,5 +428,86 @@ internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> 
                 }
             }
         }
+    }
+}
+
+/** Esporta e importa tutta la configurazione in un file, e la tiene sincronizzata col server di casa (CasaOS). */
+@Composable
+private fun BackupSettings() {
+    val context = LocalContext.current
+    val app = context.applicationContext
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var linked by remember { mutableStateOf(Sync.url(app)) }
+    var link by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf(syncStatus(app)) }
+    // Il lavoro su file e rete va sul filo della sync, così non si accavalla con invii e scaricamenti.
+    fun work(block: () -> String?) {
+        busy = true
+        scope.launch {
+            val msg = runCatching { kotlinx.coroutines.withContext(Sync.worker.asCoroutineDispatcher()) { block() } }
+                .getOrElse { it.message ?: "Operazione non riuscita" }
+            busy = false; linked = Sync.url(app); status = syncStatus(app)
+            msg?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+        }
+    }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        work {
+            app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.snapshot(app).toString(2).toByteArray()) }
+            "Configurazione esportata"
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        work {
+            val text = app.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            Backup.restore(app, JSONObject(text))
+            Backup.restart(app)
+            null
+        }
+    }
+
+    Text(
+        "Il file contiene tutta la configurazione, chiavi dell'AI e PIN compresi: tienilo al sicuro. " +
+            "Importarlo su un altro telefono sostituisce la sua configurazione e riavvia Kanso.",
+        style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+    )
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton("Esporta", enabled = !busy) { export.launch("kanso-${java.time.LocalDate.now()}.json") }
+        PillButton("Importa", filled = false, enabled = !busy) { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+    }
+    Spacer(Modifier.height(18.dp))
+    Groove()
+    Spacer(Modifier.height(14.dp))
+    Label("Server di casa")
+    if (linked.isBlank()) {
+        Text(
+            "Incolla il link che stampa l'installazione su CasaOS: la configurazione resta sincronizzata da sola. " +
+                "Se il server ne ha già una, sostituisce quella di questo telefono.",
+            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+        )
+        Spacer(Modifier.height(14.dp))
+        FieldBox(link, { link = it }, "http://192.168.1.10:8790/codice")
+        Spacer(Modifier.height(14.dp))
+        PillButton(if (busy) "Collego…" else "Collega", enabled = !busy && link.isNotBlank()) {
+            work { if (Sync.link(app, link)) { Backup.restart(app); null } else "Collegato: configurazione inviata al server" }
+        }
+    } else {
+        Text(status, style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+        Spacer(Modifier.height(14.dp))
+        PillButton("Scollega", filled = false, enabled = !busy) { work { Sync.unlink(app); "Scollegato: la configurazione resta sul telefono" } }
+    }
+}
+
+private fun syncStatus(c: android.content.Context): String {
+    val err = Sync.lastError(c)
+    val at = Sync.lastSync(c)
+    val host = runCatching { java.net.URI(Sync.url(c)).rawAuthority }.getOrDefault("")
+    return when {
+        err != null -> "$host · ultimo tentativo non riuscito: $err"
+        at > 0 -> "$host · sincronizzato " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.ITALIAN).format(java.util.Date(at))
+        else -> host
     }
 }

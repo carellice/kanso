@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Solo per il riassunto delle notifiche con Cloudflare Workers AI, su richiesta. -->
+    <!-- Riassunto delle notifiche e agenda illustrata (Cloudflare Workers AI) e sync col server di casa, se collegato. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -45,7 +45,9 @@
         </intent>
     </queries>
 
+    <!-- usesCleartextTraffic: il server di casa (CasaOS) risponde in HTTP sulla rete locale. -->
     <application
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
