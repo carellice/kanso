@@ -504,7 +504,7 @@ private fun BackupSettings() {
 private fun syncStatus(c: android.content.Context): String {
     val err = Sync.lastError(c)
     val at = Sync.lastSync(c)
-    val host = runCatching { java.net.URI(Sync.url(c)).rawAuthority }.getOrDefault("")
+    val host = runCatching { java.net.URI(Sync.url(c)).rawAuthority.orEmpty() }.getOrDefault("")
     return when {
         err != null -> "$host · ultimo tentativo non riuscito: $err"
         at > 0 -> "$host · sincronizzato " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale.ITALIAN).format(java.util.Date(at))
