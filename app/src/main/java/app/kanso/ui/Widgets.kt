@@ -1,6 +1,9 @@
 package app.kanso.ui
 
 import android.appwidget.AppWidgetProviderInfo
+import android.graphics.Outline
+import android.view.View
+import android.view.ViewOutlineProvider
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,13 +112,23 @@ private fun WidgetTile(vm: KansoViewModel, id: Int, editing: Boolean, compact: B
     val fixed = id in vm.prefs.fixedWidgets
     val minDp = info?.let { with(density) { maxOf(it.minResizeHeight.toDp(), 48.dp).value } } ?: 48f
     var height by remember(id) { mutableFloatStateOf(vm.prefs.widgetHeights[id]?.toFloat() ?: info?.let { with(density) { maxOf(it.minHeight.toDp(), 72.dp).value } } ?: 72f) }
-    val shape = RoundedCornerShape(20.dp)
+    // Stesso raggio delle card di Kanso (KCard), così i widget delle app hanno gli stessi angoli.
+    val radius = if (K.dueffe) 26.dp else 28.dp
+    val shape = RoundedCornerShape(radius)
+    val radiusPx = with(density) { radius.toPx() }
     Box {
         when {
             builtin != null -> KansoWidgetContent(vm, builtin, compact)
             info != null -> AndroidView(
                 factory = { ctx -> Widgets.host(ctx).createView(ctx, id, info) },
-                update = { (it as? Widgets.HostView)?.scrollable = !fixed },
+                update = {
+                    (it as? Widgets.HostView)?.scrollable = !fixed
+                    // Il widget ha un suo layer hardware: il clip di Compose non lo arrotonda, serve quello della View.
+                    it.outlineProvider = object : ViewOutlineProvider() {
+                        override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                    }
+                    it.clipToOutline = true
+                },
                 modifier = Modifier.fillMaxWidth().height(height.dp).clip(shape),
             )
             else -> KCard { Text("Widget non disponibile: l'app è stata disinstallata.", style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
