@@ -113,7 +113,7 @@ private fun WidgetTile(vm: KansoViewModel, id: Int, editing: Boolean, compact: B
     val minDp = info?.let { with(density) { maxOf(it.minResizeHeight.toDp(), 48.dp).value } } ?: 48f
     var height by remember(id) { mutableFloatStateOf(vm.prefs.widgetHeights[id]?.toFloat() ?: info?.let { with(density) { maxOf(it.minHeight.toDp(), 72.dp).value } } ?: 72f) }
     // Stesso raggio delle card di Kanso (KCard), così i widget delle app hanno gli stessi angoli.
-    val radius = if (K.dueffe) 26.dp else 28.dp
+    val radius = when { K.metro -> 0.dp; K.nothing -> 16.dp; K.dueffe -> 26.dp; else -> 28.dp }
     val shape = RoundedCornerShape(radius)
     val radiusPx = with(density) { radius.toPx() }
     Box {
@@ -128,8 +128,12 @@ private fun WidgetTile(vm: KansoViewModel, id: Int, editing: Boolean, compact: B
                         override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
                     }
                     it.clipToOutline = true
+                    // Android aggiunge un margine ai widget delle app vecchie: il loro fondo squadrato resterebbe dentro gli angoli.
+                    it.setPadding(0, 0, 0, 0)
                 },
-                modifier = Modifier.fillMaxWidth().height(height.dp).clip(shape),
+                // Sotto il widget la stessa superficie delle card di Kanso: i widget trasparenti o rientrati
+                // altrimenti non mostrano nessun angolo, e quello che si vede resta squadrato.
+                modifier = Modifier.fillMaxWidth().height(height.dp).skin(shape, color = if (K.dueffe) K.SurfaceHigh else K.Surface).clip(shape),
             )
             else -> KCard { Text("Widget non disponibile: l'app è stata disinstallata.", style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
         }
