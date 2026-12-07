@@ -144,7 +144,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                 },
                 {
                     Section("Pulsanti rapidi") {
-                        Text("In alto nella Home, accanto all'orologio.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                        Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
                         Spacer(Modifier.height(6.dp))
                         Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
                         Divider()
@@ -175,6 +175,19 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Divider()
                             Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
                         }
+                        // Le app scelte dall'utente, con l'icona monocromatica che avranno in Home.
+                        p.quickApps.filter { it in vm.byPkg }.forEach { pkg ->
+                            Divider()
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { MonoAppIcon(vm, pkg, 20.dp) }
+                                Spacer(Modifier.width(14.dp))
+                                Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                                Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
+                                    modifier = Modifier.clip(CircleShape).pressable { p.saveQuickApps(p.quickApps - pkg) }.padding(10.dp))
+                            }
+                        }
+                        Divider()
+                        Row_("Aggiungi un'app", "Un pulsante con l'icona monocromatica dell'app, come nelle notifiche") { vm.quickPickerOpen = true }
                     }
                 },
                 {

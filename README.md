@@ -23,7 +23,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - **Compleanni** (facoltativi, dalle impostazioni): chi compie gli anni oggi tra i contatti compare in Home con la torta dello stile e i coriandoli, e resta lì tutto il giorno, senza bottoni, come promemoria per gli auguri.
 - **Impegni di oggi** (facoltativi, dalle impostazioni): in Home, sotto i compleanni, gli impegni del calendario di oggi in un carosello da scorrere, con l'icona del tipo se l'agenda illustrata è accesa. Quelli passati spariscono.
 - **Ricerca universale**: app, contatti, siti, ricerca web e, sotto, indirizzi in Google Maps. Il risultato evidenziato si apre con Invio.
-- **Pulsanti rapidi** in alto nella Home: torcia e suoneria/vibrazione (senza toccare il Non disturbare), ognuno nascondibile dalle impostazioni.
+- **Pulsanti rapidi** in alto nella Home: torcia e suoneria/vibrazione (senza toccare il Non disturbare), ognuno nascondibile dalle impostazioni. Dalle impostazioni si aggiungono anche pulsanti per qualsiasi app, con la sua icona monocromatica come nelle notifiche; se sono tanti, la riga scorre di lato.
 - **App di lavoro**: in orario di lavoro la Home mostra il controllo Personale | Lavoro. Orario fisso (giorni e ore) oppure turni impostati settimana per settimana, anche di notte. Dalla Home si prendono ferie o un permesso, e il controllo sparisce finché dura.
 - **Blocco**: impostazioni e modifica della Home protette da PIN (salvato come hash SHA-256 con sale) o dal gesto "tieni premuto 3 secondi".
 - **Doppio tocco per bloccare** (facoltativo, dalle impostazioni): tocca due volte la Home per spegnere lo schermo. Usa un servizio di accessibilità che non legge nulla.

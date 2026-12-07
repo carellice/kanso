@@ -253,12 +253,13 @@ private fun keyframesShake() = androidx.compose.animation.core.keyframes<Float> 
     -28f at 50; 24f at 110; -18f at 170; 12f at 230; -6f at 300; 0f at 420
 }
 
-/** Elenco di tutte le app per aggiungerne una alla Home. */
+/** Elenco di tutte le app per aggiungerne una alla Home o, con [quick], ai pulsanti rapidi. */
 @Composable
-fun AppPicker(vm: KansoViewModel) {
+fun AppPicker(vm: KansoViewModel, quick: Boolean = false) {
     var query by remember { mutableStateOf("") }
-    val work = vm.showingWork
-    val tiles = (if (work) vm.workTiles else vm.tiles).toSet()
+    val work = vm.showingWork && !quick
+    val tiles = (if (quick) vm.prefs.quickApps else if (work) vm.workTiles else vm.tiles).toSet()
+    val close = { if (quick) vm.quickPickerOpen = false else vm.pickerOpen = false }
     val list = remember(vm.apps, query, tiles) {
         val base = vm.apps.filter { it.pkg !in tiles }
         // distinct() su tutta la lista: un'app presente in entrambe le parti duplicherebbe la chiave e farebbe crashare l'elenco.
@@ -268,9 +269,9 @@ fun AppPicker(vm: KansoViewModel) {
     }
     Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding()) {
         Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (work) "Aggiungi a Lavoro" else "Aggiungi alla Home", style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
+            Text(if (quick) "Pulsante rapido" else if (work) "Aggiungi a Lavoro" else "Aggiungi alla Home", style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
             Text("Chiudi", style = MaterialTheme.typography.labelLarge, color = K.Paper,
-                modifier = Modifier.clip(CircleShape).pressable { vm.pickerOpen = false }.padding(12.dp))
+                modifier = Modifier.clip(CircleShape).pressable { close() }.padding(12.dp))
         }
         Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { FieldBox(query, { query = it }, "Filtra le app") }
         // In orizzontale l'elenco va su due colonne.
@@ -283,7 +284,10 @@ fun AppPicker(vm: KansoViewModel) {
                 val app = list[i]
                 Row(
                     Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .pressable(pressedScale = 0.98f) { vm.addTile(app.pkg, work); vm.pickerOpen = false }
+                        .pressable(pressedScale = 0.98f) {
+                            if (quick) vm.prefs.saveQuickApps(vm.prefs.quickApps + app.pkg) else vm.addTile(app.pkg, work)
+                            close()
+                        }
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

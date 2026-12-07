@@ -159,6 +159,12 @@ fun KansoApp(vm: KansoViewModel) {
         ) { AppPicker(vm) }
 
         AnimatedVisibility(
+            vm.quickPickerOpen,
+            enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
+        ) { AppPicker(vm, quick = true) }
+
+        AnimatedVisibility(
             vm.hubOpen != null,
             enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },

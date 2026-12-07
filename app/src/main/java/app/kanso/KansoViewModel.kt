@@ -90,6 +90,8 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var settingsOpen by mutableStateOf(false)
     var editing by mutableStateOf(false)
     var pickerOpen by mutableStateOf(false)
+    /** L'elenco delle app per aggiungerne una ai pulsanti rapidi, dalle impostazioni. */
+    var quickPickerOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
     /** Lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
     var hubOpen by mutableStateOf<Slot?>(null)
@@ -272,7 +274,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onHomePressed() {
-        searchOpen = false; settingsOpen = false; pickerOpen = false; editing = false
+        searchOpen = false; settingsOpen = false; pickerOpen = false; quickPickerOpen = false; editing = false
         notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
         unlock = null
         homeSignal++

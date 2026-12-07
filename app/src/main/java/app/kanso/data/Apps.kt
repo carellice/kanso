@@ -6,6 +6,12 @@ import android.content.pm.PackageManager
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.util.LruCache
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
+import java.io.File
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -20,6 +26,7 @@ val DistractingCategories = setOf(Category.SOCIAL, Category.VIDEO, Category.GIOC
 class AppsRepository(internal val context: Context) {
     private val pm = context.packageManager
     private val icons = LruCache<String, ImageBitmap>(200)
+    private val monoIcons = LruCache<String, ImageBitmap>(50)
 
     suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -58,4 +65,38 @@ class AppsRepository(internal val context: Context) {
     }
 
     fun cachedIcon(pkg: String): ImageBitmap? = icons.get(pkg)
+    fun cachedMonoIcon(pkg: String): ImageBitmap? = monoIcons.get(pkg)
+
+    /**
+     * L'icona monocromatica di un'app, come quelle delle notifiche: una maschera da colorare col tema.
+     * Il livello monocromatico dell'icona adattiva (Android 13+), altrimenti l'icona di una sua notifica,
+     * salvata la prima volta che la si vede. Null se non ce n'è nessuna: si mostra l'iniziale.
+     */
+    suspend fun monoIcon(pkg: String): ImageBitmap? {
+        monoIcons.get(pkg)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val saved = File(context.cacheDir, "mono/$pkg.png")
+            runCatching {
+                adaptiveMonochrome(pkg)
+                    ?: NotificationCollector.active()?.firstOrNull { it.packageName == pkg }?.notification?.smallIcon?.loadDrawable(context)
+                        ?.toBitmap(MONO, MONO, Bitmap.Config.ARGB_8888)?.also { b ->
+                            saved.parentFile?.mkdirs()
+                            saved.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        }
+                    ?: saved.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+            }.getOrNull()?.asImageBitmap()?.also { monoIcons.put(pkg, it) }
+        }
+    }
+
+    private fun adaptiveMonochrome(pkg: String): Bitmap? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        val layer = (pm.getApplicationIcon(pkg) as? AdaptiveIconDrawable)?.monochrome ?: return null
+        // Il livello è di 108 unità e se ne vedono le 72 centrali: si disegna più grande e si tiene il centro.
+        return Bitmap.createBitmap(MONO, MONO, Bitmap.Config.ARGB_8888).also {
+            layer.setBounds(-MONO / 4, -MONO / 4, MONO * 5 / 4, MONO * 5 / 4)
+            layer.draw(Canvas(it))
+        }
+    }
+
+    private companion object { const val MONO = 96 }
 }

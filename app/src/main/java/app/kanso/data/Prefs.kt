@@ -39,6 +39,8 @@ class Prefs(context: Context) {
     var showClaude by mutableStateOf(sp.getBoolean("showClaude", false)); private set
     /** Pulsante dell'assistente di hommaterial in Home: spento di default e solo se hommaterial è installata. */
     var showHommaterial by mutableStateOf(sp.getBoolean("showHommaterial", false)); private set
+    /** App scelte dall'utente come pulsanti rapidi in Home, in ordine, con la loro icona monocromatica. */
+    var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
     var showDueffeHome by mutableStateOf(sp.getBoolean("showDueffeHome", true)); private set
     /** Compleanni dei contatti in Home: spenti finché non li si accende. */
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
@@ -137,6 +139,7 @@ class Prefs(context: Context) {
     fun saveShowGemini(v: Boolean) { showGemini = v; sp.edit().putBoolean("showGemini", v).apply() }
     fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
     fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
+    fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
     fun saveShowDueffeHome(v: Boolean) { showDueffeHome = v; sp.edit().putBoolean("showDueffeHome", v).apply() }
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }

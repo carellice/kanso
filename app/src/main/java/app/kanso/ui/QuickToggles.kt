@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -211,3 +212,30 @@ private val LightMark = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
         0f, 0f, 0f, 1f, 0f,
     )),
 )
+
+/** L'icona monocromatica di un'app, colorata col tema; senza, l'iniziale del nome. */
+@Composable
+fun MonoAppIcon(vm: KansoViewModel, pkg: String, size: androidx.compose.ui.unit.Dp, tint: androidx.compose.ui.graphics.Color = K.Paper) {
+    // L'iniziale solo dopo aver cercato l'icona: niente lettera che lampeggia mentre si carica.
+    val icon by androidx.compose.runtime.produceState(vm.appsRepo.cachedMonoIcon(pkg)?.let { true to it } ?: (false to null), pkg) {
+        value = true to vm.appsRepo.monoIcon(pkg)
+    }
+    val label = vm.byPkg[pkg]?.label ?: pkg
+    val (loaded, bitmap) = icon
+    if (bitmap != null) Image(bitmap, label, Modifier.size(size), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint))
+    else if (loaded) androidx.compose.material3.Text(
+            label.take(1).uppercase(), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = tint,
+        )
+}
+
+/** Un pulsante rapido scelto dall'utente: l'icona monocromatica dell'app, come nelle notifiche; un tocco la apre. */
+@Composable
+fun AppQuickButton(vm: KansoViewModel, pkg: String) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(44.dp).then(
+            if (K.metro) Modifier.border(2.dp, K.Paper, androidx.compose.foundation.shape.CircleShape)
+            else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
+        ).pressable { vm.launch(pkg) },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { MonoAppIcon(vm, pkg, 22.dp) }
+}
