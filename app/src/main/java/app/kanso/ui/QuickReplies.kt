@@ -1,0 +1,90 @@
+package app.kanso.ui
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kanso.KansoViewModel
+import app.kanso.data.Note
+import app.kanso.data.NotificationCollector
+
+/**
+ * Il tasto «Rispondi» del riassunto delle notifiche: si sceglie la conversazione, poi una frase preimpostata,
+ * che parte dalla notifica come dal pannello di Android.
+ */
+@Composable
+fun QuickReplies(vm: KansoViewModel) {
+    val ctx = vm.appContext
+    var chats by remember { mutableStateOf<List<Note>?>(null) }
+    var chosen by remember { mutableStateOf<Note?>(null) }
+    val list = chats
+    if (list == null) {
+        PillButton("Rispondi", icon = Icons.AutoMirrored.Rounded.Reply) {
+            val found = NotificationCollector.replyable(ctx)
+            if (found.isEmpty()) vm.toast("Nessuna notifica a cui rispondere da qui")
+            else { chats = found; chosen = found.singleOrNull() }
+        }
+        return
+    }
+    fun close() { chats = null; chosen = null }
+    KCard(Modifier.animateContentSize(Motion.soft())) {
+        Column {
+            Eyebrow("Risposte rapide")
+            Spacer(Modifier.height(14.dp))
+            val c = chosen
+            if (c == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    list.forEach { n -> Chat(vm, n, Modifier.clip(RoundedCornerShape(12.dp)).pressable(pressedScale = 0.98f) { chosen = n }) }
+                }
+            } else {
+                Chat(vm, c)
+                Spacer(Modifier.height(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    vm.prefs.replyPhrases.forEach { phrase ->
+                        PillButton(phrase, Modifier.fillMaxWidth(), filled = false) {
+                            if (NotificationCollector.reply(ctx, c.key, phrase)) { vm.toast("Inviato a ${c.title.ifBlank { c.app }}"); close() }
+                            else vm.toast("La notifica non c'è più: rispondi dall'app")
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (c != null && list.size > 1) PillButton("Indietro", filled = false) { chosen = null }
+                PillButton("Annulla", filled = false) { close() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Chat(vm: KansoViewModel, n: Note, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        AppIcon(vm.appsRepo, n.pkg, 24.dp, modifier = Modifier.padding(top = 1.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(n.title.ifBlank { n.app }, style = MaterialTheme.typography.bodyLarge, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(n.text, style = MaterialTheme.typography.bodyMedium, color = K.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

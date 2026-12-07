@@ -210,6 +210,33 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Section("Lavoro") { WorkSettings(vm) }
                 },
                 {
+                    Section("Risposte rapide") {
+                        Toggle(
+                            "Tasto Rispondi",
+                            "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app",
+                            p.quickReplies, p::saveQuickReplies,
+                        )
+                        AnimatedVisibility(p.quickReplies) {
+                            Column {
+                                var text by remember { mutableStateOf(p.replyPhrases.joinToString("\n")) }
+                                val dirty = text.lines().map { it.trim() }.filter { it.isNotEmpty() } != p.replyPhrases
+                                Spacer(Modifier.height(8.dp))
+                                Label("Frasi, una per riga")
+                                PhrasesBox(text) { text = it }
+                                Spacer(Modifier.height(14.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    PillButton(if (dirty) "Salva" else "Salvate", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
+                                        p.saveReplyPhrases(text.lines())
+                                        if (p.replyPhrases.isEmpty()) p.saveReplyPhrases(app.kanso.data.Prefs.DEFAULT_PHRASES)
+                                        text = p.replyPhrases.joinToString("\n")
+                                    }
+                                    PillButton("Predefinite", filled = false) { text = app.kanso.data.Prefs.DEFAULT_PHRASES.joinToString("\n") }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
                     Section("Blocco") {
                         Text(
                             "Protegge impostazioni e Home da modifiche accidentali.",
@@ -432,6 +459,18 @@ internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> 
 }
 
 /** Esporta e importa tutta la configurazione in un file, e la tiene sincronizzata col server di casa (CasaOS). */
+/** Campo su più righe per le frasi delle risposte rapide, con l'aspetto di [FieldBox]. */
+@Composable
+private fun PhrasesBox(value: String, onChange: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().skin(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), K.SurfaceHigh, inset = true).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        androidx.compose.foundation.text.BasicTextField(
+            value, onChange, Modifier.fillMaxWidth(), minLines = 4,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = K.Paper),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(K.Shu),
+        )
+    }
+}
+
 @Composable
 private fun BackupSettings() {
     val context = LocalContext.current

@@ -353,10 +353,11 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** Swipe verso il basso in Home: il riassunto se configurato, altrimenti la tendina di Android. */
     fun pullDown() {
         // Senza notifiche da riassumere non c'è niente da mostrare: si apre direttamente la tendina.
-        if (summaryReady && currentNotes().isNotEmpty()) {
+        // Con le risposte rapide il pannello serve anche senza le chiavi dell'AI.
+        if ((summaryReady || prefs.quickReplies && hasNotificationAccess) && currentNotes().isNotEmpty()) {
             notesOpen = true
             // Si rifà se nel frattempo sono arrivate o sono state tolte notifiche.
-            if (summary !is SummaryState.Loading && (summary !is SummaryState.Done || summarizedNotes != currentNotes())) summarize()
+            if (summaryReady && summary !is SummaryState.Loading && (summary !is SummaryState.Done || summarizedNotes != currentNotes())) summarize()
         } else expandNotifications()
     }
 

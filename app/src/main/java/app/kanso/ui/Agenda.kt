@@ -739,6 +739,7 @@ fun NotesOverlay(vm: KansoViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SummaryCard(vm)
+            if (vm.prefs.quickReplies) QuickReplies(vm)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Notifiche di Android", filled = false) { vm.notesOpen = false; vm.expandNotifications() }
                 PillButton("Chiudi", filled = false) { vm.notesOpen = false }

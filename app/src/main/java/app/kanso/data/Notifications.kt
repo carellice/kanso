@@ -22,7 +22,7 @@ data class Note(val time: Long, val app: String, val title: String, val text: St
 
 /**
  * Tiene una copia locale delle notifiche ancora nel pannello (al massimo 24 ore), solo per il riassunto.
- * Non le cancella, non le nasconde e non risponde: la gestione di Android resta intatta.
+ * Non le cancella e non le nasconde; risponde solo quando lo chiedi tu con le risposte rapide.
  */
 class NotificationCollector : NotificationListenerService() {
     override fun onListenerConnected() {
@@ -79,6 +79,29 @@ class NotificationCollector : NotificationListenerService() {
             val all = runCatching { service.activeNotifications }.getOrNull() ?: return null
             val ranking = runCatching { service.currentRanking }.getOrNull()
             return all.mapNotNull { toNote(c, it, ranking) }.sortedBy { it.time }
+        }
+
+        /** L'azione «Rispondi» della notifica: quella con un campo di testo libero (chat, SMS, mail). */
+        private fun replyAction(n: Notification): Notification.Action? =
+            n.actions.orEmpty().firstOrNull { a -> a.remoteInputs.orEmpty().any { it.allowFreeFormInput } }
+
+        /** Le notifiche del pannello a cui si può rispondere, dalla più recente, una per conversazione. */
+        fun replyable(c: Context): List<Note> {
+            val service = instance ?: return emptyList()
+            val all = runCatching { service.activeNotifications }.getOrNull() ?: return emptyList()
+            val ranking = runCatching { service.currentRanking }.getOrNull()
+            return all.filter { replyAction(it.notification) != null }.mapNotNull { toNote(c, it, ranking) }
+                .sortedByDescending { it.time }.distinctBy { it.pkg to it.title }
+        }
+
+        /** Risponde con [text] dalla notifica [key], come dal pannello di Android. false se la notifica non c'è più. */
+        fun reply(c: Context, key: String, text: String): Boolean {
+            val sbn = active()?.firstOrNull { it.key == key } ?: return false
+            val action = replyAction(sbn.notification) ?: return false
+            val inputs = action.remoteInputs
+            val results = android.os.Bundle().apply { inputs.filter { it.allowFreeFormInput }.forEach { putCharSequence(it.resultKey, text) } }
+            val intent = android.content.Intent().also { android.app.RemoteInput.addResultsToIntent(inputs, it, results) }
+            return runCatching { action.actionIntent.send(c, 0, intent); true }.getOrDefault(false)
         }
 
         fun rebind(c: Context) = runCatching { requestRebind(ComponentName(c, NotificationCollector::class.java)) }
