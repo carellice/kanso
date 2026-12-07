@@ -214,6 +214,22 @@ object Summarizer {
         )
     }
 
+    private const val REPLY_SYSTEM = "Suggerisci risposte brevi a un messaggio ricevuto in chat, come le risposte rapide " +
+        "di un telefono. Scrivi nella lingua del messaggio, in prima persona, con un tono naturale adatto a chi scrive. " +
+        "Proponi 4 risposte diverse tra loro (ad esempio sì, no, più tardi, una domanda), ognuna al massimo 8 parole. " +
+        "Una per riga, senza numeri, elenchi, virgolette o spiegazioni."
+
+    /** Risposte adatte all'ultimo messaggio di una conversazione; [chat] dalla più vecchia alla più recente. */
+    suspend fun suggestReplies(account: String, token: String, chat: List<Note>): List<String> {
+        val last = chat.last()
+        val messages = chat.takeLast(8).joinToString("\n") { "- ${it.text.replace('\n', ' ').take(400)}" }
+        return run(
+            account, token, REPLY_SYSTEM,
+            "App: ${last.app}\nConversazione: ${last.title.ifBlank { "(senza titolo)" }}\nMessaggi ricevuti, l'ultimo in fondo:\n$messages",
+            maxTokens = 150, temperature = 0.4,
+        ).lines().map { it.trim().trimStart('-', '•', '*', ' ').trim('"', '«', '»', ' ') }.filter { it.isNotEmpty() }.distinct().take(4)
+    }
+
     internal suspend fun run(
         account: String, token: String, system: String, user: String, maxTokens: Int = 600, temperature: Double? = null,
     ): String = withContext(Dispatchers.IO) {

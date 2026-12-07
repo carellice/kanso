@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +30,8 @@ import app.kanso.data.Note
 import app.kanso.data.NotificationCollector
 
 /**
- * Il tasto «Rispondi» del riassunto delle notifiche: si sceglie la conversazione, poi una frase preimpostata,
- * che parte dalla notifica come dal pannello di Android.
+ * Il tasto «Rispondi» del riassunto delle notifiche: si sceglie la conversazione, poi una frase (suggerita dall'AI
+ * se impostata, oppure preimpostata), che parte dalla notifica come dal pannello di Android.
  */
 @Composable
 fun QuickReplies(vm: KansoViewModel) {
@@ -59,8 +60,16 @@ fun QuickReplies(vm: KansoViewModel) {
             } else {
                 Chat(vm, c)
                 Spacer(Modifier.height(16.dp))
+                // Con l'AI impostata, prima le risposte adatte al messaggio; le frasi preimpostate restano sotto.
+                var suggested by remember(c.key) { mutableStateOf<List<String>?>(if (vm.aiReady) null else emptyList()) }
+                if (vm.aiReady) LaunchedEffect(c.key) { suggested = vm.aiReplies(c) }
+                val ai = suggested
+                if (ai == null) {
+                    Text("Preparo le risposte…", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                    Spacer(Modifier.height(8.dp))
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    vm.prefs.replyPhrases.forEach { phrase ->
+                    (ai.orEmpty() + vm.prefs.replyPhrases).distinct().forEach { phrase ->
                         PillButton(phrase, Modifier.fillMaxWidth(), filled = false) {
                             if (NotificationCollector.reply(ctx, c.key, phrase)) { vm.toast("Inviato a ${c.title.ifBlank { c.app }}"); close() }
                             else vm.toast("La notifica non c'è più: rispondi dall'app")

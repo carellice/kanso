@@ -213,7 +213,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Section("Risposte rapide") {
                         Toggle(
                             "Tasto Rispondi",
-                            "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app",
+                            "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app. Con le chiavi dell'AI, prima ci sono risposte adatte al messaggio",
                             p.quickReplies, p::saveQuickReplies,
                         )
                         AnimatedVisibility(p.quickReplies) {

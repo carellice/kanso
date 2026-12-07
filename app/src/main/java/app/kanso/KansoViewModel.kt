@@ -390,6 +390,15 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     private fun currentNotes(): List<app.kanso.data.Note> =
         NotificationCollector.activeNotes(ctx) ?: NoteStore.read(ctx)
 
+    /** Chiavi dell'AI impostate: le risposte rapide si adattano al messaggio. */
+    val aiReady get() = prefs.cfAccount.isNotBlank() && prefs.cfToken.isNotBlank()
+
+    /** Risposte dell'AI per la conversazione di [n]; vuote se l'AI non risponde. */
+    suspend fun aiReplies(n: app.kanso.data.Note): List<String> {
+        val chat = currentNotes().filter { it.pkg == n.pkg && it.title == n.title }.sortedBy { it.time }.ifEmpty { listOf(n) }
+        return runCatching { Summarizer.suggestReplies(prefs.cfAccount, prefs.cfToken, chat) }.getOrDefault(emptyList())
+    }
+
     fun summarize() {
         val notes = currentNotes()
         summarizedNotes = notes
