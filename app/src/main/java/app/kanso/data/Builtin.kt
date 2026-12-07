@@ -274,10 +274,14 @@ fun pressKey(expression: String, key: String, done: Boolean, degrees: Boolean = 
     }
 }
 
-/** Come si mostra un'espressione: virgola italiana e funzioni inverse come sin⁻¹. */
+/** Come si mostra un'espressione: virgola italiana, punto delle migliaia e funzioni inverse come sin⁻¹. */
 fun displayExpression(expression: String): String =
-    listOf("asin" to "sin⁻¹", "acos" to "cos⁻¹", "atan" to "tan⁻¹")
-        .fold(expression) { s, (from, to) -> s.replace(from, to) }.replace('.', ',')
+    groupThousands(listOf("asin" to "sin⁻¹", "acos" to "cos⁻¹", "atan" to "tan⁻¹")
+        .fold(expression) { s, (from, to) -> s.replace(from, to) }.replace('.', ','))
+
+/** Il punto delle migliaia nei numeri già con la virgola italiana: 1000000 diventa 1.000.000, i decimali restano attaccati. */
+fun groupThousands(text: String): String =
+    Regex("(?<![\\d,])\\d{4,}").replace(text) { it.value.reversed().chunked(3).joinToString(".").reversed() }
 
 /** Un conto fatto: l'espressione e il suo risultato, come li mostra la calcolatrice. */
 data class CalcEntry(val expression: String, val result: String)

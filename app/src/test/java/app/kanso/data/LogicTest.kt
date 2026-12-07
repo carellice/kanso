@@ -121,6 +121,10 @@ class LogicTest {
         assertEquals("5×", type("2", "+", "3", "=", "×"))
         assertEquals("0.", type(","))
         assertEquals("sin⁻¹(0,5", displayExpression("asin(0.5"))
+        assertEquals("1.000.000×2,12345", displayExpression("1000000×2.12345"))
+        assertEquals("100.000", groupThousands("100000"))
+        assertEquals("1.000", groupThousands("1.000"))
+        assertEquals("1,5E+15", groupThousands("1,5E+15"))
     }
 
     @Test fun spokenCalculations() {

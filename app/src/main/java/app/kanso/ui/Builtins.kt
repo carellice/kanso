@@ -77,6 +77,7 @@ import app.kanso.data.spokenToExpression
 import app.kanso.data.Memo
 import app.kanso.data.calculate
 import app.kanso.data.formatNumber
+import app.kanso.data.groupThousands
 import java.text.DateFormat
 import java.util.Date
 
@@ -219,7 +220,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var degrees by rememberSaveable { mutableStateOf(true) }
     var history by rememberSaveable { mutableStateOf(false) }
     val preview = remember(expression, degrees) {
-        if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let(::formatNumber) else null
+        if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let { groupThousands(formatNumber(it)) } else null
     }
 
     val context = LocalContext.current
@@ -350,8 +351,8 @@ private fun CalcHistoryList(vm: KansoViewModel, onPick: (CalcEntry) -> Unit) {
                         .pressable(pressedScale = 0.98f) { onPick(entry) }.padding(horizontal = 18.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.End,
                 ) {
-                    Text(entry.expression, style = MaterialTheme.typography.bodyMedium, color = K.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("= ${entry.result}", style = MaterialTheme.typography.titleLarge, color = K.Paper, maxLines = 1)
+                    Text(groupThousands(entry.expression), style = MaterialTheme.typography.bodyMedium, color = K.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("= ${groupThousands(entry.result)}", style = MaterialTheme.typography.titleLarge, color = K.Paper, maxLines = 1)
                 }
             }
         }
