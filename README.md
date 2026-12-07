@@ -20,6 +20,8 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - **Home**: ogni riquadro apre l'app predefinita; tenendolo premuto se ne scelgono altre.
 - **App di Kanso**: Note e Calcolatrice fatte per il launcher, nello stile grafico scelto. Sono le predefinite dei loro riquadri; tenendo premuto il riquadro si può scegliere un'altra app al loro posto. Le note restano solo sul telefono. La calcolatrice ha parentesi, cronologia e, dal tasto Funzioni, √, π, potenze, fattoriale, seno, coseno e tangente (in gradi o radianti, anche inversi), ln e log. Toccando la sua icona in alto a sinistra si apre la **guida**: operazioni, percentuali, potenze, logaritmi, trigonometria, geometria piana e solida e unità di misura, divise per capitolo e con la ricerca; «Prova» porta l'esempio sul display. Il conto in corso resta salvato anche uscendo. Col microfono si detta il calcolo ("12 per 3 più 5", "radice di 16"); nello stile Dueffe ha lo sfondo animato della Home. Con più app (SMS, WhatsApp, Telegram…) mostra l'elenco, coi numeri delle notifiche.
 - **Agenda illustrata** (facoltativa, dalle impostazioni, con la chiave di Cloudflare): ogni impegno ha l'icona e il colore del suo tipo (compleanno, lavoro, salute, sport, viaggio, pranzo o cena, festa, scadenza…), scelto dall'AI dal solo titolo; i giorni mostrano le icone dei loro impegni e in alto si filtra per tipo con un tocco. Spenta, resta l'agenda classica. Kanso invia solo i titoli mai visti e ricorda le risposte sul telefono. Tenendo premuto un impegno se ne sceglie un'altra tra più di 35 tipi: la scelta vale anche per gli impegni simili.
+- **Squadra del cuore** (facoltativa, dalle impostazioni): cerchi la tua squadra di calcio e in cima all'agenda compare la prossima partita, con gli stemmi; un tocco apre la scheda della squadra con campionato, stadio, prossima partita e ultimo risultato. Dati di TheSportsDB, parte solo il nome cercato.
+- **Meteo** (facoltativo, dalle impostazioni): icona e gradi di adesso, piccoli, a destra dell'orologio, dalla posizione del telefono o da una città fissa. Dati di Open-Meteo, partono solo le coordinate arrotondate.
 - **Compleanni** (facoltativi, dalle impostazioni): chi compie gli anni oggi tra i contatti compare in Home con la torta dello stile e i coriandoli, e resta lì tutto il giorno, senza bottoni, come promemoria per gli auguri.
 - **Impegni di oggi** (facoltativi, dalle impostazioni): in Home, sotto i compleanni, gli impegni del calendario di oggi in un carosello da scorrere, con l'icona del tipo se l'agenda illustrata è accesa. Quelli passati spariscono.
 - **Ricerca universale**: app, contatti, siti, ricerca web e, sotto, indirizzi in Google Maps. Il risultato evidenziato si apre con Invio.
@@ -48,7 +50,8 @@ curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/casaos/install
 - Lettura notifiche: solo per il riassunto.
 - Contatti: solo per la ricerca e i compleanni.
 - Calendario (sola lettura): solo per l'agenda.
-- Internet: solo per il riassunto AI, le risposte rapide AI, l'agenda illustrata e la sync col server di casa, se collegato.
+- Posizione approssimata: solo per il meteo, se si sceglie la posizione attuale.
+- Internet: solo per il riassunto AI, le risposte rapide AI, l'agenda illustrata e la sync col server di casa, se collegato, la squadra del cuore e il meteo, se accesi.
 
 ## Riassunto AI
 

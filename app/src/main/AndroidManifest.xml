@@ -14,6 +14,8 @@
         tools:ignore="ProtectedPermissions" />
     <!-- Solo lettura: l'agenda con gli impegni dei prossimi giorni. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Solo per il meteo accanto all'ora, se si sceglie la posizione attuale: basta quella approssimata. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Concesso all'app Home da Android 15: vedere e sbloccare lo spazio privato. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- Concesso dalle impostazioni: tempo schermo e numero di sblocchi di oggi. -->

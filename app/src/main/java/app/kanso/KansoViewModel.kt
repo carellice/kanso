@@ -201,6 +201,33 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         noteCount = currentNotes().size
         usage = usageRepo.today()
         refreshAgenda()
+        refreshExtras()
+    }
+
+    /** La prossima partita della squadra del cuore, se accesa e trovata. */
+    var nextMatch by mutableStateOf<app.kanso.data.Match?>(null); private set
+    /** Il tempo adesso, per il meteo accanto all'ora. */
+    var weather by mutableStateOf<app.kanso.data.Weather?>(null); private set
+    private var matchAt = 0L
+    private var weatherAt = 0L
+
+    /** Partita e meteo dalla rete, al massimo ogni mezz'ora; [force] dopo un cambio nelle impostazioni. */
+    fun refreshExtras(force: Boolean = false) = viewModelScope.launch {
+        val t = System.currentTimeMillis()
+        val stale = 30 * 60_000L
+        if (!prefs.showTeam || prefs.teamId.isBlank()) nextMatch = null
+        else if (force || t - matchAt > stale || (nextMatch?.time ?: Long.MAX_VALUE) < t - 3 * 3_600_000) {
+            matchAt = t
+            runCatching { app.kanso.data.Football.next(prefs.teamId) }.onSuccess { nextMatch = it }
+        }
+        if (!prefs.showWeather) weather = null
+        else if (force || t - weatherAt > stale) {
+            weatherAt = t
+            val here = if (prefs.weatherAuto) app.kanso.data.WeatherApi.location(ctx)?.let { it.latitude to it.longitude }
+                else prefs.weatherLat?.let { lat -> prefs.weatherLon?.let { lat to it } }
+            if (here == null) weather = null
+            else runCatching { app.kanso.data.WeatherApi.now(here.first, here.second) }.onSuccess { weather = it }
+        }
     }
 
     fun refreshAgenda() = viewModelScope.launch {

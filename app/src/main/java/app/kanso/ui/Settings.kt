@@ -191,6 +191,12 @@ fun SettingsSheet(vm: KansoViewModel) {
                     }
                 },
                 {
+                    Section("Squadra del cuore") { TeamSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } }
+                },
+                {
+                    Section("Meteo") { WeatherSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } }
+                },
+                {
                     Section("Intelligenza artificiale") {
                         var account by remember { mutableStateOf(p.cfAccount) }
                         var token by remember { mutableStateOf(p.cfToken) }

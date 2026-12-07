@@ -280,7 +280,11 @@ private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, onLo
             Column(Modifier.weight(1f).pressable(onLongPress, pressedScale = 0.97f) { vm.start(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }) {
                 // In orizzontale l'altezza è poca: l'ora si rimpicciolisce per lasciare posto all'agenda.
                 val size = if (landscape) 64 else 84
-                Text(time, style = MaterialTheme.typography.displayLarge.copy(fontSize = size.sp, lineHeight = (size + 4).sp), color = K.Paper, maxLines = 1, softWrap = false)
+                // Il meteo, se acceso, piccolo a destra dell'ora.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(time, style = MaterialTheme.typography.displayLarge.copy(fontSize = size.sp, lineHeight = (size + 4).sp), color = K.Paper, maxLines = 1, softWrap = false)
+                    WeatherBadge(vm, Modifier.padding(start = 14.dp))
+                }
                 Eyebrow(date)
             }
             Column(

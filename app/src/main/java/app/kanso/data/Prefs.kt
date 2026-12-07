@@ -41,6 +41,17 @@ class Prefs(context: Context) {
     var showHommaterial by mutableStateOf(sp.getBoolean("showHommaterial", false)); private set
     /** App scelte dall'utente come pulsanti rapidi in Home, in ordine, con la loro icona monocromatica. */
     var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
+    /** Squadra del cuore (TheSportsDB): la prossima partita nell'agenda, se acceso. */
+    var showTeam by mutableStateOf(sp.getBoolean("showTeam", false)); private set
+    var teamId by mutableStateOf(sp.getString("teamId", "")!!); private set
+    var teamName by mutableStateOf(sp.getString("teamName", "")!!); private set
+    var teamBadge by mutableStateOf(sp.getString("teamBadge", "")!!); private set
+    /** Meteo accanto all'ora: dalla posizione del telefono ([weatherAuto]) o da una città fissa. */
+    var showWeather by mutableStateOf(sp.getBoolean("showWeather", false)); private set
+    var weatherAuto by mutableStateOf(sp.getBoolean("weatherAuto", true)); private set
+    var weatherPlace by mutableStateOf(sp.getString("weatherPlace", "")!!); private set
+    var weatherLat by mutableStateOf(sp.getString("weatherLat", "")!!.toDoubleOrNull()); private set
+    var weatherLon by mutableStateOf(sp.getString("weatherLon", "")!!.toDoubleOrNull()); private set
     var showDueffeHome by mutableStateOf(sp.getBoolean("showDueffeHome", true)); private set
     /** Compleanni dei contatti in Home: spenti finché non li si accende. */
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
@@ -140,6 +151,17 @@ class Prefs(context: Context) {
     fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
     fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
     fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
+    fun saveShowTeam(v: Boolean) { showTeam = v; sp.edit().putBoolean("showTeam", v).apply() }
+    fun saveTeam(t: Team?) {
+        teamId = t?.id.orEmpty(); teamName = t?.name.orEmpty(); teamBadge = t?.badge.orEmpty()
+        sp.edit().putString("teamId", teamId).putString("teamName", teamName).putString("teamBadge", teamBadge).apply()
+    }
+    fun saveShowWeather(v: Boolean) { showWeather = v; sp.edit().putBoolean("showWeather", v).apply() }
+    fun saveWeatherAuto(v: Boolean) { weatherAuto = v; sp.edit().putBoolean("weatherAuto", v).apply() }
+    fun saveWeatherPlace(p: Place) {
+        weatherPlace = p.name; weatherLat = p.lat; weatherLon = p.lon
+        sp.edit().putString("weatherPlace", p.name).putString("weatherLat", p.lat.toString()).putString("weatherLon", p.lon.toString()).apply()
+    }
     fun saveShowDueffeHome(v: Boolean) { showDueffeHome = v; sp.edit().putBoolean("showDueffeHome", v).apply() }
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
