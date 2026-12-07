@@ -29,7 +29,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - **Doppio tocco per bloccare** (facoltativo, dalle impostazioni): tocca due volte la Home per spegnere lo schermo. Usa un servizio di accessibilità che non legge nulla.
 - **Spazio privato** (Android 15): con Kanso come Home, si apre tenendo premuto in alto nella Home (orologio o fascia vuota).
 - **Riassunto notifiche** con uno swipe verso il basso in Home, con Cloudflare Workers AI e la tua chiave personale. Kanso tiene solo una copia locale delle notifiche ancora nel pannello (al massimo 24 ore): quelle che togli escono anche dal riassunto. Invia il testo solo quando premi "Riassumi". Le notifiche restano gestite da Android.
-- **Risposte rapide** (facoltative, dalle impostazioni): nel riassunto delle notifiche il tasto **Rispondi** mostra le chat a cui si può rispondere e le frasi preimpostate (modificabili, una per riga); un tocco invia la frase dalla notifica, senza aprire l'app. Con le chiavi di Cloudflare impostate, sopra le frasi compaiono quattro risposte scritte dall'AI per quel messaggio (Kanso invia solo i messaggi di quella conversazione).
+- **Risposte rapide** (facoltative, dalle impostazioni): nel riassunto delle notifiche il tasto **Rispondi** apre una scheda a parte: prima si sceglie la chat a cui rispondere, poi la frase tra quelle preimpostate (modificabili, una per riga); un tocco invia la frase dalla notifica, senza aprire l'app. Con le chiavi di Cloudflare impostate, sopra le frasi compaiono quattro risposte scritte dall'AI per quel messaggio, e **Altre risposte** ne fa scrivere di nuove e diverse (Kanso invia solo i messaggi di quella conversazione).
 
 ## Backup e server di casa
 

@@ -393,10 +393,10 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** Chiavi dell'AI impostate: le risposte rapide si adattano al messaggio. */
     val aiReady get() = prefs.cfAccount.isNotBlank() && prefs.cfToken.isNotBlank()
 
-    /** Risposte dell'AI per la conversazione di [n]; vuote se l'AI non risponde. */
-    suspend fun aiReplies(n: app.kanso.data.Note): List<String> {
+    /** Risposte dell'AI per la conversazione di [n], diverse da [avoid]; vuote se l'AI non risponde. */
+    suspend fun aiReplies(n: app.kanso.data.Note, avoid: List<String> = emptyList()): List<String> {
         val chat = currentNotes().filter { it.pkg == n.pkg && it.title == n.title }.sortedBy { it.time }.ifEmpty { listOf(n) }
-        return runCatching { Summarizer.suggestReplies(prefs.cfAccount, prefs.cfToken, chat) }.getOrDefault(emptyList())
+        return runCatching { Summarizer.suggestReplies(prefs.cfAccount, prefs.cfToken, chat, avoid) }.getOrDefault(emptyList())
     }
 
     fun summarize() {

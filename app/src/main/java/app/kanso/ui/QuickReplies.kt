@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,29 +31,27 @@ import app.kanso.data.Note
 import app.kanso.data.NotificationCollector
 
 /**
- * Il tasto «Rispondi» del riassunto delle notifiche: si sceglie la conversazione, poi una frase (suggerita dall'AI
- * se impostata, oppure preimpostata), che parte dalla notifica come dal pannello di Android.
+ * Il tasto «Rispondi» del riassunto delle notifiche: apre una scheda a parte dove si sceglie prima la conversazione,
+ * poi una frase (suggerita dall'AI se impostata, con «Altre risposte» per farne scrivere di nuove, oppure preimpostata),
+ * che parte dalla notifica come dal pannello di Android.
  */
 @Composable
 fun QuickReplies(vm: KansoViewModel) {
     val ctx = vm.appContext
     var chats by remember { mutableStateOf<List<Note>?>(null) }
     var chosen by remember { mutableStateOf<Note?>(null) }
-    val list = chats
-    if (list == null) {
-        PillButton("Rispondi", icon = Icons.AutoMirrored.Rounded.Reply) {
-            val found = NotificationCollector.replyable(ctx)
-            if (found.isEmpty()) vm.toast("Nessuna notifica a cui rispondere da qui")
-            else { chats = found; chosen = found.singleOrNull() }
-        }
-        return
+    PillButton("Rispondi", icon = Icons.AutoMirrored.Rounded.Reply) {
+        val found = NotificationCollector.replyable(ctx)
+        if (found.isEmpty()) vm.toast("Nessuna notifica a cui rispondere da qui")
+        else { chats = found; chosen = null }
     }
+    val list = chats ?: return
     fun close() { chats = null; chosen = null }
-    KCard(Modifier.animateContentSize(Motion.soft())) {
-        Column {
-            Eyebrow("Risposte rapide")
-            Spacer(Modifier.height(14.dp))
+    ModalCard(::close) {
+        Column(Modifier.animateContentSize(Motion.soft())) {
             val c = chosen
+            Eyebrow(if (c == null) "A chi rispondi?" else "Risposte rapide")
+            Spacer(Modifier.height(14.dp))
             if (c == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     list.forEach { n -> Chat(vm, n, Modifier.clip(RoundedCornerShape(12.dp)).pressable(pressedScale = 0.98f) { chosen = n }) }
@@ -62,7 +61,13 @@ fun QuickReplies(vm: KansoViewModel) {
                 Spacer(Modifier.height(16.dp))
                 // Con l'AI impostata, prima le risposte adatte al messaggio; le frasi preimpostate restano sotto.
                 var suggested by remember(c.key) { mutableStateOf<List<String>?>(if (vm.aiReady) null else emptyList()) }
-                if (vm.aiReady) LaunchedEffect(c.key) { suggested = vm.aiReplies(c) }
+                // Ogni giro di «Altre risposte» chiede frasi diverse da tutte quelle già viste per questa chat.
+                var seen by remember(c.key) { mutableStateOf(emptyList<String>()) }
+                var round by remember(c.key) { mutableStateOf(0) }
+                if (vm.aiReady) LaunchedEffect(c.key, round) {
+                    suggested = null
+                    suggested = vm.aiReplies(c, seen).also { seen = seen + it }
+                }
                 val ai = suggested
                 if (ai == null) {
                     Text("Preparo le risposte…", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
@@ -75,11 +80,12 @@ fun QuickReplies(vm: KansoViewModel) {
                             else vm.toast("La notifica non c'è più: rispondi dall'app")
                         }
                     }
+                    if (vm.aiReady) PillButton("Altre risposte", Modifier.fillMaxWidth(), enabled = ai != null, icon = Icons.Rounded.Refresh) { round++ }
                 }
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (c != null && list.size > 1) PillButton("Indietro", filled = false) { chosen = null }
+                if (c != null) PillButton("Indietro", filled = false) { chosen = null }
                 PillButton("Annulla", filled = false) { close() }
             }
         }
