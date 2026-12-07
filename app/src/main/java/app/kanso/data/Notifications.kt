@@ -214,9 +214,14 @@ object Summarizer {
         )
     }
 
-    private const val REPLY_SYSTEM = "Suggerisci risposte brevi a un messaggio ricevuto in chat, come le risposte rapide " +
-        "di un telefono. Scrivi nella lingua del messaggio, in prima persona, con un tono naturale adatto a chi scrive. " +
-        "Proponi 4 risposte diverse tra loro (ad esempio sì, no, più tardi, una domanda), ognuna al massimo 8 parole. " +
+    private const val REPLY_SYSTEM = "Scrivi risposte rapide a un messaggio di chat ricevuto, come le scriverebbe chi lo " +
+        "riceve. Rispondi proprio a quello che dice l'ultimo messaggio, tenendo conto dei precedenti: se fa una domanda " +
+        "rispondi alla domanda, se propone qualcosa accetta, rifiuta o proponi un'alternativa concreta, se racconta " +
+        "qualcosa reagisci a quello. Riprendi i dettagli del messaggio (persone, luoghi, orari, cose nominate). " +
+        "Evita frasi generiche che andrebbero bene per qualsiasi messaggio, come «Ok», «Va bene» o «Ti faccio sapere», " +
+        "a meno che il messaggio non chieda solo una conferma. Non inventare fatti che non puoi sapere. " +
+        "Scrivi nella lingua del messaggio, in prima persona, con il tono di chi scrive (informale tra amici). " +
+        "Proponi 4 risposte con significati diversi tra loro, ognuna al massimo 12 parole. " +
         "Una per riga, senza numeri, elenchi, virgolette o spiegazioni."
 
     /**
@@ -225,11 +230,16 @@ object Summarizer {
      */
     suspend fun suggestReplies(account: String, token: String, chat: List<Note>, avoid: List<String> = emptyList()): List<String> {
         val last = chat.last()
-        val messages = chat.takeLast(8).joinToString("\n") { "- ${it.text.replace('\n', ' ').take(400)}" }
+        // Ogni notifica di chat ripete gli ultimi messaggi uniti da " / ": si separano e si tolgono i doppioni.
+        val messages = chat.flatMap { it.text.replace('\n', ' ').split(" / ") }.map { it.trim().take(400) }
+            .filter { it.isNotEmpty() }.distinct().takeLast(10)
+        val before = messages.dropLast(1).joinToString("\n") { "- $it" }.ifEmpty { "(nessuno)" }
+        val avoidText = if (avoid.isEmpty()) "" else "\n\nNon ripetere queste risposte, scrivine di diverse:\n" + avoid.joinToString("\n") { "- $it" }
         return run(
             account, token, REPLY_SYSTEM,
-            "App: ${last.app}\nConversazione: ${last.title.ifBlank { "(senza titolo)" }}\nMessaggi ricevuti, l'ultimo in fondo:\n$messages",
-            maxTokens = 150, temperature = 0.4,
+            "App: ${last.app}\nConversazione: ${last.title.ifBlank { "(senza titolo)" }}\n" +
+                "Messaggi precedenti:\n$before\n\nMessaggio a cui rispondere:\n${messages.lastOrNull() ?: last.text}$avoidText",
+            maxTokens = 200, temperature = if (avoid.isEmpty()) 0.4 else 0.8,
         ).lines().map { it.trim().trimStart('-', '•', '*', ' ').trim('"', '«', '»', ' ') }.filter { it.isNotEmpty() && it !in avoid }.distinct().take(4)
     }
 

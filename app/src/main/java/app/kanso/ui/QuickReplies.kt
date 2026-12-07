@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +34,7 @@ import app.kanso.data.NotificationCollector
 /**
  * Il tasto «Rispondi» del riassunto delle notifiche: apre una scheda a parte dove si sceglie prima la conversazione,
  * poi una frase (suggerita dall'AI se impostata, con «Altre risposte» per farne scrivere di nuove, oppure preimpostata),
- * che parte dalla notifica come dal pannello di Android.
+ * oppure scritta a mano, che parte dalla notifica come dal pannello di Android.
  */
 @Composable
 fun QuickReplies(vm: KansoViewModel) {
@@ -59,6 +60,18 @@ fun QuickReplies(vm: KansoViewModel) {
             } else {
                 Chat(vm, c)
                 Spacer(Modifier.height(16.dp))
+                fun send(text: String) {
+                    if (NotificationCollector.reply(ctx, c.key, text)) { vm.toast("Inviato a ${c.title.ifBlank { c.app }}"); close() }
+                    else vm.toast("La notifica non c'è più: rispondi dall'app")
+                }
+                // Risposta scritta a mano, se nessuna frase va bene.
+                var own by remember(c.key) { mutableStateOf("") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FieldBox(own, { own = it }, "Scrivi una risposta", Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp))
+                    PillButton("Invia", enabled = own.isNotBlank(), icon = Icons.AutoMirrored.Rounded.Send) { send(own.trim()) }
+                }
+                Spacer(Modifier.height(16.dp))
                 // Con l'AI impostata, prima le risposte adatte al messaggio; le frasi preimpostate restano sotto.
                 var suggested by remember(c.key) { mutableStateOf<List<String>?>(if (vm.aiReady) null else emptyList()) }
                 // Ogni giro di «Altre risposte» chiede frasi diverse da tutte quelle già viste per questa chat.
@@ -75,10 +88,7 @@ fun QuickReplies(vm: KansoViewModel) {
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (ai.orEmpty() + vm.prefs.replyPhrases).distinct().forEach { phrase ->
-                        PillButton(phrase, Modifier.fillMaxWidth(), filled = false) {
-                            if (NotificationCollector.reply(ctx, c.key, phrase)) { vm.toast("Inviato a ${c.title.ifBlank { c.app }}"); close() }
-                            else vm.toast("La notifica non c'è più: rispondi dall'app")
-                        }
+                        PillButton(phrase, Modifier.fillMaxWidth(), filled = false) { send(phrase) }
                     }
                     if (vm.aiReady) PillButton("Altre risposte", Modifier.fillMaxWidth(), enabled = ai != null, icon = Icons.Rounded.Refresh) { round++ }
                 }
