@@ -221,6 +221,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var inv by rememberSaveable { mutableStateOf(false) }
     var degrees by rememberSaveable { mutableStateOf(vm.calcHistory.degrees) }
     var history by rememberSaveable { mutableStateOf(false) }
+    var guide by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(expression, done, degrees) { vm.calcHistory.saveCurrent(expression, done, degrees) }
     val preview = remember(expression, degrees) {
         if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let { groupThousands(formatNumber(it)) } else null
@@ -254,8 +255,8 @@ private fun CalculatorApp(vm: KansoViewModel) {
         if (K.dueffe) Aurora()
         Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati.
-                SlotIcon(Builtin.CALCULATOR.slot, 36.dp)
+                // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati. L'icona apre la guida.
+                SlotIcon(Builtin.CALCULATOR.slot, 36.dp, Modifier.clip(CircleShape).pressable { guide = true })
                 Spacer(Modifier.weight(1f))
                 IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -308,6 +309,11 @@ private fun CalculatorApp(vm: KansoViewModel) {
                         }
                     }
                 }
+            }
+        }
+        AnimatedVisibility(guide, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
+            CalcGuideScreen({ guide = false }) { example ->
+                expression = example; done = false; history = false; guide = false
             }
         }
     }
