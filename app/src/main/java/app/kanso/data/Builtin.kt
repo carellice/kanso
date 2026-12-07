@@ -292,6 +292,15 @@ class CalcHistory(context: Context) {
 
     var entries by mutableStateOf(load()); private set
 
+    /** Il conto sul display, salvato a ogni tasto: uscendo e rientrando nella calcolatrice si riparte da lì. */
+    val expression: String get() = sp.getString("expression", "")!!
+    val done: Boolean get() = sp.getBoolean("done", false)
+    val degrees: Boolean get() = sp.getBoolean("degrees", true)
+
+    fun saveCurrent(expression: String, done: Boolean, degrees: Boolean) {
+        sp.edit().putString("expression", expression).putBoolean("done", done).putBoolean("degrees", degrees).apply()
+    }
+
     private fun load(): List<CalcEntry> = runCatching {
         val array = JSONArray(sp.getString("history", "[]"))
         (0 until array.length()).map { i -> array.getJSONObject(i).let { CalcEntry(it.getString("e"), it.getString("r")) } }

@@ -53,6 +53,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,12 +214,14 @@ private enum class KeyKind { DIGIT, OPERATOR, ACCENT, CLEAR, FUNCTION, ON }
 
 @Composable
 private fun CalculatorApp(vm: KansoViewModel) {
-    var expression by rememberSaveable { mutableStateOf("") }
-    var done by rememberSaveable { mutableStateOf(false) }
+    // Il conto riparte da dove era rimasto, anche dopo aver chiuso la calcolatrice o Kanso.
+    var expression by rememberSaveable { mutableStateOf(vm.calcHistory.expression) }
+    var done by rememberSaveable { mutableStateOf(vm.calcHistory.done) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var inv by rememberSaveable { mutableStateOf(false) }
-    var degrees by rememberSaveable { mutableStateOf(true) }
+    var degrees by rememberSaveable { mutableStateOf(vm.calcHistory.degrees) }
     var history by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(expression, done, degrees) { vm.calcHistory.saveCurrent(expression, done, degrees) }
     val preview = remember(expression, degrees) {
         if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let { groupThousands(formatNumber(it)) } else null
     }
