@@ -3,6 +3,7 @@ package app.kanso.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,6 +48,7 @@ import androidx.core.content.ContextCompat
 import app.kanso.KansoViewModel
 import app.kanso.data.Birthday
 import app.kanso.data.birthdaysOn
+import app.kanso.data.key
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -54,7 +56,8 @@ import kotlin.math.sin
 
 /**
  * I compleanni di oggi in Home, se accesi nelle impostazioni: una scheda con la torta dello stile e i coriandoli
- * che cadono. Senza bottoni e sempre visibile per tutto il giorno, così fa da promemoria per gli auguri.
+ * che cadono. Senza bottoni e sempre visibile per tutto il giorno, così fa da promemoria per gli auguri; tenendo premuto un
+ * compleanno lo si nasconde fino a domani, e la riga «Mostra» lo fa tornare.
  */
 @Composable
 fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
@@ -66,6 +69,15 @@ fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         value = if (on && granted) withContext(Dispatchers.IO) { birthdaysOn(context, today) } else emptyList()
     }
+    // Tenendo premuto un compleanno lo si nasconde per oggi; «Mostra» li fa tornare.
+    val day = key(today)
+    val hidden = vm.prefs.hiddenBirthdays(day)
+    val shown = people.filter { it.contactId !in hidden }
+    val hiddenCount = people.size - shown.size
+    fun hide(person: Birthday) {
+        vm.prefs.saveHiddenBirthdays(day, hidden + person.contactId)
+        vm.toast("${person.name} nascosto per oggi")
+    }
     AnimatedVisibility(
         people.isNotEmpty() && !vm.editing, modifier,
         enter = expandVertically(Motion.soft()) + fadeIn(tween(400)) + scaleIn(Motion.soft(), initialScale = 0.9f),
@@ -74,28 +86,43 @@ fun BirthdayCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
         val shape = RoundedCornerShape(if (K.metro) 0.dp else if (K.nothing) 16.dp else 26.dp)
         Column(
             Modifier.fillMaxWidth().padding(vertical = 8.dp).skin(shape, if (K.dueffe) K.SurfaceHigh else K.Surface, elevation = 4.dp)
-                .confetti().padding(horizontal = 18.dp, vertical = 14.dp),
+                .then(if (shown.isNotEmpty()) Modifier.confetti() else Modifier)
+                .then(if (shown.size == 1) Modifier.pressable(onLongClick = { hide(shown[0]) }, pressedScale = 0.98f) {} else Modifier)
+                .animateContentSize(Motion.soft())
+                .padding(horizontal = 18.dp, vertical = if (shown.isEmpty()) 10.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cake()
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Eyebrow(if (people.size == 1) "Compleanno oggi" else "${people.size} compleanni oggi")
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        if (people.size == 1) "Fai gli auguri a ${people[0].name}" else "Ricordati di fare gli auguri",
-                        style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            people.forEach { person ->
+            if (shown.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Cake()
+                    Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        if (people.size > 1) Text(person.name, style = MaterialTheme.typography.bodyLarge, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        person.age?.let { Text("Compie $it anni", style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
+                        Eyebrow(if (shown.size == 1) "Compleanno oggi" else "${shown.size} compleanni oggi")
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            if (shown.size == 1) "Fai gli auguri a ${shown[0].name}" else "Ricordati di fare gli auguri",
+                            style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
+                shown.forEach { person ->
+                    Row(
+                        (if (shown.size > 1) Modifier.pressable(onLongClick = { hide(person) }, pressedScale = 0.97f) {} else Modifier).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            if (shown.size > 1) Text(person.name, style = MaterialTheme.typography.bodyLarge, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            person.age?.let { Text("Compie $it anni", style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
+                        }
+                    }
+                }
+            }
+            if (hiddenCount > 0) {
+                Text(
+                    (if (hiddenCount == 1) "Un compleanno nascosto" else "$hiddenCount compleanni nascosti") + " · Mostra",
+                    Modifier.pressable(pressedScale = 0.97f) { vm.prefs.saveHiddenBirthdays(day, emptySet()) },
+                    style = MaterialTheme.typography.labelMedium, color = K.Muted,
+                )
             }
         }
     }

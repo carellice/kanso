@@ -152,5 +152,8 @@ class LogicTest {
         assertTrue(isBirthday(java.time.LocalDate.of(2028, 2, 29), leap))
         assertTrue(isBirthdayTitle("Compleanno di Anna")); assertTrue(isBirthdayTitle("Anna's Birthday"))
         assertFalse(isBirthdayTitle("Riunione"))
+        assertEquals(setOf(3L, 7L), parseHiddenBirthdays("20261209:3,7", 20261209))
+        assertEquals(emptySet<Long>(), parseHiddenBirthdays("20261208:3,7", 20261209))
+        assertEquals(emptySet<Long>(), parseHiddenBirthdays("", 20261209))
     }
 }

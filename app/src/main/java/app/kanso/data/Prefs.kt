@@ -18,6 +18,10 @@ enum class LockMode(val title: String, val hint: String) {
     HOLD("Gesto", "Tieni premuto il cerchio per 3 secondi"),
 }
 
+/** Gli id salvati come "yyyyMMdd:id,id", solo se il giorno è [day]. */
+fun parseHiddenBirthdays(raw: String, day: Int): Set<Long> =
+    if (raw.substringBefore(':') == day.toString()) raw.substringAfter(':').split(',').mapNotNull { it.toLongOrNull() }.toSet() else emptySet()
+
 /** Preferenze di Kanso, salvate in locale ed esposte come stato Compose. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("kanso", Context.MODE_PRIVATE)
@@ -55,6 +59,8 @@ class Prefs(context: Context) {
     var showDueffeHome by mutableStateOf(sp.getBoolean("showDueffeHome", true)); private set
     /** Compleanni dei contatti in Home: spenti finché non li si accende. */
     var showBirthdays by mutableStateOf(sp.getBoolean("showBirthdays", false)); private set
+    /** Compleanni nascosti dalla Home per un giorno solo, come "yyyyMMdd:id,id" (id dei contatti). */
+    private var hiddenBirthdaysRaw by mutableStateOf(sp.getString("hiddenBirthdays", "")!!)
     /** Agenda illustrata: icone e filtri per tipo di impegno, scelti con l'AI. Spenta finché non la si accende. */
     var smartAgenda by mutableStateOf(sp.getBoolean("smartAgenda", false)); private set
     /** Impegni di oggi in Home, in un carosello: spenti finché non li si accende. */
@@ -164,6 +170,12 @@ class Prefs(context: Context) {
     }
     fun saveShowDueffeHome(v: Boolean) { showDueffeHome = v; sp.edit().putBoolean("showDueffeHome", v).apply() }
     fun saveShowBirthdays(v: Boolean) { showBirthdays = v; sp.edit().putBoolean("showBirthdays", v).apply() }
+    /** I contatti nascosti dai compleanni del giorno [day] (yyyyMMdd); quelli di un altro giorno non contano più. */
+    fun hiddenBirthdays(day: Int): Set<Long> = parseHiddenBirthdays(hiddenBirthdaysRaw, day)
+    fun saveHiddenBirthdays(day: Int, ids: Set<Long>) {
+        hiddenBirthdaysRaw = if (ids.isEmpty()) "" else "$day:${ids.joinToString(",")}"
+        sp.edit().putString("hiddenBirthdays", hiddenBirthdaysRaw).apply()
+    }
     fun saveShowRotation(v: Boolean) { showRotation = v; sp.edit().putBoolean("showRotation", v).apply() }
     fun saveSmartAgenda(v: Boolean) { smartAgenda = v; sp.edit().putBoolean("smartAgenda", v).apply() }
     fun saveShowTodayEvents(v: Boolean) { showTodayEvents = v; sp.edit().putBoolean("showTodayEvents", v).apply() }
