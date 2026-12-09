@@ -40,8 +40,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kanso.KansoViewModel
+import app.kanso.data.EventKind
 import app.kanso.data.dayKey
 import app.kanso.data.eventUri
+import app.kanso.data.isBirthdayTitle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,6 +59,9 @@ fun TodayEventsCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
     val events = remember(vm.agenda, now / 60_000) {
         val today = dayKey(now, false)
         vm.agenda.filter { it.day == today && (it.allDay || it.end > now) }
+    }.let { list ->
+        // Con i compleanni accesi, quelli di oggi stanno già nella loro scheda: qui non si ripetono.
+        if (!vm.prefs.showBirthdays) list else list.filterNot { isBirthdayTitle(it.title) || vm.kindOf(it) == EventKind.COMPLEANNO }
     }
     AnimatedVisibility(
         vm.prefs.showTodayEvents && vm.hasCalendarAccess && events.isNotEmpty() && !vm.editing, modifier,

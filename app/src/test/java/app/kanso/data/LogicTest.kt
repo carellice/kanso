@@ -150,5 +150,7 @@ class LogicTest {
         assertTrue(isBirthday(java.time.LocalDate.of(2027, 2, 28), leap))
         assertFalse(isBirthday(java.time.LocalDate.of(2028, 2, 28), leap))
         assertTrue(isBirthday(java.time.LocalDate.of(2028, 2, 29), leap))
+        assertTrue(isBirthdayTitle("Compleanno di Anna")); assertTrue(isBirthdayTitle("Anna's Birthday"))
+        assertFalse(isBirthdayTitle("Riunione"))
     }
 }

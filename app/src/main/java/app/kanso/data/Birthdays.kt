@@ -25,6 +25,9 @@ fun parseBirthday(raw: String): Pair<MonthDay, Int?>? {
 fun isBirthday(day: LocalDate, birthday: MonthDay): Boolean =
     MonthDay.from(day) == birthday || (birthday == MonthDay.of(2, 29) && !day.isLeapYear && MonthDay.from(day) == MonthDay.of(2, 28))
 
+/** Se il titolo di un impegno è un compleanno, come quelli del calendario dei compleanni ("Compleanno di Anna", "Anna's birthday"). */
+fun isBirthdayTitle(title: String): Boolean = Regex("complean|birthday|onomastic", RegexOption.IGNORE_CASE).containsMatchIn(title)
+
 /** I compleanni di [today] nei contatti (serve il permesso dei contatti), senza doppioni. */
 fun birthdaysOn(context: Context, today: LocalDate): List<Birthday> {
     val e = ContactsContract.CommonDataKinds.Event.START_DATE
