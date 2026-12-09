@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.CropSquare
@@ -75,10 +79,10 @@ private fun sectionIcon(id: String): ImageVector = when (id) {
 
 /**
  * La guida della calcolatrice, dall'icona in alto a sinistra: i capitoli di matematica, geometria e unità di misura,
- * con la ricerca su tutte le voci. "Prova" porta l'esempio sul display.
+ * con la ricerca su tutte le voci. "Prova" porta l'esempio sul display; "Tieni a vista" la fissa sopra la calcolatrice.
  */
 @Composable
-fun CalcGuideScreen(onClose: () -> Unit, onTry: (String) -> Unit) {
+fun CalcGuideScreen(onClose: () -> Unit, onPin: (GuideTopic) -> Unit, onTry: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val section = CalcGuide.firstOrNull { it.id == open }
@@ -124,12 +128,12 @@ fun CalcGuideScreen(onClose: () -> Unit, onTry: (String) -> Unit) {
                         "Nessuna voce per «${query.trim()}». Prova con un'altra parola, per esempio area, IVA o litri.",
                         style = MaterialTheme.typography.bodyLarge, color = K.Muted, modifier = Modifier.padding(24.dp),
                     ) else LazyColumn(contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(results, key = { (s, t) -> s.id + t.title }) { (s, t) -> TopicCard(t, s.title, onTry) }
+                        items(results, key = { (s, t) -> s.id + t.title }) { (s, t) -> TopicCard(t, s.title, onPin, onTry) }
                     }
                 }
                 chapter != null -> LazyColumn(contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Text(chapter.subtitle, style = MaterialTheme.typography.bodyMedium, color = K.Muted, modifier = Modifier.padding(horizontal = 8.dp)) }
-                    items(chapter.topics, key = { it.title }) { TopicCard(it, null, onTry) }
+                    items(chapter.topics, key = { it.title }) { TopicCard(it, null, onPin, onTry) }
                 }
                 else -> LazyColumn(contentPadding = pad, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(CalcGuide, key = { it.id }) { s -> SectionRow(s) { open = s.id } }
@@ -163,7 +167,7 @@ private fun SectionRow(section: GuideSection, onClick: () -> Unit) {
 
 /** Una voce: titolo, spiegazione, formule in un riquadro incassato e l'esempio da provare. Nella ricerca, sopra, il capitolo. */
 @Composable
-private fun TopicCard(topic: GuideTopic, chapter: String?, onTry: (String) -> Unit) {
+private fun TopicCard(topic: GuideTopic, chapter: String?, onPin: (GuideTopic) -> Unit, onTry: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().skin(cardShape, elevation = 3.dp).padding(horizontal = 20.dp, vertical = 18.dp)) {
         chapter?.let { Eyebrow(it); Spacer(Modifier.height(4.dp)) }
         Text(topic.title, style = MaterialTheme.typography.titleLarge, color = K.Paper)
@@ -180,14 +184,43 @@ private fun TopicCard(topic: GuideTopic, chapter: String?, onTry: (String) -> Un
         }
         topic.example?.let { example ->
             Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier.clip(CircleShape).pressable(pressedScale = 0.96f) { onTry(example) }.padding(vertical = 6.dp, horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp), tint = K.Shu)
-                Spacer(Modifier.width(6.dp))
-                Text("Prova: ${displayExpression(example)}", style = MaterialTheme.typography.labelLarge, color = K.Shu)
+            GuideAction(Icons.Rounded.PlayArrow, "Prova: ${displayExpression(example)}") { onTry(example) }
+        }
+        Spacer(Modifier.height(if (topic.example != null) 2.dp else 12.dp))
+        GuideAction(Icons.Rounded.PushPin, "Tieni a vista sulla calcolatrice") { onPin(topic) }
+    }
+}
+
+@Composable
+private fun GuideAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).pressable(pressedScale = 0.96f, onClick = onClick).padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(18.dp), tint = K.Shu)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = K.Shu)
+    }
+}
+
+/**
+ * La voce fissata dalla guida, sopra il display: titolo, formule e spiegazione restano a vista mentre si inseriscono i dati.
+ * Scorre se è lunga; il tocco sul titolo riapre la guida, la X la toglie.
+ */
+@Composable
+fun PinnedTopicCard(topic: GuideTopic, onOpen: () -> Unit, onUnpin: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().skin(cardShape, elevation = 3.dp).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clip(CircleShape).pressable(pressedScale = 0.98f, onClick = onOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.PushPin, null, Modifier.size(16.dp), tint = K.Shu)
+                Spacer(Modifier.width(8.dp))
+                Text(topic.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1)
             }
+            IconCircle(Icons.Rounded.Close, "Togli la voce fissata", onClick = onUnpin)
+        }
+        Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            topic.formulas.forEach { Text(it, style = MaterialTheme.typography.titleSmall, color = K.Paper) }
+            Text(topic.text, style = MaterialTheme.typography.bodyMedium, color = K.Muted)
         }
     }
 }

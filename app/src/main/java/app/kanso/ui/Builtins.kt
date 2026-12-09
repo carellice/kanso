@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import app.kanso.KansoViewModel
 import app.kanso.data.Builtin
 import app.kanso.data.CalcEntry
+import app.kanso.data.CalcGuide
 import app.kanso.data.displayExpression
 import app.kanso.data.pressKey
 import app.kanso.data.spokenToExpression
@@ -222,6 +223,9 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var degrees by rememberSaveable { mutableStateOf(vm.calcHistory.degrees) }
     var history by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
+    // La voce della guida tenuta a vista sopra il display, per titolo.
+    var pinned by rememberSaveable { mutableStateOf<String?>(null) }
+    val pinnedTopic = remember(pinned) { pinned?.let { t -> CalcGuide.flatMap { it.topics }.firstOrNull { it.title == t } } }
     LaunchedEffect(expression, done, degrees) { vm.calcHistory.saveCurrent(expression, done, degrees) }
     val preview = remember(expression, degrees) {
         if (expression.any { !it.isDigit() && it != '.' } && expression != "−") calculate(expression, degrees)?.let { groupThousands(formatNumber(it)) } else null
@@ -273,6 +277,12 @@ private fun CalculatorApp(vm: KansoViewModel) {
                 IconCircle(Icons.Rounded.Close, "Chiudi") { vm.builtinOpen = null }
             }
             BackHandler(history) { history = false }
+            AnimatedVisibility(pinnedTopic != null, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
+                // Tiene l'ultima voce durante l'animazione d'uscita.
+                var shown by remember { mutableStateOf(pinnedTopic) }
+                pinnedTopic?.let { shown = it }
+                shown?.let { PinnedTopicCard(it, { guide = true }, { pinned = null }, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) }
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(history, Modifier.fillMaxSize(), label = "display", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }) { showHistory ->
                     if (showHistory) CalcHistoryList(vm) { entry ->
@@ -312,7 +322,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
             }
         }
         AnimatedVisibility(guide, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
-            CalcGuideScreen({ guide = false }) { example ->
+            CalcGuideScreen({ guide = false }, { pinned = it.title; guide = false }) { example ->
                 expression = example; done = false; history = false; guide = false
             }
         }
