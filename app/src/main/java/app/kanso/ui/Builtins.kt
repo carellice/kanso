@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Mic
@@ -212,7 +213,7 @@ private fun scientificKeys(inv: Boolean, degrees: Boolean) = listOf(
     listOf("Inv" to "inv", "e" to "e", if (inv) "eˣ" to "eˣ" else "ln" to "ln", if (inv) "10ˣ" to "10ˣ" else "log" to "log"),
 )
 
-private enum class KeyKind { DIGIT, OPERATOR, ACCENT, CLEAR, FUNCTION, ON }
+internal enum class KeyKind { DIGIT, OPERATOR, ACCENT, CLEAR, FUNCTION, ON }
 
 @Composable
 private fun CalculatorApp(vm: KansoViewModel) {
@@ -224,6 +225,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var degrees by rememberSaveable { mutableStateOf(vm.calcHistory.degrees) }
     var history by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
+    var tables by rememberSaveable { mutableStateOf(false) }
     // La voce della guida tenuta a vista sopra il display, per titolo.
     var pinned by rememberSaveable { mutableStateOf<String?>(null) }
     val pinnedTopic = remember(pinned) { pinned?.let { t -> CalcGuide.flatMap { it.topics }.firstOrNull { it.title == t } } }
@@ -273,6 +275,8 @@ private fun CalculatorApp(vm: KansoViewModel) {
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati. L'icona apre la guida.
                 SlotIcon(Builtin.CALCULATOR.slot, 36.dp, Modifier.clip(CircleShape).pressable { guide = true })
+                Spacer(Modifier.width(12.dp))
+                IconCircle(Icons.Rounded.GridOn, "Tabelline") { tables = true }
                 Spacer(Modifier.weight(1f))
                 IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -331,6 +335,9 @@ private fun CalculatorApp(vm: KansoViewModel) {
                 }
             }
         }
+        }
+        AnimatedVisibility(tables, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
+            TimesTablesScreen { tables = false }
         }
         AnimatedVisibility(guide, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             CalcGuideScreen({ guide = false }, { pinned = it.title; guide = false }) { example ->
@@ -425,7 +432,7 @@ private fun ExpandHandle(expanded: Boolean, degrees: Boolean, onChange: (Boolean
 }
 
 @Composable
-private fun CalcKey(label: String, kind: KeyKind, height: Dp, modifier: Modifier, onClick: () -> Unit) {
+internal fun CalcKey(label: String, kind: KeyKind, height: Dp, modifier: Modifier, onClick: () -> Unit) {
     val shape = when {
         K.metro -> RoundedCornerShape(0.dp)
         K.nothing || K.skeuo || kind == KeyKind.FUNCTION || kind == KeyKind.ON -> CircleShape
