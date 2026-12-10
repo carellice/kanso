@@ -129,7 +129,7 @@ private fun SlotTile(vm: KansoViewModel, slot: Slot, index: Int, tile: Dp, iconS
             Modifier.fillMaxSize()
                 .then(if (K.metro) Modifier.skin(shape, K.Shu) else Modifier.skin(shape))
                 .pressable(
-                    onLongClick = { if (!vm.editing) vm.guarded { vm.slotPicker = slot } },
+                    onLongClick = { if (!vm.editing) vm.slotPicker = slot },
                     // In modifica (Home già sbloccata) un tocco sceglie le app dello slot.
                     onClick = { if (vm.editing) vm.slotPicker = slot else vm.openSlot(slot, from.options()) },
                 )
@@ -176,7 +176,7 @@ fun SlotHub(vm: KansoViewModel, slot: Slot) {
         Text(
             "Scegli le app", style = MaterialTheme.typography.labelLarge, color = K.Muted,
             modifier = Modifier.align(Alignment.CenterHorizontally).navigationBarsPadding().padding(bottom = 24.dp)
-                .clip(CircleShape).pressable { vm.guarded { vm.hubOpen = null; vm.slotPicker = slot } }.padding(12.dp),
+                .clip(CircleShape).pressable { vm.hubOpen = null; vm.slotPicker = slot }.padding(12.dp),
         )
     }
 }

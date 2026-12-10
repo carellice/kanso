@@ -58,7 +58,6 @@ import app.kanso.BuildConfig
 import app.kanso.KansoViewModel
 import android.widget.Toast
 import app.kanso.data.Backup
-import app.kanso.data.LockMode
 import app.kanso.data.Sync
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -72,7 +71,7 @@ fun SettingsSheet(vm: KansoViewModel) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAgenda() }
     val p = vm.prefs
     var settingPin by remember { mutableStateOf(false) }
-    /** Il PIN si sta impostando per accendere il blocco app, non quello delle impostazioni. */
+    /** Il PIN si sta impostando per accendere il blocco app, non solo per cambiarlo. */
     var pinForApps by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
     val requestHome = rememberHomeRequest(vm)
@@ -258,25 +257,6 @@ fun SettingsSheet(vm: KansoViewModel) {
                     }
                 },
                 {
-                    Section("Blocco") {
-                        Text(
-                            "Protegge impostazioni e Home da modifiche accidentali.",
-                            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Segmented(LockMode.entries.map { it.title }, p.lockMode.ordinal) { i ->
-                            val mode = LockMode.entries[i]
-                            if (mode == LockMode.PIN && !p.hasPin) settingPin = true else p.saveLockMode(mode)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(p.lockMode.hint, style = MaterialTheme.typography.labelMedium, color = K.Faint)
-                        if (p.lockMode == LockMode.PIN) {
-                            Spacer(Modifier.height(6.dp))
-                            Row_("Cambia PIN", "") { settingPin = true }
-                        }
-                    }
-                },
-                {
                     Section("Blocco app") {
                         Toggle(
                             "Blocco app",
@@ -298,7 +278,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                             }
                             Divider()
                             Row_("Blocca un'app", "Si apre da Home, ricerca e pulsanti rapidi solo dopo lo sblocco") { vm.lockPickerOpen = true }
-                            Row_("Cambia PIN", "Lo stesso PIN che protegge le impostazioni") { settingPin = true }
+                            Row_("Cambia PIN", "Il PIN di Kanso che sblocca le app bloccate") { settingPin = true }
                         }
                     }
                 },
@@ -358,7 +338,7 @@ fun SettingsSheet(vm: KansoViewModel) {
         AnimatedVisibility(settingPin, enter = fadeIn(tween(240)) + scaleIn(tween(400, easing = Motion.Calm), 0.96f), exit = fadeOut(tween(200))) {
             PinSetup(onCancel = { settingPin = false; pinForApps = false }) { pin ->
                 p.setPin(pin)
-                if (pinForApps) p.saveAppLock(true) else if (!p.appLock || p.lockMode == LockMode.PIN) p.saveLockMode(LockMode.PIN)
+                if (pinForApps) p.saveAppLock(true)
                 settingPin = false; pinForApps = false
             }
         }

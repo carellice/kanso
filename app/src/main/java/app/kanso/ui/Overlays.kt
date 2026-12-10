@@ -5,7 +5,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,11 +15,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,14 +44,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,11 +58,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.kanso.KansoViewModel
 import app.kanso.data.AppEntry
-import app.kanso.data.LockMode
 import app.kanso.data.formatDuration
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.launch
 
 /** Velo scuro a tutto schermo che chiude la sovrapposizione se si tocca fuori. */
 @Composable
@@ -102,19 +92,6 @@ fun ModalCard(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-fun UnlockPrompt(vm: KansoViewModel) {
-    Scrim(vm::cancelUnlock) {
-        Box(Modifier.pointerInput(Unit) { detectTapGestures { } }) {
-            when (vm.prefs.lockMode) {
-                LockMode.HOLD -> HoldToUnlock(vm::unlocked)
-                else -> PinPad(title = "Inserisci il PIN", check = vm.prefs::checkPin, onDone = { vm.unlocked() })
-            }
-        }
-    }
-}
-
-/** Il gesto di sblocco: tenere premuto il cerchio finché si chiude. Lasciare prima annulla. */
 /** Blocco app: il PIN di Kanso per aprire un'app bloccata; se acceso, prima si prova con impronta o volto. */
 @Composable
 fun AppUnlockPrompt(vm: KansoViewModel) {
@@ -129,50 +106,6 @@ fun AppUnlockPrompt(vm: KansoViewModel) {
             AppIcon(vm.appsRepo, pkg, 56.dp)
             PinPad(title = label, subtitle = "Inserisci il PIN di Kanso", check = vm.prefs::checkPin, onDone = { vm.appUnlocked() })
             if (biometric) PillButton("Usa impronta o volto", filled = false, icon = Icons.Rounded.Fingerprint) { ask() }
-        }
-    }
-}
-
-@Composable
-fun HoldToUnlock(onDone: () -> Unit) {
-    val progress = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
-    var holding by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (holding) 0.92f else 1f, Motion.press(), label = "hold")
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-        Text("Tieni premuto", style = MaterialTheme.typography.headlineMedium, color = K.Paper)
-        Spacer(Modifier.height(8.dp))
-        Text("per 3 secondi, per modificare", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
-        Spacer(Modifier.height(40.dp))
-        Box(
-            Modifier
-                .size(150.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown()
-                        holding = true
-                        val job = scope.launch {
-                            progress.animateTo(1f, tween(((1f - progress.value) * 3000).toInt(), easing = LinearEasing))
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDone()
-                        }
-                        do { val e = awaitPointerEvent() } while (e.changes.any { it.pressed })
-                        holding = false
-                        if (progress.value < 1f) { job.cancel(); scope.launch { progress.animateTo(0f, tween(400, easing = Motion.Calm)) } }
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawCircle(K.SurfaceHigh)
-                drawCircle(K.Line, style = Stroke(1.dp.toPx()))
-                drawArc(K.Paper, -90f, 360f * progress.value, false, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                    topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()))
-            }
-            Box(Modifier.size(14.dp).graphicsLayer { scaleX = 1 + progress.value * 3; scaleY = 1 + progress.value * 3 }.clip(CircleShape).background(K.Shu))
         }
     }
 }

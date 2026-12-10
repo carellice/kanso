@@ -80,7 +80,6 @@ fun KansoApp(vm: KansoViewModel) {
     // Un launcher non si chiude mai: Indietro chiude le sovrapposizioni o torna alla Home.
     BackHandler {
         when {
-            vm.unlock != null -> vm.cancelUnlock()
             vm.appUnlock != null -> vm.cancelAppUnlock()
             vm.lockPickerOpen -> vm.lockPickerOpen = false
             vm.pickerOpen -> vm.pickerOpen = false
@@ -97,7 +96,7 @@ fun KansoApp(vm: KansoViewModel) {
         }
     }
 
-    val covered = vm.searchOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
+    val covered = vm.searchOpen || vm.notesOpen || vm.settingsOpen || vm.pickerOpen ||
         vm.hubOpen != null || vm.slotPicker != null || vm.builtinOpen != null || vm.weatherOpen || vm.teamOpen ||
         vm.appUnlock != null || vm.lockPickerOpen
     val blur by animateDpAsState(if (covered) 18.dp else 0.dp, tween(420, easing = Motion.Calm), label = "blur")
@@ -206,12 +205,6 @@ fun KansoApp(vm: KansoViewModel) {
         ) { TeamPage(vm) }
 
         vm.kindPicker?.let { KindPicker(vm, it) }
-
-        AnimatedVisibility(
-            vm.unlock != null,
-            enter = fadeIn(tween(260)) + scaleIn(tween(460, easing = Motion.Calm), initialScale = 0.96f),
-            exit = fadeOut(tween(200)),
-        ) { UnlockPrompt(vm) }
 
         AnimatedVisibility(
             vm.appUnlock != null,

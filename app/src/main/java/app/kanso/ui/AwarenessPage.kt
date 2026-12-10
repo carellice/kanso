@@ -82,9 +82,9 @@ fun AwarenessPage(vm: KansoViewModel) {
         PageHeader(date, "Widget") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IconCircle(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, if (editing) "Fine" else "Modifica i widget", active = editing) {
-                    if (editing) editing = false else vm.guarded { editing = true }
+                    editing = !editing
                 }
-                IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.guarded { vm.settingsOpen = true } }
+                IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
             }
         }
 
@@ -292,7 +292,7 @@ fun SummaryCard(vm: KansoViewModel) {
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PillButton("Riprova") { vm.summarize() }
-                            PillButton("Impostazioni", filled = false) { vm.dismissSummary(); vm.guarded { vm.settingsOpen = true } }
+                            PillButton("Impostazioni", filled = false) { vm.dismissSummary(); vm.settingsOpen = true }
                         }
                     }
                 }

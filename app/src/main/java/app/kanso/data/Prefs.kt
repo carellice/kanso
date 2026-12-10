@@ -12,12 +12,6 @@ enum class Style { KANSO, SKEUO, METRO, NOTHING, DUEFFE }
 enum class Theme { SYSTEM, LIGHT, DARK }
 enum class AgendaView(val title: String) { LIST("Elenco"), WEEK("Settimana"), MONTH("Mese"), YEAR("Anno") }
 
-enum class LockMode(val title: String, val hint: String) {
-    NONE("Nessuno", "Impostazioni e Home sempre modificabili"),
-    PIN("PIN", "Un codice di 4 cifre"),
-    HOLD("Gesto", "Tieni premuto il cerchio per 3 secondi"),
-}
-
 /** Gli id salvati come "yyyyMMdd:id,id", solo se il giorno è [day]. */
 fun parseHiddenBirthdays(raw: String, day: Int): Set<Long> =
     if (raw.substringBefore(':') == day.toString()) raw.substringAfter(':').split(',').mapNotNull { it.toLongOrNull() }.toSet() else emptySet()
@@ -104,7 +98,6 @@ class Prefs(context: Context) {
     var appLock by mutableStateOf(sp.getBoolean("appLock", false)); private set
     var lockedApps by mutableStateOf(sp.getString("lockedApps", "")!!.split(',').filter { it.isNotBlank() }); private set
     var appLockBiometric by mutableStateOf(sp.getBoolean("appLockBiometric", true)); private set
-    var lockMode by mutableStateOf(LockMode.valueOf(sp.getString("lockMode", LockMode.NONE.name)!!)); private set
     // Chi aggiorna da una versione precedente ha già delle preferenze: niente presentazione.
     var onboarded by mutableStateOf(sp.getBoolean("onboarded", sp.all.isNotEmpty())); private set
     var cfAccount by mutableStateOf(sp.getString("cfAccount", "")!!); private set
@@ -228,7 +221,6 @@ class Prefs(context: Context) {
     fun saveAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
     fun saveLockedApps(list: List<String>) { lockedApps = list.distinct(); sp.edit().putString("lockedApps", lockedApps.joinToString(",")).apply() }
     fun saveAppLockBiometric(v: Boolean) { appLockBiometric = v; sp.edit().putBoolean("appLockBiometric", v).apply() }
-    fun saveLockMode(v: LockMode) { lockMode = v; sp.edit().putString("lockMode", v.name).apply() }
     fun saveCloudflare(account: String, token: String) {
         cfAccount = account.trim(); cfToken = token.trim()
         sp.edit().putString("cfAccount", cfAccount).putString("cfToken", cfToken).apply()

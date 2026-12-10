@@ -27,7 +27,6 @@ import app.kanso.data.Category
 import app.kanso.data.DayUsage
 import app.kanso.data.EventKind
 import app.kanso.data.EventKinds
-import app.kanso.data.LockMode
 import app.kanso.data.NoteStore
 import app.kanso.data.NotificationCollector
 import app.kanso.data.Chrono
@@ -107,7 +106,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var teamOpen by mutableStateOf(false)
     val memos = MemoStore(app)
     val calcHistory = CalcHistory(app)
-    var unlock by mutableStateOf<(() -> Unit)?>(null); private set
     /** Aumenta a ogni pressione del tasto Home, per tornare alla pagina centrale. */
     var homeSignal by mutableIntStateOf(0); private set
     /** Aumenta quando si torna in Kanso da un'app aperta da qui, per l'animazione di ritorno. */
@@ -316,7 +314,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         lockPickerOpen = false; appUnlock = null
         notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
         weatherOpen = false; teamOpen = false
-        unlock = null
         homeSignal++
     }
 
@@ -329,7 +326,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun openSlot(slot: Slot, options: Bundle? = null) {
         val list = slotApps(slot)
         when (list.size) {
-            0 -> guarded { slotPicker = slot }
+            0 -> slotPicker = slot
             1 -> launch(list[0], options)
             else -> hubOpen = slot
         }
@@ -380,18 +377,6 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Esegue [action] solo dopo PIN o gesto, se il blocco è attivo. */
-    fun guarded(action: () -> Unit) {
-        val locked = when (prefs.lockMode) {
-            LockMode.NONE -> false
-            LockMode.PIN -> prefs.hasPin
-            LockMode.HOLD -> true
-        }
-        if (locked) unlock = action else action()
-    }
-
-    fun unlocked() { val a = unlock; unlock = null; a?.invoke() }
-    fun cancelUnlock() { unlock = null }
 
     fun setCategory(pkg: String, category: Category) {
         prefs.saveCategory(pkg, category)

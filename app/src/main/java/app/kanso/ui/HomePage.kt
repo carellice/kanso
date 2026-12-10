@@ -170,7 +170,7 @@ fun HomePage(vm: KansoViewModel) {
         .padding(horizontal = 24.dp)
         .pointerInput(vm.editing, vm.prefs.doubleTapLock) {
             if (!vm.editing) detectTapGestures(
-                onLongPress = { vm.guarded { vm.editing = true } },
+                onLongPress = { vm.editing = true },
                 onDoubleTap = if (vm.prefs.doubleTapLock) { _ -> vm.lockScreen() } else null,
             )
         }
@@ -427,7 +427,7 @@ private fun TileGrid(vm: KansoViewModel, work: Boolean) {
                 Tile(
                     vm, pkg, app?.label ?: "", index, editing = vm.editing, iconSize = iconSize, compact = compact,
                     onClick = { if (!vm.editing) app?.let { vm.launch(it.pkg, from.options()) } },
-                    onLongClick = { if (!vm.editing) vm.guarded { vm.editing = true } },
+                    onLongClick = { if (!vm.editing) vm.editing = true },
                     onRemove = { vm.removeTile(pkg, work) },
                 )
             }

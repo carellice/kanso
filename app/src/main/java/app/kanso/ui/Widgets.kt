@@ -86,7 +86,7 @@ fun WidgetBoard(vm: KansoViewModel, editing: Boolean, setEditing: (Boolean) -> U
             style = MaterialTheme.typography.labelMedium, color = K.Faint,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton("Aggiungi widget", filled = editing || ids.isEmpty(), icon = Icons.Rounded.Add) { vm.guarded { picking = true } }
+            PillButton("Aggiungi widget", filled = editing || ids.isEmpty(), icon = Icons.Rounded.Add) { picking = true }
             if (editing) PillButton("Fine", filled = false) { setEditing(false) }
         }
     }
