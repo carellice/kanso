@@ -156,36 +156,6 @@ object Chrono {
         else -> emptyList()
     }
 
-    /** Cosa Kanso vede nelle notifiche dell'Orologio: per capire perché un timer non compare. */
-    fun describe(c: Context, all: Array<StatusBarNotification>?): String {
-        if (all == null) return "Il servizio delle notifiche non è collegato. Riattiva l'accesso alle notifiche per Kanso."
-        val clocks = all.filter { it.packageName.contains("clock", ignoreCase = true) }
-        if (clocks.isEmpty()) return "Nessuna notifica dell'Orologio nel pannello (${all.size} notifiche in tutto)."
-        return clocks.joinToString("\n\n") { sbn ->
-            val n = sbn.notification
-            val extras = n.extras.keySet().sorted().joinToString("\n") { k -> "  $k = ${n.extras.get(k)?.toString()?.take(80)}" }
-            val inflated = inflate(c, sbn)
-            val errors = listOfNotNull(n.contentView, n.bigContentView, n.headsUpContentView).mapNotNull { rv ->
-                runCatching { rv.apply(c, null); null }.getOrElse { "${it.javaClass.simpleName}: ${it.message?.take(80)}" }
-            }
-            buildString {
-                appendLine("${sbn.packageName} · ongoing=${sbn.isOngoing} · categoria=${n.category} · canale=${n.channelId}")
-                appendLine("flags=0x${Integer.toHexString(n.flags)} · when=${n.`when`} · azioni=${n.actions.orEmpty().joinToString { it.title }}")
-                appendLine("viste: content=${n.contentView != null} big=${n.bigContentView != null} headsUp=${n.headsUpContentView != null} · gonfiate=${inflated.size}")
-                if (errors.isNotEmpty()) appendLine("errori: ${errors.joinToString(" | ")}")
-                appendLine("Chronometer=${inflated.firstNotNullOfOrNull { findChrono(it) } != null} · testi=${inflated.flatMap { viewTexts(it) }.take(6)}")
-                appendLine("letto come: ${runCatching { read(c, sbn) }.getOrElse { it.toString() }}")
-                n.extras.get(EXTRA_METRICS)?.let { raw ->
-                    val values = mutableListOf<Pair<String, Any>>()
-                    runCatching { leaves("", raw, values, 0) }
-                    appendLine("metriche (ora=${System.currentTimeMillis()}, accensione=${SystemClock.elapsedRealtime()}):")
-                    values.take(40).forEach { (k, v) -> appendLine("  $k = ${v.toString().take(60)} (${v.javaClass.simpleName})") }
-                }
-                append(extras)
-            }
-        }
-    }
-
     private val TEXTS = listOf(
         Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT,
         Notification.EXTRA_SUB_TEXT, Notification.EXTRA_INFO_TEXT, Notification.EXTRA_SUMMARY_TEXT,
