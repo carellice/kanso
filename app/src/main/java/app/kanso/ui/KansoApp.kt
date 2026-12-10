@@ -83,6 +83,8 @@ fun KansoApp(vm: KansoViewModel) {
             vm.unlock != null -> vm.cancelUnlock()
             vm.pickerOpen -> vm.pickerOpen = false
             vm.builtinOpen != null -> vm.builtinOpen = null
+            vm.weatherOpen -> vm.weatherOpen = false
+            vm.teamOpen -> vm.teamOpen = false
             vm.slotPicker != null -> vm.slotPicker = null
             vm.hubOpen != null -> vm.hubOpen = null
             vm.settingsOpen -> vm.settingsOpen = false
@@ -94,7 +96,7 @@ fun KansoApp(vm: KansoViewModel) {
     }
 
     val covered = vm.searchOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
-        vm.hubOpen != null || vm.slotPicker != null || vm.builtinOpen != null
+        vm.hubOpen != null || vm.slotPicker != null || vm.builtinOpen != null || vm.weatherOpen || vm.teamOpen
     val blur by animateDpAsState(if (covered) 18.dp else 0.dp, tween(420, easing = Motion.Calm), label = "blur")
     val dim by animateFloatAsState(if (covered) 0.92f else 1f, tween(420, easing = Motion.Calm), label = "dim")
 
@@ -181,6 +183,18 @@ fun KansoApp(vm: KansoViewModel) {
             enter = fadeIn(tween(240)) + scaleIn(tween(480, easing = Motion.Calm), initialScale = 0.94f),
             exit = fadeOut(tween(200)) + scaleOut(tween(280), targetScale = 0.96f),
         ) { vm.builtinOpen?.let { BuiltinApp(vm, it) } }
+
+        AnimatedVisibility(
+            vm.weatherOpen,
+            enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
+        ) { WeatherPage(vm) }
+
+        AnimatedVisibility(
+            vm.teamOpen,
+            enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
+        ) { TeamPage(vm) }
 
         vm.kindPicker?.let { KindPicker(vm, it) }
 

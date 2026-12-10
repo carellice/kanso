@@ -151,8 +151,6 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     var offset by remember { mutableIntStateOf(0) }
     /** Il giorno toccato nella vista mese. */
     var picked by remember { mutableStateOf<Int?>(null) }
-    /** La scheda della squadra del cuore, aperta dalla prossima partita. */
-    var teamOpen by remember { mutableStateOf(false) }
     /** Gli impegni passati del periodo, nella loro sezione: si vedono solo se richiesti. */
     var showPast by remember { mutableStateOf(false) }
     val view = vm.prefs.agendaView
@@ -210,7 +208,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
         item { NavigateButtons(vm) }
-        if (vm.nextMatch != null) item(key = "match") { MatchCard(vm) { teamOpen = true } }
+        if (vm.nextMatch != null) item(key = "match") { MatchCard(vm) { vm.teamOpen = true } }
         if (vm.hasCalendarAccess) item(key = "views") {
             Box(Modifier.padding(bottom = 8.dp)) {
                 Segmented(AgendaView.entries.map { it.title }, view.ordinal) {
@@ -268,7 +266,6 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
     }
-    if (teamOpen) TeamSheet(vm) { teamOpen = false }
 }
 
 /** Già passato: il giorno è prima di oggi, o l'impegno è finito. */

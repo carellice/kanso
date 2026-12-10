@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 
 // --- Meteo ----------------------------------------------------------------------------------------
 
-private fun skyIcon(sky: Sky, day: Boolean): ImageVector = when (sky) {
+internal fun skyIcon(sky: Sky, day: Boolean): ImageVector = when (sky) {
     Sky.CLEAR -> if (day) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay
     Sky.PARTLY -> if (day) Icons.Rounded.FilterDrama else Icons.Rounded.NightsStay
     Sky.CLOUDY -> Icons.Rounded.Cloud
@@ -73,20 +73,31 @@ private fun skyIcon(sky: Sky, day: Boolean): ImageVector = when (sky) {
     Sky.STORM -> Icons.Rounded.Thunderstorm
 }
 
-private fun skyName(sky: Sky) = when (sky) {
+internal fun skyName(sky: Sky) = when (sky) {
     Sky.CLEAR -> "Sereno"; Sky.PARTLY -> "Poco nuvoloso"; Sky.CLOUDY -> "Nuvoloso"; Sky.FOG -> "Nebbia"
     Sky.RAIN -> "Pioggia"; Sky.SNOW -> "Neve"; Sky.STORM -> "Temporale"
 }
 
-/** Il meteo piccolo accanto all'ora: icona e gradi. Niente finché non c'è un dato. */
+/**
+ * Il meteo accanto all'ora: icona, gradi e, sotto, massima e minima di oggi. Un tocco apre il meteo nel dettaglio.
+ * Niente finché non c'è un dato.
+ */
 @Composable
 fun WeatherBadge(vm: KansoViewModel, modifier: Modifier = Modifier) {
     val w = vm.weather ?: return
     val sky = skyOf(w.code)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(skyIcon(sky, w.day), skyName(sky), Modifier.size(20.dp), tint = if (K.skeuo || K.dueffe) K.Shu else K.Paper)
-        Spacer(Modifier.width(6.dp))
-        Text("${w.temperature.roundToInt()}°", style = MaterialTheme.typography.titleMedium, color = K.Paper)
+    val today = w.days.firstOrNull()
+    Row(
+        modifier.skin(CircleShape, elevation = 3.dp).pressable(pressedScale = 0.95f) { vm.weatherOpen = true }
+            .padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(skyIcon(sky, w.day), skyName(sky), Modifier.size(26.dp), tint = if (K.skeuo || K.dueffe) K.Shu else K.Paper)
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("${w.temperature.roundToInt()}°", style = MaterialTheme.typography.titleLarge, color = K.Paper)
+            today?.let { Text("${it.max.roundToInt()}° / ${it.min.roundToInt()}°", style = MaterialTheme.typography.labelSmall, color = K.Muted) }
+        }
     }
 }
 
@@ -94,7 +105,7 @@ fun WeatherBadge(vm: KansoViewModel, modifier: Modifier = Modifier) {
 
 private val matchDay = SimpleDateFormat("EEE d MMM · HH:mm", Locale.ITALIAN)
 
-private fun whenText(m: Match): String {
+internal fun whenText(m: Match): String {
     val t = m.time ?: return ""
     val today = app.kanso.data.dayKey(System.currentTimeMillis(), false)
     val day = app.kanso.data.dayKey(t, false)
@@ -133,52 +144,6 @@ fun MatchCard(vm: KansoViewModel, onClick: () -> Unit) {
             Text(listOf(whenText(m), m.league).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TeamBadge(m.awayBadge, 34.dp)
-    }
-}
-
-/** La scheda della squadra del cuore: stemma, campionato, stadio, prossima partita, ultimo risultato e due righe di storia. */
-@Composable
-fun TeamSheet(vm: KansoViewModel, onDismiss: () -> Unit) {
-    val id = vm.prefs.teamId
-    val team by produceState<Team?>(null, id) { value = runCatching { Football.team(id) }.getOrNull() }
-    val last by produceState<Match?>(null, id) { value = runCatching { Football.last(id) }.getOrNull() }
-    val next = vm.nextMatch
-    ModalCard(onDismiss) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            TeamBadge(team?.badge ?: vm.prefs.teamBadge, 72.dp)
-            Spacer(Modifier.height(12.dp))
-            Text(vm.prefs.teamName, style = MaterialTheme.typography.headlineMedium, color = K.Paper, textAlign = TextAlign.Center)
-            team?.let { t ->
-                val facts = listOfNotNull(t.league.ifBlank { null }, t.founded.ifBlank { null }?.let { "dal $it" })
-                if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = K.Muted, textAlign = TextAlign.Center)
-            }
-            Spacer(Modifier.height(18.dp))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                next?.let { m ->
-                    InfoBlock("Prossima partita", "${m.home} – ${m.away}", listOf(whenText(m), m.league, m.venue).filter { it.isNotBlank() }.joinToString("\n"))
-                }
-                last?.let { m ->
-                    val score = if (m.homeGoals != null && m.awayGoals != null) "${m.home} ${m.homeGoals} – ${m.awayGoals} ${m.away}" else "${m.home} – ${m.away}"
-                    InfoBlock("Ultimo risultato", score, listOf(m.time?.let { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date(it)) }.orEmpty(), m.league).filter { it.isNotBlank() }.joinToString(" · "))
-                }
-                team?.let { t ->
-                    if (t.stadium.isNotBlank()) InfoBlock("Stadio", t.stadium, t.city)
-                    if (t.about.isNotBlank()) InfoBlock("La squadra", "", t.about)
-                }
-                if (team == null && last == null && next == null) Text("Dati non disponibili: controlla la connessione.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
-            }
-            Spacer(Modifier.height(20.dp))
-            PillButton("Chiudi", filled = false, onClick = onDismiss)
-        }
-    }
-}
-
-@Composable
-private fun InfoBlock(label: String, title: String, detail: String) {
-    Column(Modifier.fillMaxWidth()) {
-        Eyebrow(label)
-        if (title.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(title, style = MaterialTheme.typography.titleMedium, color = K.Paper) }
-        if (detail.isNotBlank()) { Spacer(Modifier.height(2.dp)); Text(detail, style = MaterialTheme.typography.bodyMedium, color = K.Muted) }
     }
 }
 

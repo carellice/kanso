@@ -98,6 +98,9 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var slotPicker by mutableStateOf<Slot?>(null)
     /** L'app di Kanso aperta sopra la Home (Note, Calcolatrice). */
     var builtinOpen by mutableStateOf<Builtin?>(null)
+    /** Il meteo nel dettaglio e la pagina della squadra del cuore, a tutto schermo. */
+    var weatherOpen by mutableStateOf(false)
+    var teamOpen by mutableStateOf(false)
     val memos = MemoStore(app)
     val calcHistory = CalcHistory(app)
     var unlock by mutableStateOf<(() -> Unit)?>(null); private set
@@ -303,6 +306,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; quickPickerOpen = false; editing = false
         notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
+        weatherOpen = false; teamOpen = false
         unlock = null
         homeSignal++
     }
