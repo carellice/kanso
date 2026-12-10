@@ -103,7 +103,8 @@ fun WeatherPage(vm: KansoViewModel) {
                 }
             }
         }
-        KCard {
+        // KCard è un Box: le righe vanno in una Column, se no si disegnano una sopra l'altra.
+        KCard { Column {
             // Due per riga, ognuno nella sua metà: con caratteri grandi o valori lunghi non si accavallano.
             Row(Modifier.fillMaxWidth()) {
                 Fact("Percepita", w.feels?.let(::deg) ?: "–")
@@ -121,7 +122,7 @@ fun WeatherPage(vm: KansoViewModel) {
                     Fact("Tramonto", it.sunset)
                 }
             }
-        }
+        } }
         if (w.hours.isNotEmpty()) {
             Eyebrow("Prossime ore", Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
             KCard {
