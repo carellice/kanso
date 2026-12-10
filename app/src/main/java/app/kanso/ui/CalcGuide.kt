@@ -2,6 +2,7 @@ package app.kanso.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
@@ -58,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kanso.data.CalcGuide
 import app.kanso.data.GuideSection
@@ -208,7 +210,7 @@ private fun GuideAction(icon: ImageVector, label: String, onClick: () -> Unit) {
  * Scorre se è lunga; il tocco sul titolo riapre la guida, la X la toglie.
  */
 @Composable
-fun PinnedTopicCard(topic: GuideTopic, onOpen: () -> Unit, onUnpin: () -> Unit, modifier: Modifier = Modifier) {
+fun PinnedTopicCard(topic: GuideTopic, bodyHeight: Dp, onOpen: () -> Unit, onUnpin: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().skin(cardShape, elevation = 3.dp).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clip(CircleShape).pressable(pressedScale = 0.98f, onClick = onOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,7 +220,7 @@ fun PinnedTopicCard(topic: GuideTopic, onOpen: () -> Unit, onUnpin: () -> Unit, 
             }
             IconCircle(Icons.Rounded.Close, "Togli la voce fissata", onClick = onUnpin)
         }
-        Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState()).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.animateContentSize(Motion.soft()).heightIn(max = bodyHeight).verticalScroll(rememberScrollState()).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             topic.formulas.forEach { Text(it, style = MaterialTheme.typography.titleSmall, color = K.Paper) }
             Text(topic.text, style = MaterialTheme.typography.bodyMedium, color = K.Muted)
         }

@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -257,7 +258,18 @@ private fun CalculatorApp(vm: KansoViewModel) {
     Box(Modifier.fillMaxSize().backdrop(cloth = true)) {
         // Dueffe: le nebulose e il pulviscolo che sale, come nella Home.
         if (K.dueffe) Aurora()
-        Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
+        val gap = if (K.metro) 6.dp else 10.dp
+        val pinnedOn = pinnedTopic != null
+        // Con una voce fissata la sua parte scorrevole si accorcia se servono anche i tasti scientifici,
+        // e i tasti si abbassano quanto basta perché display e ultima riga restino sempre sullo schermo.
+        val cardBody = if (expanded) 72.dp else 120.dp
+        val sciHeight = if (pinnedOn) 44.dp else 54.dp
+        val normalHeight = if (expanded) 66.dp else 84.dp
+        val fitHeight = (maxHeight - 60.dp - (cardBody + 76.dp) - 88.dp - 52.dp - 16.dp - gap * (MainKeys.size - 1) -
+            (if (expanded) (sciHeight + gap) * 3 else 0.dp)) / MainKeys.size
+        val keyHeight by animateDpAsState(if (pinnedOn) fitHeight.coerceIn(44.dp, normalHeight) else normalHeight, Motion.soft(), label = "keyHeight")
+        Column(Modifier.fillMaxSize()) {
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati. L'icona apre la guida.
                 SlotIcon(Builtin.CALCULATOR.slot, 36.dp, Modifier.clip(CircleShape).pressable { guide = true })
@@ -281,17 +293,16 @@ private fun CalculatorApp(vm: KansoViewModel) {
                 // Tiene l'ultima voce durante l'animazione d'uscita.
                 var shown by remember { mutableStateOf(pinnedTopic) }
                 pinnedTopic?.let { shown = it }
-                shown?.let { PinnedTopicCard(it, { guide = true }, { pinned = null }, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) }
+                shown?.let { PinnedTopicCard(it, cardBody, { guide = true }, { pinned = null }, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(history, Modifier.fillMaxSize(), label = "display", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }) { showHistory ->
                     if (showHistory) CalcHistoryList(vm) { entry ->
                         expression = entry.result.replace(',', '.'); done = true; history = false
-                    } else CalcDisplay(expression, preview, expanded)
+                    } else CalcDisplay(expression, preview, expanded || pinnedOn)
                 }
             }
             ExpandHandle(expanded, degrees) { expanded = it }
-            val gap = if (K.metro) 6.dp else 10.dp
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
                 AnimatedVisibility(expanded, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
                     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -299,13 +310,12 @@ private fun CalculatorApp(vm: KansoViewModel) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 row.forEach { (label, key) ->
                                     val on = key == "inv" && inv
-                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, 54.dp, Modifier.weight(1f)) { press(key) }
+                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, sciHeight, Modifier.weight(1f)) { press(key) }
                                 }
                             }
                         }
                     }
                 }
-                val height by animateDpAsState(if (expanded) 66.dp else 84.dp, Motion.soft(), label = "keyHeight")
                 MainKeys.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         row.forEach { key ->
@@ -315,11 +325,12 @@ private fun CalculatorApp(vm: KansoViewModel) {
                                 "÷", "×", "−", "+", "%", "()" -> KeyKind.OPERATOR
                                 else -> KeyKind.DIGIT
                             }
-                            CalcKey(key, kind, height, Modifier.weight(1f)) { press(key) }
+                            CalcKey(key, kind, keyHeight, Modifier.weight(1f)) { press(key) }
                         }
                     }
                 }
             }
+        }
         }
         AnimatedVisibility(guide, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             CalcGuideScreen({ guide = false }, { pinned = it.title; guide = false }) { example ->
@@ -329,13 +340,16 @@ private fun CalculatorApp(vm: KansoViewModel) {
     }
 }
 
-/** Il display: l'espressione grande, che rimpicciolisce quando si allunga, e sotto il risultato mentre si scrive. */
+/**
+ * Il display: l'espressione grande, che rimpicciolisce quando si allunga, e sotto il risultato mentre si scrive.
+ * [compact] quando lo spazio è poco (tasti scientifici aperti o voce della guida fissata).
+ */
 @Composable
-private fun CalcDisplay(expression: String, preview: String?, expanded: Boolean) {
+private fun CalcDisplay(expression: String, preview: String?, compact: Boolean) {
     val text = displayExpression(expression).ifEmpty { "0" }
     val size = when {
         text.length > 18 -> 30.sp
-        text.length > 11 || expanded -> 40.sp
+        text.length > 11 || compact -> 40.sp
         else -> 56.sp
     }
     Column(
