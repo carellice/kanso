@@ -541,12 +541,12 @@ private fun BackupSettings() {
     Label("Server di casa")
     if (linked.isBlank()) {
         Text(
-            "Incolla il link che stampa l'installazione su CasaOS: la configurazione resta sincronizzata da sola. " +
-                "Se il server ne ha già una, sostituisce quella di questo telefono.",
+            "Incolla il link del pannello di Kanso (Telefoni e backup → Copia il link): la configurazione resta sincronizzata da sola, " +
+                "e si può cambiare anche dal pannello. Se l'account ne ha già una, sostituisce quella di questo telefono.",
             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
         )
         Spacer(Modifier.height(14.dp))
-        FieldBox(link, { link = it }, "http://192.168.1.10:8790/codice")
+        FieldBox(link, { link = it }, "https://casaos.tail1234.ts.net/codice")
         Spacer(Modifier.height(14.dp))
         PillButton(if (busy) "Collego…" else "Collega", enabled = !busy && link.isNotBlank()) {
             work { if (Sync.link(app, link)) { Backup.restart(app); null } else "Collegato: configurazione inviata al server" }

@@ -77,9 +77,9 @@ object Backup {
 
 /**
  * Sincronizzazione con il server di casa (CasaOS), spenta finché non si incolla il link nelle impostazioni.
- * Il server tiene una sola configurazione con un numero di revisione: Kanso la invia quando si esce
- * dal launcher, se è cambiata, e la scarica quando ci si torna, se un altro telefono l'ha cambiata.
- * Se le modifiche si accavallano vince l'ultima inviata.
+ * Il server tiene una configurazione per account, con un numero di revisione: Kanso la invia quando si esce
+ * dal launcher, se è cambiata, e la scarica quando ci si torna, se un altro telefono o il pannello web
+ * l'hanno cambiata. Se le modifiche si accavallano vince l'ultima inviata.
  */
 object Sync {
     private fun sp(c: Context) = c.getSharedPreferences("kanso_sync", Context.MODE_PRIVATE)
@@ -106,15 +106,34 @@ object Sync {
 
     fun unlink(c: Context) { sp(c).edit().clear().commit() }
 
-    /** Uscendo dal launcher: invia la configurazione se è cambiata dall'ultima volta. */
+    /**
+     * Uscendo dal launcher: invia la configurazione se è cambiata dall'ultima volta, oppure se sono cambiate
+     * le app installate. Le app (nome, pacchetto, categoria) servono al pannello del server per sceglierle per nome.
+     */
     fun push(c: Context) {
         val url = url(c).ifBlank { return }
         runCatching {
             val text = Backup.snapshot(c).toString()
-            if (hash(text) == sp(c).getString("hash", "")) return
-            val rev = request(url, "PUT", text).getInt("rev")
-            sp(c).edit().putLong("rev", rev.toLong()).putString("hash", hash(text)).putLong("at", System.currentTimeMillis()).remove("error").commit()
+            val apps = installedApps(c)
+            if (hash(text) == sp(c).getString("hash", "") && hash(apps.toString()) == sp(c).getString("appsHash", "")) return
+            val rev = request(url, "PUT", text, apps).getInt("rev")
+            sp(c).edit().putLong("rev", rev.toLong()).putString("hash", hash(text)).putString("appsHash", hash(apps.toString()))
+                .putLong("at", System.currentTimeMillis()).remove("error").commit()
         }.onFailure { sp(c).edit().putString("error", it.message ?: it.javaClass.simpleName).commit() }
+    }
+
+    /** Le app del launcher, con le categorie scelte a mano che vincono su quelle indovinate, come in Kanso. */
+    private fun installedApps(c: Context): JSONArray {
+        val chosen = c.getSharedPreferences("kanso", Context.MODE_PRIVATE).getString("categories", "")!!.split(',').mapNotNull { e ->
+            val (pkg, cat) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            runCatching { pkg to Category.valueOf(cat) }.getOrNull()
+        }.toMap()
+        val out = JSONArray()
+        // Sul filo della sync: aspettare l'elenco qui non blocca l'interfaccia.
+        kotlinx.coroutines.runBlocking { AppsRepository(c).load() }.forEach { a ->
+            out.put(JSONObject().put("pkg", a.pkg).put("label", a.label).put("category", (chosen[a.pkg] ?: a.category).title))
+        }
+        return out
     }
 
     /** Tornando nel launcher: true se è arrivata una configurazione nuova (Kanso va riavviato). */
@@ -139,17 +158,17 @@ object Sync {
             .putLong("at", System.currentTimeMillis()).remove("error").commit()
     }
 
-    /** Il link stampato dall'installazione, http://server:porta/<codice>: diventa l'indirizzo della configurazione. */
+    /** Il link copiato dal pannello, https://server:porta/<codice>: diventa l'indirizzo della configurazione. */
     internal fun normalize(link: String): String {
         val u = URI(link.trim().let { if ("://" in it) it else "http://$it" })
         val code = u.path.trim('/').substringAfterLast('/')
-        require(u.host != null && code.isNotBlank()) { "Incolla il link completo che ha stampato l'installazione" }
+        require(u.host != null && code.isNotBlank()) { "Incolla il link completo copiato dal pannello di Kanso" }
         return "${u.scheme}://${u.rawAuthority}/api/$code/config"
     }
 
     private fun get(url: String) = request(url, "GET", null)
 
-    private fun request(url: String, method: String, body: String?): JSONObject {
+    private fun request(url: String, method: String, body: String?, apps: JSONArray? = null): JSONObject {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
@@ -158,7 +177,7 @@ object Sync {
             if (body != null) {
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(JSONObject().put("data", JSONObject(body)).toString().toByteArray()) }
+                conn.outputStream.use { it.write(JSONObject().put("data", JSONObject(body)).put("apps", apps ?: JSONArray()).toString().toByteArray()) }
             }
             val code = conn.responseCode
             if (code == 401 || code == 404) error("Link non valido: controlla il codice")
