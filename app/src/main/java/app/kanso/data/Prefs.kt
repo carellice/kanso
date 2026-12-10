@@ -61,6 +61,8 @@ class Prefs(context: Context) {
     var showTodayEvents by mutableStateOf(sp.getBoolean("showTodayEvents", false)); private set
     /** Tasto «Rispondi» nel riassunto delle notifiche, con le frasi preimpostate: spento finché non lo si accende. */
     var quickReplies by mutableStateOf(sp.getBoolean("quickReplies", false)); private set
+    /** Con l'AI collegata, solo le risposte scritte sul momento, senza le frasi preimpostate. */
+    var aiRepliesOnly by mutableStateOf(sp.getBoolean("aiRepliesOnly", false)); private set
     var replyPhrases by mutableStateOf(sp.getString("replyPhrases", null)?.split('\n')?.filter { it.isNotBlank() } ?: DEFAULT_PHRASES); private set
     /** Vista dell'agenda: elenco, settimana, mese o anno. */
     var agendaView by mutableStateOf(runCatching { AgendaView.valueOf(sp.getString("agendaView", "")!!) }.getOrDefault(AgendaView.LIST)); private set
@@ -177,6 +179,7 @@ class Prefs(context: Context) {
     fun saveSmartAgenda(v: Boolean) { smartAgenda = v; sp.edit().putBoolean("smartAgenda", v).apply() }
     fun saveShowTodayEvents(v: Boolean) { showTodayEvents = v; sp.edit().putBoolean("showTodayEvents", v).apply() }
     fun saveQuickReplies(v: Boolean) { quickReplies = v; sp.edit().putBoolean("quickReplies", v).apply() }
+    fun saveAiRepliesOnly(v: Boolean) { aiRepliesOnly = v; sp.edit().putBoolean("aiRepliesOnly", v).apply() }
     fun saveReplyPhrases(list: List<String>) {
         replyPhrases = list.map { it.trim() }.filter { it.isNotEmpty() }
         sp.edit().putString("replyPhrases", replyPhrases.joinToString("\n")).apply()

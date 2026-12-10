@@ -87,7 +87,9 @@ fun QuickReplies(vm: KansoViewModel) {
                     Spacer(Modifier.height(8.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (ai.orEmpty() + vm.prefs.replyPhrases).distinct().forEach { phrase ->
+                    // Solo AI: le frasi preimpostate tornano solo se l'AI non ha risposto, per non restare senza scelta.
+                    val presets = if (vm.aiReady && vm.prefs.aiRepliesOnly && ai?.isNotEmpty() != false) emptyList() else vm.prefs.replyPhrases
+                    (ai.orEmpty() + presets).distinct().forEach { phrase ->
                         PillButton(phrase, Modifier.fillMaxWidth(), filled = false) { send(phrase) }
                     }
                     if (vm.aiReady) PillButton("Altre risposte", Modifier.fillMaxWidth(), enabled = ai != null, icon = Icons.Rounded.Refresh) { round++ }

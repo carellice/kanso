@@ -232,7 +232,17 @@ fun SettingsSheet(vm: KansoViewModel) {
                             "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app. Con le chiavi dell'AI, prima ci sono risposte adatte al messaggio",
                             p.quickReplies, p::saveQuickReplies,
                         )
-                        AnimatedVisibility(p.quickReplies) {
+                        AnimatedVisibility(p.quickReplies && vm.aiReady) {
+                            Column {
+                                Divider()
+                                Toggle(
+                                    "Solo risposte dell'AI",
+                                    "Niente frasi preimpostate: solo le risposte scritte sul momento per quel messaggio. Se l'AI non risponde, tornano le frasi",
+                                    p.aiRepliesOnly, p::saveAiRepliesOnly,
+                                )
+                            }
+                        }
+                        AnimatedVisibility(p.quickReplies && !(vm.aiReady && p.aiRepliesOnly)) {
                             Column {
                                 var text by remember { mutableStateOf(p.replyPhrases.joinToString("\n")) }
                                 val dirty = text.lines().map { it.trim() }.filter { it.isNotEmpty() } != p.replyPhrases
