@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,15 +104,19 @@ fun WeatherPage(vm: KansoViewModel) {
             }
         }
         KCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // Due per riga, ognuno nella sua metà: con caratteri grandi o valori lunghi non si accavallano.
+            Row(Modifier.fillMaxWidth()) {
                 Fact("Percepita", w.feels?.let(::deg) ?: "–")
                 Fact("Umidità", w.humidity?.let { "$it%" } ?: "–")
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth()) {
                 Fact("Vento", w.wind?.let { "${it.roundToInt()} km/h" } ?: "–")
                 Fact("Pioggia", today?.rain?.let { "$it%" } ?: "–")
             }
             today?.takeIf { it.sunrise.isNotBlank() }?.let {
                 Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth()) {
                     Fact("Alba", it.sunrise)
                     Fact("Tramonto", it.sunset)
                 }
@@ -149,10 +154,10 @@ fun WeatherPage(vm: KansoViewModel) {
 }
 
 @Composable
-private fun Fact(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, color = K.Paper)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = K.Muted)
+private fun RowScope.Fact(label: String, value: String) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
