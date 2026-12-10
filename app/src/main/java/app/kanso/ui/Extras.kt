@@ -95,8 +95,8 @@ fun WeatherBadge(vm: KansoViewModel, modifier: Modifier = Modifier) {
         Icon(skyIcon(sky, w.day), skyName(sky), Modifier.size(26.dp), tint = if (K.skeuo || K.dueffe) K.Shu else K.Paper)
         Spacer(Modifier.width(8.dp))
         Column {
-            Text("${w.temperature.roundToInt()}°", style = MaterialTheme.typography.titleLarge, color = K.Paper)
-            today?.let { Text("${it.max.roundToInt()}° / ${it.min.roundToInt()}°", style = MaterialTheme.typography.labelSmall, color = K.Muted) }
+            Text("${w.temperature.roundToInt()}°", style = MaterialTheme.typography.titleLarge, color = K.Paper, maxLines = 1, softWrap = false)
+            today?.let { Text("${it.max.roundToInt()}° / ${it.min.roundToInt()}°", style = MaterialTheme.typography.labelSmall, color = K.Muted, maxLines = 1, softWrap = false) }
         }
     }
 }

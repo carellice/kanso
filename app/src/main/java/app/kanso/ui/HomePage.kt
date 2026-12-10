@@ -283,6 +283,7 @@ private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, onLo
     }
     val chips = @Composable { chronos.take(2).forEach { ChronoChip(it, now) { vm.launch(it.pkg) } } }
     // Con l'orologio i pulsanti vanno in una riga sotto la data: accanto all'ora la stringevano o allungavano la barra.
+    val weather = vm.weather != null
     if (vm.prefs.showClock) Column(Modifier.fillMaxWidth().padding(top = if (landscape) 8.dp else 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             val time = remember(now / 60_000) { SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(now)) }
@@ -297,12 +298,14 @@ private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, onLo
                 }
                 Eyebrow(date)
             }
-            Column(
+            if (!weather) Column(
                 Modifier.padding(bottom = 6.dp).animateContentSize(Motion.soft()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.End,
             ) { chips() }
         }
+        // Col meteo accanto all'ora non c'è posto anche per timer e cronometri: vanno in una riga sotto la data.
+        if (weather && chronos.isNotEmpty()) Row(Modifier.padding(top = 12.dp).animateContentSize(Motion.soft()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
         if (toggles) buttons(Modifier.padding(top = 16.dp), Alignment.Start)
     }
     // Da soli, in riga coi pulsanti a destra.
