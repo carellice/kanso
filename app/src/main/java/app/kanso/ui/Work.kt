@@ -52,7 +52,7 @@ import java.util.Locale
 fun WorkBar(vm: KansoViewModel) {
     var pauseOpen by remember { mutableStateOf(false) }
     // A inizio turno si passa a Lavoro, a fine turno si torna a Personale.
-    LaunchedEffect(vm.atWork) { vm.workTab = vm.atWork }
+    LaunchedEffect(vm.atWork) { vm.followShift() }
     AnimatedVisibility(
         vm.workSwitch,
         enter = fadeIn(tween(300)) + expandVertically(Motion.soft()),

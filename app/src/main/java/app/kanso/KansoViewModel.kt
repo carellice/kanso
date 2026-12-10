@@ -174,6 +174,10 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     val atWork get() = shiftEndsAt != null && !paused
     /** La scheda scelta nel controllo Personale | Lavoro. */
     var workTab by mutableStateOf(false)
+    // L'ultimo inizio o fine turno seguito: girando il telefono la Home si ricompone, ma la scheda scelta resta.
+    private var followedAtWork: Boolean? = null
+    /** A inizio turno passa a Lavoro, a fine turno torna a Personale; solo quando il turno cambia davvero. */
+    fun followShift() { if (atWork != followedAtWork) { followedAtWork = atWork; workTab = atWork } }
     /** Il controllo compare in orario di lavoro, e mentre si modifica la Home per scegliere le app di lavoro. */
     val workSwitch get() = atWork || (editing && prefs.workMode != WorkMode.NONE)
     val showingWork get() = workTab && workSwitch
