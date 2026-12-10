@@ -56,8 +56,9 @@ curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/casaos/install
 
 ## Riassunto AI
 
-Nelle impostazioni inserisci l'**Account ID** di Cloudflare e un **token API** con permesso *Workers AI*
-(dash.cloudflare.com → My Profile → API Tokens). Modello usato: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+Impostazioni → Intelligenza artificiale → **Configura l'intelligenza artificiale**: una guida in quattro passi
+(account Cloudflare gratuito, Account ID, token *Workers AI* da «Use REST API» e una richiesta di prova prima di salvare).
+Modello usato: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 
 ## Installazione
 

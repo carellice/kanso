@@ -185,7 +185,13 @@ object NoteStore {
 }
 
 /** Riassunto delle notifiche con Cloudflare Workers AI, usando la chiave personale dell'utente. */
+/** L'Account ID di Cloudflare: 32 cifre esadecimali. */
+fun isCloudflareAccountId(text: String) = text.trim().matches(Regex("[0-9a-fA-F]{32}"))
+
 object Summarizer {
+    /** Una richiesta minima per provare Account ID e token prima di salvarli; lancia l'errore se non vanno. */
+    suspend fun test(account: String, token: String) { run(account, token, "Rispondi solo con OK.", "Prova", maxTokens = 5) }
+
     private const val MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
     private const val SYSTEM = "Sei l'assistente di un launcher dedicato al benessere digitale. Riassumi in italiano " +

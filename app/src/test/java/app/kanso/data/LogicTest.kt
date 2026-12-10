@@ -53,6 +53,8 @@ class LogicTest {
         assertEquals(listOf("Foto"), matchApps(apps, "fo").map { it.label })
         assertTrue(matchApps(apps, " ").isEmpty())
         assertTrue(isAppListQuery("Elenco App") && isAppListQuery("  elenco   app "))
+        assertTrue(isCloudflareAccountId(" 0123456789abcdefABCDEF0123456789 "))
+        assertTrue(!isCloudflareAccountId("0123") && !isCloudflareAccountId("g123456789abcdef0123456789abcdef"))
         assertTrue(!isAppListQuery("elenco") && !isAppListQuery("elenco apps"))
     }
 

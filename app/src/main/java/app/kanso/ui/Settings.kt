@@ -71,6 +71,7 @@ fun SettingsSheet(vm: KansoViewModel) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAgenda() }
     val p = vm.prefs
     var settingPin by remember { mutableStateOf(false) }
+    var aiSetup by remember { mutableStateOf(false) }
     /** Il PIN si sta impostando per accendere il blocco app, non solo per cambiarlo. */
     var pinForApps by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
@@ -199,29 +200,24 @@ fun SettingsSheet(vm: KansoViewModel) {
                 },
                 {
                     Section("Intelligenza artificiale") {
-                        var account by remember { mutableStateOf(p.cfAccount) }
-                        var token by remember { mutableStateOf(p.cfToken) }
-                        val dirty = account.trim() != p.cfAccount || token.trim() != p.cfToken
                         val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
                         Text(
-                            "Il riassunto delle notifiche (swipe in basso nella Home) e l'agenda illustrata usano Cloudflare Workers AI " +
-                                "con la tua chiave personale: crea un token API con il permesso «Workers AI» su dash.cloudflare.com. " +
-                                "Il testo delle notifiche lascia il telefono solo quando premi «Riassumi»; dell'agenda partono solo i titoli degli impegni nuovi.",
+                            "Il riassunto delle notifiche (swipe in basso nella Home), le risposte rapide e l'agenda illustrata usano Cloudflare Workers AI " +
+                                "con la tua chiave personale. Il testo delle notifiche lascia il telefono solo quando premi «Riassumi»; dell'agenda partono solo i titoli degli impegni nuovi.",
                             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                         )
-                        Spacer(Modifier.height(16.dp))
-                        FieldBox(account, { account = it }, "Account ID")
-                        Spacer(Modifier.height(10.dp))
-                        FieldBox(token, { token = it }, "Token API", password = true)
-                        Spacer(Modifier.height(14.dp))
-                        PillButton(if (dirty) "Salva" else "Salvato", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
-                            p.saveCloudflare(account, token)
-                        }
                         Spacer(Modifier.height(8.dp))
+                        if (!keys) Row_("Configura l'intelligenza artificiale", "Ti guido passo per passo: pochi minuti, gratis") { aiSetup = true }
+                        else {
+                            Row_("Collegata a Cloudflare", "Account ${p.cfAccount.take(6)}… · tocca per rifare la configurazione", done = true) { aiSetup = true }
+                            Divider()
+                            Row_("Scollega", "Toglie Account ID e token da questo telefono") { p.saveCloudflare("", "") }
+                        }
+                        Divider()
                         Toggle(
                             "Agenda illustrata",
                             if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
-                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Prima salva la chiave qui sopra",
+                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Prima configura l'intelligenza artificiale qui sopra",
                             p.smartAgenda,
                         ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
                     }
@@ -315,6 +311,8 @@ fun SettingsSheet(vm: KansoViewModel) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
+
+        if (aiSetup) AiSetup(vm) { aiSetup = false }
 
         AnimatedVisibility(settingPin, enter = fadeIn(tween(240)) + scaleIn(tween(400, easing = Motion.Calm), 0.96f), exit = fadeOut(tween(200))) {
             PinSetup(onCancel = { settingPin = false; pinForApps = false }) { pin ->
