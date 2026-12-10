@@ -1,0 +1,14 @@
+{
+  "name": "kanso-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server di Kanso: account, una configurazione di Kanso per account e la sync coi telefoni.",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/main.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

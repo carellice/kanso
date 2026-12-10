@@ -36,13 +36,13 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 ## Backup e server di casa
 
 - **Esporta / Importa** (Impostazioni → Backup e server di casa): tutta la configurazione in un file JSON (Home, widget, stile, lavoro, note, cronologia della calcolatrice, chiavi dell'AI e PIN). Importarlo su un telefono nuovo sostituisce la sua configurazione e riavvia Kanso. Il file contiene le chiavi: tienilo al sicuro.
-- **Server di casa (CasaOS)**: un piccolo server di sync (un file Node, senza dipendenze) che tiene la configurazione. Si installa con un comando sul server:
+- **Server di casa e pannello (CasaOS)**: un server con account separati, una configurazione di Kanso per account e un pannello web con l'aspetto di Kanso (i cinque stili) per cambiarla da qualsiasi dispositivo. Si installa con un comando sul server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/casaos/installa.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/PWA/casaos/installa.sh | sudo bash
 ```
 
-  Alla fine stampa un link (`http://IP:porta/codice`): incollalo in Kanso e tocca **Collega**. Se il server è vuoto riceve la configurazione del telefono; se ne ha già una, la porta sul telefono. Poi Kanso la invia da solo quando esci dal launcher e scarica quella nuova quando ci torni, se l'ha cambiata un altro telefono (vince l'ultima modifica). Rilanciando il comando si aggiorna il server.
+  Crea il tuo account nel pannello, copia il link da **Telefoni e backup**, incollalo in Kanso e tocca **Collega**. Se l'account è vuoto riceve la configurazione del telefono; se ne ha già una, la porta sul telefono. Poi Kanso la invia da solo quando esci dal launcher (con l'elenco delle app, per sceglierle per nome nel pannello) e scarica quella nuova quando ci torni, se l'hanno cambiata un altro telefono o il pannello (vince l'ultima modifica). Il server si aggiorna da solo ogni notte. Dettagli in [PWA/README.md](PWA/README.md).
 
 ## Permessi
 

@@ -1,0 +1,78 @@
+/* I caratteri di Kanso (res/font): gli stessi file. */
+@font-face { font-family: 'Inter'; src: url('/fonts/inter.ttf') format('truetype'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: 'KansoSerif'; src: url('/fonts/serif.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Grotesk'; src: url('/fonts/grotesk.ttf') format('truetype'); font-weight: 300 700; font-display: block; }
+@font-face { font-family: 'Doto'; src: url('/fonts/doto.ttf') format('truetype'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: 'KansoMono'; src: url('/fonts/mono.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Bricolage'; src: url('/fonts/bricolage.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--Ink); color: var(--Paper);
+  font-family: 'Inter', system-ui, sans-serif;
+  overscroll-behavior: none; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+input, textarea { user-select: text; -webkit-user-select: text; font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; margin: 0; width: 100%; caret-color: var(--Shu); }
+textarea { resize: none; display: block; }
+input::placeholder, textarea::placeholder { color: var(--Faint); opacity: 1; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.app { position: relative; height: 100%; max-width: 640px; margin: 0 auto; overflow: clip; }
+.layer { position: absolute; inset: 0; overflow: clip; }
+.scroll { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.status-pad { padding-top: env(safe-area-inset-top); }
+.nav-pad { padding-bottom: env(safe-area-inset-bottom); }
+.muted { color: var(--Muted); }
+.faint { color: var(--Faint); }
+.row { display: flex; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+
+/* Typography di Theme.kt: Kanso e Skeuo (serif nei titoli, Inter nel testo). */
+.t-hl { font-family: 'KansoSerif', serif; font-size: 38px; line-height: 44px; }
+.t-hm { font-family: 'KansoSerif', serif; font-size: 28px; line-height: 34px; }
+.t-tl { font-family: 'KansoSerif', serif; font-size: 22px; line-height: 28px; }
+.t-tm { font-weight: 500; font-size: 16px; line-height: 22px; }
+.t-bl { font-weight: 400; font-size: 16px; line-height: 24px; }
+.t-bm { font-weight: 400; font-size: 14px; line-height: 20px; }
+.t-ll { font-weight: 500; font-size: 15px; letter-spacing: 0.01em; }
+.t-lm { font-weight: 500; font-size: 12px; letter-spacing: 0.02em; }
+.t-ls { font-weight: 600; font-size: 11px; letter-spacing: 0.16em; }
+
+/* Skeuo: lettere in rilievo che proiettano l'ombra sul cuoio; sul cuoio chiaro, impresse. */
+[data-style='skeuo'] :is(.t-hl, .t-hm, .t-tl, .t-tm, .t-bl, .t-bm, .t-ll, .t-lm, .t-ls) { text-shadow: 0 0.73px 1.1px rgba(0, 0, 0, 0.69); }
+[data-style='skeuo'][data-light='true'] :is(.t-hl, .t-hm, .t-tl, .t-tm, .t-bl, .t-bm, .t-ll, .t-lm, .t-ls) { text-shadow: 0 0.55px 0.36px rgba(255, 255, 255, 0.5); }
+
+/* Metro: un solo carattere, sottile e grande nei titoli, come Segoe WP. */
+[data-style='metro'] .t-hl { font-family: 'Inter'; font-weight: 300; font-size: 46px; line-height: 52px; letter-spacing: -0.02em; }
+[data-style='metro'] .t-hm { font-family: 'Inter'; font-weight: 300; font-size: 32px; line-height: 38px; letter-spacing: -0.01em; }
+[data-style='metro'] .t-tl { font-family: 'Inter'; font-weight: 300; font-size: 24px; line-height: 30px; }
+[data-style='metro'] .t-tm { font-weight: 400; font-size: 17px; line-height: 22px; }
+[data-style='metro'] .t-ll { font-weight: 400; font-size: 15px; letter-spacing: 0; }
+[data-style='metro'] .t-lm { font-weight: 400; font-size: 12px; letter-spacing: 0; }
+[data-style='metro'] .t-ls { font-weight: 600; font-size: 12px; letter-spacing: 0.04em; }
+
+/* Nothing: Doto per i numeri eroe, Space Grotesk per il testo, Space Mono per etichette e dati. */
+[data-style='nothing'] .t-hl { font-family: 'Doto'; font-weight: 600; font-variation-settings: 'ROND' 100; font-size: 32px; line-height: 38px; letter-spacing: -0.03em; }
+[data-style='nothing'] .t-hm { font-family: 'Grotesk'; font-weight: 400; font-size: 26px; line-height: 32px; letter-spacing: -0.01em; }
+[data-style='nothing'] .t-tl { font-family: 'Grotesk'; font-weight: 400; font-size: 22px; line-height: 28px; letter-spacing: -0.01em; }
+[data-style='nothing'] .t-tm { font-family: 'Grotesk'; font-weight: 500; font-size: 16px; line-height: 22px; }
+[data-style='nothing'] .t-bl { font-family: 'Grotesk'; font-weight: 400; font-size: 16px; line-height: 24px; }
+[data-style='nothing'] .t-bm { font-family: 'Grotesk'; font-weight: 400; font-size: 14px; line-height: 21px; letter-spacing: 0.01em; }
+[data-style='nothing'] .t-ll { font-family: 'KansoMono'; font-weight: 400; font-size: 13px; letter-spacing: 0.06em; }
+[data-style='nothing'] .t-lm { font-family: 'KansoMono'; font-weight: 400; font-size: 11px; letter-spacing: 0.06em; }
+[data-style='nothing'] .t-ls { font-family: 'KansoMono'; font-weight: 400; font-size: 11px; letter-spacing: 0.1em; }
+[data-style='nothing'] body, [data-style='nothing'] input, [data-style='nothing'] textarea { font-family: 'Grotesk', sans-serif; }
+
+/* Dueffe: Bricolage Grotesque per titoli e display, Inter per testo ed etichette. */
+[data-style='dueffe'] .t-hl { font-family: 'Bricolage'; font-weight: 800; font-size: 38px; line-height: 40px; letter-spacing: -0.03em; }
+[data-style='dueffe'] .t-hm { font-family: 'Bricolage'; font-weight: 700; font-size: 26px; line-height: 30px; letter-spacing: -0.02em; }
+[data-style='dueffe'] .t-tl { font-family: 'Bricolage'; font-weight: 600; font-size: 20px; line-height: 24px; }
+[data-style='dueffe'] .t-tm { font-family: 'Bricolage'; font-weight: 600; font-size: 16px; line-height: 20px; }
+[data-style='dueffe'] .t-ll { font-weight: 600; font-size: 15px; line-height: 18px; letter-spacing: 0; }
+[data-style='dueffe'] .t-lm { font-weight: 600; font-size: 12px; line-height: 16px; letter-spacing: 0; }
+[data-style='dueffe'] .t-ls { font-weight: 500; font-size: 11px; line-height: 14px; letter-spacing: 0.04em; }
+
+#overlays { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#overlays > * { pointer-events: auto; }
