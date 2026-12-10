@@ -137,6 +137,9 @@ fun KansoApp(vm: KansoViewModel) {
             PageDots(pager, pages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp))
         }
 
+        // Sotto ogni sovrapposizione: i tocchi nei suoi spazi vuoti si fermano qui e non aprono la Home dietro.
+        if (covered || vm.quickPickerOpen) Box(Modifier.fillMaxSize().blockTouches())
+
         AnimatedVisibility(
             vm.searchOpen,
             enter = fadeIn(tween(260)) + slideInVertically(tween(420, easing = Motion.Calm)) { it / 10 },
