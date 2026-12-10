@@ -57,6 +57,9 @@ fun matchApps(apps: List<AppEntry>, query: String): List<AppEntry> {
     }.sortedBy { it.first }.map { it.second }.take(6)
 }
 
+/** «Elenco App» scritto nella ricerca: con Invio mostra tutte le app. Maiuscole e spazi in più non contano. */
+fun isAppListQuery(query: String) = normalize(query).split(Regex("\\s+")).filter { it.isNotEmpty() } == listOf("elenco", "app")
+
 fun mapsUri(query: String): Uri = Uri.parse("geo:0,0?q=" + Uri.encode(query.trim()))
 
 fun webUri(query: String): Uri = Uri.parse("https://www.google.com/search?q=" + Uri.encode(query.trim()))

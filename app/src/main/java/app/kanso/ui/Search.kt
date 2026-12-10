@@ -65,6 +65,7 @@ import androidx.core.content.ContextCompat
 import app.kanso.KansoViewModel
 import app.kanso.data.AppEntry
 import app.kanso.data.Contact
+import app.kanso.data.isAppListQuery
 import app.kanso.data.looksLikeAddress
 import app.kanso.data.looksLikeUrl
 import app.kanso.data.mapsUri
@@ -87,6 +88,9 @@ private sealed interface Result {
 fun SearchOverlay(vm: KansoViewModel) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    // «Elenco App» e Invio: tutte le app, in ordine alfabetico o per categoria. Cambiando il testo si torna ai risultati.
+    var listing by remember { mutableStateOf(false) }
+    var byCategory by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     var contactsGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
@@ -101,8 +105,9 @@ fun SearchOverlay(vm: KansoViewModel) {
         value = searchContacts(context, query)
     }
     val q = query.trim()
+    val showAll = listing && isAppListQuery(q)
     val results = buildList {
-        if (q.isNotEmpty()) {
+        if (q.isNotEmpty() && !showAll) {
             if (looksLikeUrl(q)) add(Result.Site(q))
             matchApps(vm.apps, q).forEach { add(Result.App(it)) }
             contacts.forEach { add(Result.Person(it)) }
@@ -141,7 +146,7 @@ fun SearchOverlay(vm: KansoViewModel) {
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = K.Paper),
                         cursorBrush = SolidColor(K.Shu),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { results.firstOrNull()?.let(::run) }),
+                        keyboardActions = KeyboardActions(onSearch = { if (isAppListQuery(q)) listing = true else results.firstOrNull()?.let(::run) }),
                     )
                 }
                 if (query.isNotEmpty()) Icon(Icons.Rounded.Close, "Cancella", Modifier.size(20.dp).clip(CircleShape).pressable { query = "" }, tint = K.Muted)
@@ -154,6 +159,20 @@ fun SearchOverlay(vm: KansoViewModel) {
 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp)) {
             if (q.isEmpty()) item(key = "hint") { Hint(Modifier.animateItem()) }
+            if (showAll) {
+                item(key = "order") {
+                    Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)) {
+                        Eyebrow("${vm.apps.size} app")
+                        Spacer(Modifier.height(10.dp))
+                        Segmented(listOf("A-Z", "Per categoria"), if (byCategory) 1 else 0) { byCategory = it == 1 }
+                    }
+                }
+                if (!byCategory) items(vm.apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) }
+                else vm.apps.groupBy { it.category }.toSortedMap().forEach { (category, apps) ->
+                    item(key = "cat:" + category.name) { Eyebrow(category.title, Modifier.animateItem().padding(start = 8.dp, top = 16.dp, bottom = 4.dp)) }
+                    items(apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) }
+                }
+            }
             items(results, key = { it.key }) { r ->
                 // Il primo risultato è quello che apre Invio: lo si evidenzia.
                 val m = Modifier.animateItem(fadeInSpec = tween(220), placementSpec = Motion.soft(), fadeOutSpec = tween(120))
@@ -185,7 +204,7 @@ private fun Hint(modifier: Modifier) {
         Text("Cerca con intenzione.", style = MaterialTheme.typography.headlineMedium, color = K.Paper)
         Spacer(Modifier.height(10.dp))
         Text(
-            "Un'app, il nome di una persona, un indirizzo come «via Roma 12, Milano» o qualsiasi domanda per il web.",
+            "Un'app, il nome di una persona, un indirizzo come «via Roma 12, Milano» o qualsiasi domanda per il web. «Elenco App» e Invio mostrano tutte le app.",
             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
         )
     }

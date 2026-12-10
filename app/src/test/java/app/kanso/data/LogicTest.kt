@@ -52,6 +52,8 @@ class LogicTest {
         assertEquals(listOf("Mappe", "Google Maps"), matchApps(apps, "map").map { it.label })
         assertEquals(listOf("Foto"), matchApps(apps, "fo").map { it.label })
         assertTrue(matchApps(apps, " ").isEmpty())
+        assertTrue(isAppListQuery("Elenco App") && isAppListQuery("  elenco   app "))
+        assertTrue(!isAppListQuery("elenco") && !isAppListQuery("elenco apps"))
     }
 
     @Test fun usageSplitsAcrossHours() {
