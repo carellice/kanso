@@ -4,6 +4,7 @@
 
     <!-- Riassunto delle notifiche e agenda illustrata (Cloudflare Workers AI) e sync col server di casa, se collegato. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Il pulsante suoneria: passare al silenzioso tocca il "Non disturbare". -->

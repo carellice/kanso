@@ -92,6 +92,10 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var pickerOpen by mutableStateOf(false)
     /** L'elenco delle app per aggiungerne una ai pulsanti rapidi, dalle impostazioni. */
     var quickPickerOpen by mutableStateOf(false)
+    /** L'elenco delle app per sceglierne una da bloccare, dalle impostazioni. */
+    var lockPickerOpen by mutableStateOf(false)
+    /** L'app bloccata che si sta aprendo, in attesa del PIN o dell'impronta, con l'animazione di apertura. */
+    var appUnlock by mutableStateOf<Pair<String, Bundle?>?>(null); private set
     var notesOpen by mutableStateOf(false)
     /** Lo slot con più app di cui si mostra l'elenco, e quello di cui si scelgono le app. */
     var hubOpen by mutableStateOf<Slot?>(null)
@@ -305,6 +309,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; quickPickerOpen = false; editing = false
+        lockPickerOpen = false; appUnlock = null
         notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
         weatherOpen = false; teamOpen = false
         unlock = null
@@ -330,6 +335,15 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [options]: animazione che parte dall'icona; senza, l'app cresce dal centro. */
     fun launch(pkg: String, options: Bundle? = null) {
+        // Blocco app: senza PIN impostato non si blocca nulla, se no non si aprirebbe più.
+        if (prefs.appLock && prefs.hasPin && pkg in prefs.lockedApps) { appUnlock = pkg to options; return }
+        launchNow(pkg, options)
+    }
+
+    fun appUnlocked() { val (pkg, options) = appUnlock ?: return; appUnlock = null; launchNow(pkg, options) }
+    fun cancelAppUnlock() { appUnlock = null }
+
+    private fun launchNow(pkg: String, options: Bundle?) {
         Builtin.of(pkg)?.let { builtinOpen = it; return }
         val intent = appsRepo.launchIntent(pkg) ?: return toast("App non disponibile")
         start(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), options)

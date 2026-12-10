@@ -100,6 +100,10 @@ class Prefs(context: Context) {
     ); private set
     // Di default scuro, com'era prima che si potesse scegliere.
     var theme by mutableStateOf(sp.getString("theme", null)?.let { runCatching { Theme.valueOf(it) }.getOrNull() } ?: Theme.DARK); private set
+    /** Blocco app: le app scelte si aprono da Kanso solo col PIN di Kanso o con impronta/volto. */
+    var appLock by mutableStateOf(sp.getBoolean("appLock", false)); private set
+    var lockedApps by mutableStateOf(sp.getString("lockedApps", "")!!.split(',').filter { it.isNotBlank() }); private set
+    var appLockBiometric by mutableStateOf(sp.getBoolean("appLockBiometric", true)); private set
     var lockMode by mutableStateOf(LockMode.valueOf(sp.getString("lockMode", LockMode.NONE.name)!!)); private set
     // Chi aggiorna da una versione precedente ha già delle preferenze: niente presentazione.
     var onboarded by mutableStateOf(sp.getBoolean("onboarded", sp.all.isNotEmpty())); private set
@@ -221,6 +225,9 @@ class Prefs(context: Context) {
     }
     fun saveDoubleTapLock(v: Boolean) { doubleTapLock = v; sp.edit().putBoolean("doubleTapLock", v).apply() }
     fun saveOnboarded(v: Boolean = true) { onboarded = v; sp.edit().putBoolean("onboarded", v).apply() }
+    fun saveAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
+    fun saveLockedApps(list: List<String>) { lockedApps = list.distinct(); sp.edit().putString("lockedApps", lockedApps.joinToString(",")).apply() }
+    fun saveAppLockBiometric(v: Boolean) { appLockBiometric = v; sp.edit().putBoolean("appLockBiometric", v).apply() }
     fun saveLockMode(v: LockMode) { lockMode = v; sp.edit().putString("lockMode", v.name).apply() }
     fun saveCloudflare(account: String, token: String) {
         cfAccount = account.trim(); cfToken = token.trim()

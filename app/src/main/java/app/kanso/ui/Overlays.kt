@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -114,6 +115,24 @@ fun UnlockPrompt(vm: KansoViewModel) {
 }
 
 /** Il gesto di sblocco: tenere premuto il cerchio finché si chiude. Lasciare prima annulla. */
+/** Blocco app: il PIN di Kanso per aprire un'app bloccata; se acceso, prima si prova con impronta o volto. */
+@Composable
+fun AppUnlockPrompt(vm: KansoViewModel) {
+    val (pkg, _) = vm.appUnlock ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val label = vm.byPkg[pkg]?.label ?: pkg
+    val biometric = vm.prefs.appLockBiometric && remember { app.kanso.data.AppLock.biometricAvailable(context) }
+    val ask = { app.kanso.data.AppLock.authenticate(context, "Sblocca $label", vm::appUnlocked) }
+    LaunchedEffect(pkg) { if (biometric) ask() }
+    Scrim(vm::cancelAppUnlock) {
+        Column(Modifier.pointerInput(Unit) { detectTapGestures { } }, horizontalAlignment = Alignment.CenterHorizontally) {
+            AppIcon(vm.appsRepo, pkg, 56.dp)
+            PinPad(title = label, subtitle = "Inserisci il PIN di Kanso", check = vm.prefs::checkPin, onDone = { vm.appUnlocked() })
+            if (biometric) PillButton("Usa impronta o volto", filled = false, icon = Icons.Rounded.Fingerprint) { ask() }
+        }
+    }
+}
+
 @Composable
 fun HoldToUnlock(onDone: () -> Unit) {
     val progress = remember { Animatable(0f) }
@@ -255,11 +274,11 @@ private fun keyframesShake() = androidx.compose.animation.core.keyframes<Float> 
 
 /** Elenco di tutte le app per aggiungerne una alla Home o, con [quick], ai pulsanti rapidi. */
 @Composable
-fun AppPicker(vm: KansoViewModel, quick: Boolean = false) {
+fun AppPicker(vm: KansoViewModel, quick: Boolean = false, lock: Boolean = false) {
     var query by remember { mutableStateOf("") }
-    val work = vm.showingWork && !quick
-    val tiles = (if (quick) vm.prefs.quickApps else if (work) vm.workTiles else vm.tiles).toSet()
-    val close = { if (quick) vm.quickPickerOpen = false else vm.pickerOpen = false }
+    val work = vm.showingWork && !quick && !lock
+    val tiles = (if (lock) vm.prefs.lockedApps else if (quick) vm.prefs.quickApps else if (work) vm.workTiles else vm.tiles).toSet()
+    val close = { if (lock) vm.lockPickerOpen = false else if (quick) vm.quickPickerOpen = false else vm.pickerOpen = false }
     val list = remember(vm.apps, query, tiles) {
         val base = vm.apps.filter { it.pkg !in tiles }
         // distinct() su tutta la lista: un'app presente in entrambe le parti duplicherebbe la chiave e farebbe crashare l'elenco.
@@ -269,7 +288,7 @@ fun AppPicker(vm: KansoViewModel, quick: Boolean = false) {
     }
     Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding()) {
         Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (quick) "Pulsante rapido" else if (work) "Aggiungi a Lavoro" else "Aggiungi alla Home", style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
+            Text(if (lock) "Blocca un'app" else if (quick) "Pulsante rapido" else if (work) "Aggiungi a Lavoro" else "Aggiungi alla Home", style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
             Text("Chiudi", style = MaterialTheme.typography.labelLarge, color = K.Paper,
                 modifier = Modifier.clip(CircleShape).pressable { close() }.padding(12.dp))
         }
@@ -285,7 +304,8 @@ fun AppPicker(vm: KansoViewModel, quick: Boolean = false) {
                 Row(
                     Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(20.dp))
                         .pressable(pressedScale = 0.98f) {
-                            if (quick) vm.prefs.saveQuickApps(vm.prefs.quickApps + app.pkg) else vm.addTile(app.pkg, work)
+                            if (lock) vm.prefs.saveLockedApps(vm.prefs.lockedApps + app.pkg)
+                            else if (quick) vm.prefs.saveQuickApps(vm.prefs.quickApps + app.pkg) else vm.addTile(app.pkg, work)
                             close()
                         }
                         .padding(horizontal = 8.dp, vertical = 10.dp),

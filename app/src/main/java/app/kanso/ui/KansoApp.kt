@@ -81,6 +81,8 @@ fun KansoApp(vm: KansoViewModel) {
     BackHandler {
         when {
             vm.unlock != null -> vm.cancelUnlock()
+            vm.appUnlock != null -> vm.cancelAppUnlock()
+            vm.lockPickerOpen -> vm.lockPickerOpen = false
             vm.pickerOpen -> vm.pickerOpen = false
             vm.builtinOpen != null -> vm.builtinOpen = null
             vm.weatherOpen -> vm.weatherOpen = false
@@ -96,7 +98,8 @@ fun KansoApp(vm: KansoViewModel) {
     }
 
     val covered = vm.searchOpen || vm.notesOpen || vm.settingsOpen || vm.unlock != null || vm.pickerOpen ||
-        vm.hubOpen != null || vm.slotPicker != null || vm.builtinOpen != null || vm.weatherOpen || vm.teamOpen
+        vm.hubOpen != null || vm.slotPicker != null || vm.builtinOpen != null || vm.weatherOpen || vm.teamOpen ||
+        vm.appUnlock != null || vm.lockPickerOpen
     val blur by animateDpAsState(if (covered) 18.dp else 0.dp, tween(420, easing = Motion.Calm), label = "blur")
     val dim by animateFloatAsState(if (covered) 0.92f else 1f, tween(420, easing = Motion.Calm), label = "dim")
 
@@ -167,6 +170,12 @@ fun KansoApp(vm: KansoViewModel) {
         ) { AppPicker(vm, quick = true) }
 
         AnimatedVisibility(
+            vm.lockPickerOpen,
+            enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
+        ) { AppPicker(vm, lock = true) }
+
+        AnimatedVisibility(
             vm.hubOpen != null,
             enter = fadeIn(tween(240)) + slideInVertically(tween(480, easing = Motion.Calm)) { it / 6 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(280)) { it / 8 },
@@ -203,6 +212,12 @@ fun KansoApp(vm: KansoViewModel) {
             enter = fadeIn(tween(260)) + scaleIn(tween(460, easing = Motion.Calm), initialScale = 0.96f),
             exit = fadeOut(tween(200)),
         ) { UnlockPrompt(vm) }
+
+        AnimatedVisibility(
+            vm.appUnlock != null,
+            enter = fadeIn(tween(260)) + scaleIn(tween(460, easing = Motion.Calm), initialScale = 0.96f),
+            exit = fadeOut(tween(200)),
+        ) { AppUnlockPrompt(vm) }
 
         // Al primo avvio la presentazione copre tutto; chiudendosi si dissolve sulla Home.
         AnimatedVisibility(

@@ -28,6 +28,7 @@ Launcher Android open source che mette insieme semplicità e benessere digitale.
 - **Pulsanti rapidi** in alto nella Home: torcia e suoneria/vibrazione (senza toccare il Non disturbare), ognuno nascondibile dalle impostazioni. Dalle impostazioni si aggiungono anche pulsanti per qualsiasi app, con la sua icona monocromatica come nelle notifiche; se sono tanti, la riga scorre di lato (e solo lei, non la Home).
 - **App di lavoro**: in orario di lavoro la Home mostra il controllo Personale | Lavoro. Orario fisso (giorni e ore) oppure turni impostati settimana per settimana, anche di notte. Dalla Home si prendono ferie o un permesso, e il controllo sparisce finché dura.
 - **Blocco**: impostazioni e modifica della Home protette da PIN (salvato come hash SHA-256 con sale) o dal gesto "tieni premuto 3 secondi".
+- **Blocco app** (facoltativo, dalle impostazioni): le app scelte si aprono da Kanso (Home, ricerca, pulsanti rapidi) solo col PIN di Kanso o con impronta o volto. Vale per le aperture da Kanso, non da notifiche o app recenti.
 - **Doppio tocco per bloccare** (facoltativo, dalle impostazioni): tocca due volte la Home per spegnere lo schermo. Usa un servizio di accessibilità che non legge nulla.
 - **Spazio privato** (Android 15): con Kanso come Home, si apre tenendo premuto in alto nella Home (orologio o fascia vuota).
 - **Riassunto notifiche** con uno swipe verso il basso in Home, con Cloudflare Workers AI e la tua chiave personale. Kanso tiene solo una copia locale delle notifiche ancora nel pannello (al massimo 24 ore): quelle che togli escono anche dal riassunto. Invia il testo solo quando premi "Riassumi". Le notifiche restano gestite da Android.
@@ -50,6 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/casaos/install
 - Lettura notifiche: solo per il riassunto.
 - Contatti: solo per la ricerca e i compleanni.
 - Calendario (sola lettura): solo per l'agenda.
+- Biometria: solo per sbloccare le app bloccate, se si sceglie impronta o volto.
 - Posizione approssimata: solo per il meteo, se si sceglie la posizione attuale.
 - Internet: solo per il riassunto AI, le risposte rapide AI, l'agenda illustrata e la sync col server di casa, se collegato, la squadra del cuore e il meteo, se accesi.
 
