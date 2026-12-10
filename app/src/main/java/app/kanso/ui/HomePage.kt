@@ -39,6 +39,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Column
@@ -239,6 +240,15 @@ fun HomePage(vm: KansoViewModel) {
 private enum class TopBar { NONE, CLOCK, EDIT }
 
 /**
+ * Lo scorrimento della riga resta nella riga: arrivata in fondo, il dito non passa alle pagine accanto
+ * né alla Home, che altrimenti si muovevano insieme.
+ */
+private val KeepScroll = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource) = available
+    override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) = available
+}
+
+/**
  * Pulsanti rapidi in una riga sola: torcia, suoneria, rotazione, scorciatoie e le app scelte dall'utente.
  * Se non ci stanno scorrono di lato, come gli impegni di oggi.
  */
@@ -246,7 +256,7 @@ private enum class TopBar { NONE, CLOCK, EDIT }
 private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean, gemini: Boolean, claude: Boolean, assistant: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
     // Lo scorrimento taglia ai bordi: un po' di margine dentro lascia intere le ombre dei cerchi.
     Box(modifier, contentAlignment = if (align == Alignment.End) Alignment.CenterEnd else Alignment.CenterStart) { Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp, horizontal = 2.dp),
+        Modifier.nestedScroll(KeepScroll).horizontalScroll(rememberScrollState()).padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (vm.prefs.showTorch) TorchButton()
