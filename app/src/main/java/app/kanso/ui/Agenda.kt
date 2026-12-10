@@ -182,13 +182,24 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     val days = remember(from, to, byDay, shown) {
         generateSequence(from) { it.plusDays(1) }.takeWhile { it < to }.map(::key).filter { shown == null || it in byDay }.toList()
     }
+    // La partita della squadra del cuore: nel suo giorno, se scelto e se quel giorno è tra quelli mostrati.
+    val match = vm.nextMatch
+    val matchTime = match?.time?.takeIf { vm.prefs.teamInDay }
+    val matchDay = matchTime?.let { dayKey(it, false) }
     val dayItems: androidx.compose.foundation.lazy.LazyListScope.(List<Int>, Map<Int, List<AgendaEvent>>, String) -> Unit = { ds, map, tag ->
         ds.forEachIndexed { d, day ->
             val es = map[day].orEmpty()
-            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size, first = d == 0, es.mapNotNull { kinds[it] }.distinct(), frozen = tag == "past") }
-            items(es, key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
+            val withMatch = tag != "past" && day == matchDay
+            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + if (withMatch) 1 else 0, first = d == 0, es.mapNotNull { kinds[it] }.distinct(), frozen = tag == "past") }
+            // Prima gli impegni che iniziano prima della partita, poi la partita, poi gli altri.
+            val split = if (withMatch) es.count { it.allDay || it.begin <= (matchTime ?: 0L) } else es.size
+            items(es.take(split), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
+            if (withMatch) item(key = "match$day") { MatchCard(vm) { vm.teamOpen = true } }
+            items(es.drop(split), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
         }
     }
+    // In cima se non va nel giorno, o se nell'elenco il suo giorno è oltre i giorni mostrati.
+    val matchOnTop = match != null && (matchDay == null || (view == AgendaView.LIST && shown == null && matchDay !in days))
 
     LazyColumn(
         Modifier.fillMaxSize().sideInsetsPadding(),
@@ -208,7 +219,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
         item { NavigateButtons(vm) }
-        if (vm.nextMatch != null) item(key = "match") { MatchCard(vm) { vm.teamOpen = true } }
+        if (matchOnTop) item(key = "match") { MatchCard(vm) { vm.teamOpen = true } }
         if (vm.hasCalendarAccess) item(key = "views") {
             Box(Modifier.padding(bottom = 8.dp)) {
                 Segmented(AgendaView.entries.map { it.title }, view.ordinal) {

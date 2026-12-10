@@ -41,6 +41,8 @@ class Prefs(context: Context) {
     var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
     /** Squadra del cuore (TheSportsDB): la prossima partita nell'agenda, se acceso. */
     var showTeam by mutableStateOf(sp.getBoolean("showTeam", false)); private set
+    /** La partita tra gli impegni del suo giorno, invece che in cima all'agenda. */
+    var teamInDay by mutableStateOf(sp.getBoolean("teamInDay", false)); private set
     var teamId by mutableStateOf(sp.getString("teamId", "")!!); private set
     var teamName by mutableStateOf(sp.getString("teamName", "")!!); private set
     var teamBadge by mutableStateOf(sp.getString("teamBadge", "")!!); private set
@@ -157,6 +159,7 @@ class Prefs(context: Context) {
     fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
     fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
     fun saveShowTeam(v: Boolean) { showTeam = v; sp.edit().putBoolean("showTeam", v).apply() }
+    fun saveTeamInDay(v: Boolean) { teamInDay = v; sp.edit().putBoolean("teamInDay", v).apply() }
     fun saveTeam(t: Team?) {
         teamId = t?.id.orEmpty(); teamName = t?.name.orEmpty(); teamBadge = t?.badge.orEmpty()
         sp.edit().putString("teamId", teamId).putString("teamName", teamName).putString("teamBadge", teamBadge).apply()

@@ -18,7 +18,7 @@ export const emptyConfig = (): KansoConfig => ({ app: 'kanso', version: 1, prefs
 /** Il tipo di ogni chiave scritta dal pannello, come in Prefs.kt (putBoolean "b", putString "t", putInt "i", putLong "l"). */
 const TYPES: Record<string, Tagged[0]> = {
   monochrome: 'b', showClock: 'b', showTorch: 'b', showRinger: 'b', showRotation: 'b', showChiarella: 'b', showMoney: 'b',
-  showGemini: 'b', showClaude: 'b', showHommaterial: 'b', showTeam: 'b', showWeather: 'b', weatherAuto: 'b', showDueffeHome: 'b',
+  showGemini: 'b', showClaude: 'b', showHommaterial: 'b', showTeam: 'b', teamInDay: 'b', showWeather: 'b', weatherAuto: 'b', showDueffeHome: 'b',
   showBirthdays: 'b', smartAgenda: 'b', showTodayEvents: 'b', quickReplies: 'b', aiRepliesOnly: 'b', landscape: 'b',
   doubleTapLock: 'b', appLock: 'b', appLockBiometric: 'b', onboarded: 'b',
   tiles: 't', quickApps: 't', teamId: 't', teamName: 't', teamBadge: 't', weatherPlace: 't', weatherLat: 't', weatherLon: 't',

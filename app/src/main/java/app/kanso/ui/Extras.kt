@@ -128,7 +128,7 @@ fun TeamBadge(url: String, size: Dp) {
     }
 }
 
-/** In cima all'agenda: la prossima partita della squadra del cuore. Un tocco apre la scheda della squadra. */
+/** La prossima partita della squadra del cuore, in cima all'agenda o nel suo giorno. Un tocco apre la scheda della squadra. */
 @Composable
 fun MatchCard(vm: KansoViewModel, onClick: () -> Unit) {
     val m = vm.nextMatch ?: return
@@ -201,6 +201,11 @@ fun TeamSettings(vm: KansoViewModel, toggle: @Composable (String, String, Boolea
         if (p.teamId.isBlank()) "Prima scegli la squadra qui sotto" else "In cima all'agenda; un tocco apre la scheda della squadra",
         p.showTeam,
     ) { p.saveShowTeam(it); vm.refreshExtras(force = true) }
+    if (p.showTeam) toggle(
+        "Nel giorno della partita",
+        "Tra gli impegni del giorno giusto, invece che in cima all'agenda",
+        p.teamInDay,
+    ) { p.saveTeamInDay(it) }
     Spacer(Modifier.height(8.dp))
     if (p.teamId.isNotBlank()) {
         PickRow(p.teamName, "La tua squadra", { TeamBadge(p.teamBadge, 36.dp) }) { }
