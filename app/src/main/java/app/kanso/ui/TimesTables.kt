@@ -65,7 +65,8 @@ import kotlinx.coroutines.delay
 fun TimesTablesScreen(onClose: () -> Unit) {
     var game by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
+    CalcSheet {
+    Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
         Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Eyebrow("Calcolatrice")
@@ -80,6 +81,7 @@ fun TimesTablesScreen(onClose: () -> Unit) {
         AnimatedContent(game, Modifier.weight(1f), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) }, label = "tables") {
             if (it) TimesGame() else TimesList()
         }
+    }
     }
 }
 

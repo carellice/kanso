@@ -3,6 +3,8 @@ package app.kanso.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -247,3 +249,6 @@ fun TwoColumns(items: List<@Composable () -> Unit>, spacing: Dp = 14.dp) {
         }
     }
 }
+
+/** Una schermata sopra un'altra: i tocchi negli spazi vuoti si fermano qui e non aprono ciò che sta sotto. */
+fun Modifier.blockTouches() = pointerInput(Unit) { detectTapGestures { } }

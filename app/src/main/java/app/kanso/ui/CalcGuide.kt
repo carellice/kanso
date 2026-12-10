@@ -96,7 +96,8 @@ fun CalcGuideScreen(onClose: () -> Unit, onPin: (GuideTopic) -> Unit, onTry: (St
             else -> onClose()
         }
     }
-    Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding().navigationBarsPadding().imePadding()) {
+    CalcSheet {
+    Column(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Eyebrow(if (section != null && !searching) "Guida" else "Calcolatrice")
@@ -142,6 +143,7 @@ fun CalcGuideScreen(onClose: () -> Unit, onPin: (GuideTopic) -> Unit, onTry: (St
                 }
             }
         }
+    }
     }
 }
 

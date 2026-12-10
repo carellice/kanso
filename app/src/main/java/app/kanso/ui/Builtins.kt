@@ -21,6 +21,8 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
@@ -112,7 +114,7 @@ private fun AppHeader(app: Builtin, action: String, onAction: () -> Unit) {
 private fun NotesApp(vm: KansoViewModel) {
     // L'id della nota aperta; un id nuovo è una nota non ancora salvata.
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
-    Column(Modifier.fillMaxSize().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding()) {
+    Column(Modifier.fillMaxSize().blockTouches().backdrop(cloth = true).statusBarsPadding().sideInsetsPadding()) {
         val id = open
         if (id != null) {
             NoteEditor(vm, id) { open = null }
@@ -226,6 +228,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var history by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
     var tables by rememberSaveable { mutableStateOf(false) }
+    var formulas by rememberSaveable { mutableStateOf(false) }
     // La voce della guida tenuta a vista sopra il display, per titolo.
     var pinned by rememberSaveable { mutableStateOf<String?>(null) }
     val pinnedTopic = remember(pinned) { pinned?.let { t -> CalcGuide.flatMap { it.topics }.firstOrNull { it.title == t } } }
@@ -257,26 +260,37 @@ private fun CalculatorApp(vm: KansoViewModel) {
         if (inv && key != "x²" && key != "^") inv = false
     }
 
-    Box(Modifier.fillMaxSize().backdrop(cloth = true)) {
-        // Dueffe: le nebulose e il pulviscolo che sale, come nella Home.
-        if (K.dueffe) Aurora()
+    // Il fondo ferma i tocchi: negli spazi vuoti non si apre ciò che sta sotto nella Home.
+    CalcSheet {
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().sideInsetsPadding().navigationBarsPadding()) {
         val gap = if (K.metro) 6.dp else 10.dp
         val pinnedOn = pinnedTopic != null
+        // In orizzontale display e tasti scientifici a sinistra, tasti di sempre a destra, alti quanto lo schermo permette.
+        val landscape = maxWidth > maxHeight
         // Con una voce fissata la sua parte scorrevole si accorcia se servono anche i tasti scientifici,
         // e i tasti si abbassano quanto basta perché display e ultima riga restino sempre sullo schermo.
-        val cardBody = if (expanded) 72.dp else 120.dp
-        val sciHeight = if (pinnedOn) 44.dp else 54.dp
+        val cardBody = if (landscape) 56.dp else if (expanded) 72.dp else 120.dp
+        val sciHeight = if (pinnedOn || landscape) 44.dp else 54.dp
         val normalHeight = if (expanded) 66.dp else 84.dp
         val fitHeight = (maxHeight - 60.dp - (cardBody + 76.dp) - 88.dp - 52.dp - 16.dp - gap * (MainKeys.size - 1) -
             (if (expanded) (sciHeight + gap) * 3 else 0.dp)) / MainKeys.size
-        val keyHeight by animateDpAsState(if (pinnedOn) fitHeight.coerceIn(44.dp, normalHeight) else normalHeight, Motion.soft(), label = "keyHeight")
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Senza titolo: l'icona dello stile basta, e a destra tre tasti a icona ben separati. L'icona apre la guida.
-                SlotIcon(Builtin.CALCULATOR.slot, 36.dp, Modifier.clip(CircleShape).pressable { guide = true })
-                Spacer(Modifier.width(12.dp))
+        val sideHeight = (maxHeight - 60.dp - 28.dp - gap * (MainKeys.size - 1)) / MainKeys.size
+        val keyHeight by animateDpAsState(
+            when {
+                landscape -> sideHeight.coerceIn(36.dp, 84.dp)
+                pinnedOn -> fitHeight.coerceIn(44.dp, normalHeight)
+                else -> normalHeight
+            },
+            Motion.soft(), label = "keyHeight",
+        )
+        val header = @Composable {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A sinistra gli aiuti (guida, tabelline, formule pronte), a destra microfono, cronologia e chiusura.
+                IconCircle(Icons.AutoMirrored.Rounded.MenuBook, "Guida") { guide = true }
+                Spacer(Modifier.width(10.dp))
                 IconCircle(Icons.Rounded.GridOn, "Tabelline") { tables = true }
+                Spacer(Modifier.width(10.dp))
+                IconCircle(Icons.Rounded.Functions, "Formule") { formulas = true }
                 Spacer(Modifier.weight(1f))
                 IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -287,51 +301,76 @@ private fun CalculatorApp(vm: KansoViewModel) {
                         Toast.makeText(context, "Riconoscimento vocale non disponibile su questo telefono", Toast.LENGTH_SHORT).show()
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 IconCircle(Icons.Rounded.History, "Cronologia", active = history) { history = !history }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 IconCircle(Icons.Rounded.Close, "Chiudi") { vm.builtinOpen = null }
             }
-            BackHandler(history) { history = false }
+        }
+        val pinnedCard = @Composable {
             AnimatedVisibility(pinnedTopic != null, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
                 // Tiene l'ultima voce durante l'animazione d'uscita.
                 var shown by remember { mutableStateOf(pinnedTopic) }
                 pinnedTopic?.let { shown = it }
                 shown?.let { PinnedTopicCard(it, cardBody, { guide = true }, { pinned = null }, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        }
+        val display = @Composable { modifier: Modifier ->
+            Box(modifier) {
                 AnimatedContent(history, Modifier.fillMaxSize(), label = "display", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }) { showHistory ->
                     if (showHistory) CalcHistoryList(vm) { entry ->
                         expression = entry.result.replace(',', '.'); done = true; history = false
-                    } else CalcDisplay(expression, preview, expanded || pinnedOn)
+                    } else CalcDisplay(expression, preview, expanded || pinnedOn || landscape)
                 }
             }
-            ExpandHandle(expanded, degrees) { expanded = it }
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-                AnimatedVisibility(expanded, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                        scientificKeys(inv, degrees).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                row.forEach { (label, key) ->
-                                    val on = key == "inv" && inv
-                                    CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, sciHeight, Modifier.weight(1f)) { press(key) }
-                                }
+        }
+        val scientific = @Composable {
+            AnimatedVisibility(expanded, enter = expandVertically(Motion.soft()) + fadeIn(), exit = shrinkVertically(Motion.soft()) + fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    scientificKeys(inv, degrees).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEach { (label, key) ->
+                                val on = key == "inv" && inv
+                                CalcKey(label, if (on) KeyKind.ON else KeyKind.FUNCTION, sciHeight, Modifier.weight(1f)) { press(key) }
                             }
                         }
                     }
                 }
-                MainKeys.forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        row.forEach { key ->
-                            val kind = when (key) {
-                                "=" -> KeyKind.ACCENT
-                                "AC" -> KeyKind.CLEAR
-                                "÷", "×", "−", "+", "%", "()" -> KeyKind.OPERATOR
-                                else -> KeyKind.DIGIT
-                            }
-                            CalcKey(key, kind, keyHeight, Modifier.weight(1f)) { press(key) }
+            }
+        }
+        val main = @Composable {
+            MainKeys.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { key ->
+                        val kind = when (key) {
+                            "=" -> KeyKind.ACCENT
+                            "AC" -> KeyKind.CLEAR
+                            "÷", "×", "−", "+", "%", "()" -> KeyKind.OPERATOR
+                            else -> KeyKind.DIGIT
                         }
+                        CalcKey(key, kind, keyHeight, Modifier.weight(1f)) { press(key) }
                     }
+                }
+            }
+        }
+        BackHandler(history) { history = false }
+        Column(Modifier.fillMaxSize()) {
+            header()
+            if (landscape) Row(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f)) {
+                    pinnedCard()
+                    display(Modifier.weight(1f).fillMaxWidth())
+                    ExpandHandle(expanded, degrees) { expanded = it }
+                    Column(Modifier.padding(start = 16.dp, bottom = 12.dp)) { scientific() }
+                }
+                Column(Modifier.weight(1.2f).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(gap, Alignment.Bottom)) { main() }
+            } else {
+                pinnedCard()
+                display(Modifier.weight(1f).fillMaxWidth())
+                ExpandHandle(expanded, degrees) { expanded = it }
+                Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    scientific()
+                    main()
                 }
             }
         }
@@ -339,11 +378,28 @@ private fun CalculatorApp(vm: KansoViewModel) {
         AnimatedVisibility(tables, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             TimesTablesScreen { tables = false }
         }
+        AnimatedVisibility(formulas, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
+            CalcFormulasScreen({ formulas = false }) { formula ->
+                expression = formula; done = false; history = false; formulas = false
+            }
+        }
         AnimatedVisibility(guide, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             CalcGuideScreen({ guide = false }, { pinned = it.title; guide = false }) { example ->
                 expression = example; done = false; history = false; guide = false
             }
         }
+    }
+}
+
+/**
+ * Fondo delle schermate della calcolatrice (calcolatrice, guida, tabelline, formule): lo stesso sfondo,
+ * con le nebulose e il pulviscolo della Home nello stile Dueffe. Ferma i tocchi a ciò che sta sotto.
+ */
+@Composable
+internal fun CalcSheet(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().blockTouches().backdrop(cloth = true)) {
+        if (K.dueffe) Aurora()
+        content()
     }
 }
 
