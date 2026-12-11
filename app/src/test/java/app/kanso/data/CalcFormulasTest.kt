@@ -18,7 +18,17 @@ class CalcFormulasTest {
         assertEquals("122", result("Aggiungi l'IVA", "100", "22"))
         assertEquals("100", result("Scorpora l'IVA", "122", "22"))
         assertEquals("24,75", result("Dividi il conto", "90", "4", "10"))
-        assertEquals("6", result("Proporzione", "2", "3", "4"))
+        assertEquals("6", result("Proporzione", "2", "3", "4", ""))
+    }
+
+    @Test fun proportionUnknownAnywhere() {
+        // 2 : 3 = 4 : 6, con l'incognita in ognuna delle quattro posizioni.
+        assertEquals("2", result("Proporzione", "", "3", "4", "6"))
+        assertEquals("3", result("Proporzione", "2", "", "4", "6"))
+        assertEquals("4", result("Proporzione", "2", "3", "", "6"))
+        val proportion = CalcFormulas.first { it.title == "Proporzione" }
+        assertNull(proportion.expression(listOf("2", "3", "4", "6")))
+        assertNull(proportion.expression(listOf("2", "", "", "6")))
     }
 
     @Test fun inputs() {

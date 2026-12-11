@@ -256,10 +256,21 @@ fun AppPicker(vm: KansoViewModel, quick: Boolean = false, lock: Boolean = false)
     }
 }
 
+/** Mostra [suffix] (per esempio « %» o « €») dopo il testo scritto, senza che entri nel valore. */
+private class SuffixTransformation(val suffix: String) : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString) = androidx.compose.ui.text.input.TransformedText(
+        androidx.compose.ui.text.AnnotatedString(text.text + suffix),
+        object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset
+            override fun transformedToOriginal(offset: Int) = offset.coerceAtMost(text.length)
+        },
+    )
+}
+
 @Composable
 fun FieldBox(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
-    password: Boolean = false, numeric: Boolean = false,
+    password: Boolean = false, numeric: Boolean = false, suffix: String = "",
 ) {
     Box(
         modifier.fillMaxWidth().height(54.dp).skin(RoundedCornerShape(18.dp), K.SurfaceHigh, inset = true).padding(horizontal = 18.dp),
@@ -270,7 +281,9 @@ fun FieldBox(
             value, onChange, Modifier.fillMaxWidth(), singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = K.Paper),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(K.Shu),
-            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+            else if (suffix.isNotEmpty() && value.isNotEmpty()) SuffixTransformation(" $suffix")
+            else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = if (numeric) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
             else androidx.compose.foundation.text.KeyboardOptions.Default,
         )

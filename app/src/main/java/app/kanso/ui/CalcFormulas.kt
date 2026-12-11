@@ -60,20 +60,38 @@ fun CalcFormulasScreen(onClose: () -> Unit, onUse: (String) -> Unit) {
 private fun FormulaCard(formula: CalcFormula, onUse: (String) -> Unit) {
     val values = remember { mutableStateListOf(*Array(formula.fields.size) { "" }) }
     val expression = formula.expression(values)
-    val result = expression?.let { calculate(it) }?.let { groupThousands(formatNumber(it)) }
+    val result = expression?.let { calculate(it) }?.let { groupThousands(formatNumber(it)) + if (formula.resultUnit.isEmpty()) "" else " " + formula.resultUnit }
+    // Nella proporzione il risultato dice quale termine si è trovato: «D = 6».
+    val unknown = if (formula.solvesBlank) formula.fields.getOrNull(values.indexOfFirst { it.isBlank() }) else null
     Column(Modifier.fillMaxWidth().skin(RoundedCornerShape(if (K.metro) 0.dp else 22.dp), elevation = 3.dp).padding(horizontal = 20.dp, vertical = 18.dp)) {
         Text(formula.title, style = MaterialTheme.typography.titleLarge, color = K.Paper)
         Spacer(Modifier.height(6.dp))
         Text(formula.text, style = MaterialTheme.typography.bodyMedium, color = K.Muted)
         Spacer(Modifier.height(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            formula.fields.forEachIndexed { i, label -> FieldBox(values[i], { values[i] = it }, label, numeric = true) }
+        if (formula.solvesBlank) ProportionFields(formula, values)
+        else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            formula.fields.forEachIndexed { i, label -> FieldBox(values[i], { values[i] = it }, label, numeric = true, suffix = formula.units[i]) }
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(result?.let { "= $it" } ?: "Riempi i campi", style = MaterialTheme.typography.titleLarge,
+            Text(result?.let { if (unknown != null) "$unknown = $it" else "= $it" } ?: if (formula.solvesBlank) "Lascia vuoto un solo termine" else "Riempi i campi", style = MaterialTheme.typography.titleLarge,
                 color = if (result != null) K.Paper else K.Faint, modifier = Modifier.weight(1f))
             if (expression != null && result != null) PillButton("Usa") { onUse(expression) }
         }
+    }
+}
+
+/** I quattro termini di A : B = C : D scritti come la proporzione stessa, due per riga: quello lasciato vuoto è l'incognita. */
+@Composable
+private fun ProportionFields(formula: CalcFormula, values: MutableList<String>) {
+    @Composable fun Terms(i: Int) = Row(verticalAlignment = Alignment.CenterVertically) {
+        FieldBox(values[i], { values[i] = it }, formula.fields[i], Modifier.weight(1f), numeric = true)
+        Text(":", style = MaterialTheme.typography.titleLarge, color = K.Muted, modifier = Modifier.padding(horizontal = 12.dp))
+        FieldBox(values[i + 1], { values[i + 1] = it }, formula.fields[i + 1], Modifier.weight(1f), numeric = true)
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Terms(0)
+        Text("=", style = MaterialTheme.typography.titleLarge, color = K.Muted, modifier = Modifier.padding(vertical = 4.dp))
+        Terms(2)
     }
 }
