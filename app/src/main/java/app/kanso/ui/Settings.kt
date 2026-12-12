@@ -12,6 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,10 +51,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +64,7 @@ import app.kanso.BuildConfig
 import app.kanso.KansoViewModel
 import android.widget.Toast
 import app.kanso.data.Backup
+import app.kanso.data.SettingsSearch
 import app.kanso.data.Sync
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -77,6 +84,13 @@ fun SettingsSheet(vm: KansoViewModel) {
     var pinForApps by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
     val requestHome = rememberHomeRequest(vm)
+    // Come in hommaterial: sezioni chiuse all'arrivo; cercando restano solo quelle trovate, aperte.
+    var open by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val searching = query.isNotBlank()
+    fun section(title: String, keys: String, content: @Composable () -> Unit): (@Composable () -> Unit)? =
+        if (searching && !SettingsSearch.matches(query, "$title $keys")) null
+        else ({ Section(title, searching || title in open, { open = if (title in open) open - title else open + title }, content) })
 
     Box(Modifier.fillMaxSize().backdrop(cloth = true)) {
         Column(
@@ -87,249 +101,234 @@ fun SettingsSheet(vm: KansoViewModel) {
                 PageHeader("Kanso", "Impostazioni") { PillButton("Fine", filled = false) { vm.settingsOpen = false } }
             }
 
+            FieldBox(query, { query = it }, "Cerca nelle impostazioni")
+
             // Le sezioni vanno dalla più usata alla più tecnica; in orizzontale si dividono su due colonne.
-            TwoColumns(listOf(
-                {
-                    Section("Aspetto") {
-                        Label("Stile")
-                        Segmented(listOf("Kanso", "Skeuo", "Modern UI", "Nothing", "Dueffe"), p.style.ordinal) { p.saveStyle(app.kanso.data.Style.entries[it]) }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            when (p.style) {
-                                app.kanso.data.Style.KANSO -> "Inchiostro, carta e un solo accento: essenziale."
-                                app.kanso.data.Style.SKEUO -> "Cuoio cucito, ottone e rilievi, come gli oggetti veri."
-                                app.kanso.data.Style.METRO -> "Nero pieno, riquadri vivi e testo sottile, come Windows Phone."
-                                app.kanso.data.Style.NOTHING -> "Nero OLED, griglia di punti, cifre a matrice e un solo rosso segnale."
-                                app.kanso.data.Style.DUEFFE -> "Fondo quasi nero, superfici calde, testo avorio e un solo accento oro."
-                            },
-                            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
-                        )
-                        Spacer(Modifier.height(18.dp))
-                        Label("Tema")
-                        Segmented(listOf("Sistema", "Chiaro", "Scuro"), p.theme.ordinal) { p.saveTheme(app.kanso.data.Theme.entries[it]) }
-                        Spacer(Modifier.height(8.dp))
-                        Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
-                        Divider()
-                        Toggle("Rotazione orizzontale", "Kanso ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
-                    }
+            val shown = listOfNotNull(
+                section("Aspetto", "stile tema chiaro scuro sistema kanso skeuo modern ui metro nothing dueffe icone bianco nero monocromatiche colori rotazione orizzontale") {
+                    Label("Stile")
+                    Segmented(listOf("Kanso", "Skeuo", "Modern UI", "Nothing", "Dueffe"), p.style.ordinal) { p.saveStyle(app.kanso.data.Style.entries[it]) }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        when (p.style) {
+                            app.kanso.data.Style.KANSO -> "Inchiostro, carta e un solo accento: essenziale."
+                            app.kanso.data.Style.SKEUO -> "Cuoio cucito, ottone e rilievi, come gli oggetti veri."
+                            app.kanso.data.Style.METRO -> "Nero pieno, riquadri vivi e testo sottile, come Windows Phone."
+                            app.kanso.data.Style.NOTHING -> "Nero OLED, griglia di punti, cifre a matrice e un solo rosso segnale."
+                            app.kanso.data.Style.DUEFFE -> "Fondo quasi nero, superfici calde, testo avorio e un solo accento oro."
+                        },
+                        style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Label("Tema")
+                    Segmented(listOf("Sistema", "Chiaro", "Scuro"), p.theme.ordinal) { p.saveTheme(app.kanso.data.Theme.entries[it]) }
+                    Spacer(Modifier.height(8.dp))
+                    Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
+                    Divider()
+                    Toggle("Rotazione orizzontale", "Kanso ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
                 },
-                {
-                    Section("Home") {
-                        Row_("Modifica riquadri", "Scegli le app di ogni riquadro della Home") {
-                            vm.settingsOpen = false; vm.editing = true
+                section("Home", "riquadri app orologio ora data compleanni contatti auguri impegni oggi calendario doppio tocco bloccare spegnere schermo accessibilità") {
+                    Row_("Modifica riquadri", "Scegli le app di ogni riquadro della Home") {
+                        vm.settingsOpen = false; vm.editing = true
+                    }
+                    Divider()
+                    Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
+                    Divider()
+                    Toggle("Compleanni", "Chi compie gli anni oggi, tra i tuoi contatti, con il promemoria per gli auguri", p.showBirthdays) { on ->
+                        p.saveShowBirthdays(on)
+                        if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                            askContacts.launch(Manifest.permission.READ_CONTACTS)
                         }
-                        Divider()
-                        Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
-                        Divider()
-                        Toggle("Compleanni", "Chi compie gli anni oggi, tra i tuoi contatti, con il promemoria per gli auguri", p.showBirthdays) { on ->
-                            p.saveShowBirthdays(on)
-                            if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                                askContacts.launch(Manifest.permission.READ_CONTACTS)
-                            }
+                    }
+                    Divider()
+                    Toggle("Impegni di oggi", "Gli impegni del calendario di oggi, da scorrere; spariscono quando sono passati", p.showTodayEvents) { on ->
+                        p.saveShowTodayEvents(on)
+                        if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                            askCalendar.launch(Manifest.permission.READ_CALENDAR)
                         }
-                        Divider()
-                        Toggle("Impegni di oggi", "Gli impegni del calendario di oggi, da scorrere; spariscono quando sono passati", p.showTodayEvents) { on ->
-                            p.saveShowTodayEvents(on)
-                            if (on && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
-                                askCalendar.launch(Manifest.permission.READ_CALENDAR)
-                            }
-                        }
-                        Divider()
-                        Toggle("Doppio tocco per bloccare", "Tocca due volte la Home per spegnere lo schermo", p.doubleTapLock, p::saveDoubleTapLock)
-                        AnimatedVisibility(p.doubleTapLock) {
-                            // Spegnere lo schermo senza amministratore del dispositivo richiede il servizio di accessibilità.
-                            val enabled = remember(vm.returnSignal) { app.kanso.data.LockService.enabled(context) }
-                            Row_("Servizio di accessibilità", if (enabled) "Attivo" else "Attiva «Kanso» per poter spegnere lo schermo", done = enabled) {
-                                vm.start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            }
+                    }
+                    Divider()
+                    Toggle("Doppio tocco per bloccare", "Tocca due volte la Home per spegnere lo schermo", p.doubleTapLock, p::saveDoubleTapLock)
+                    AnimatedVisibility(p.doubleTapLock) {
+                        // Spegnere lo schermo senza amministratore del dispositivo richiede il servizio di accessibilità.
+                        val enabled = remember(vm.returnSignal) { app.kanso.data.LockService.enabled(context) }
+                        Row_("Servizio di accessibilità", if (enabled) "Attivo" else "Attiva «Kanso» per poter spegnere lo schermo", done = enabled) {
+                            vm.start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         }
                     }
                 },
-                {
-                    Section("Pulsanti rapidi") {
-                        Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
-                        Spacer(Modifier.height(6.dp))
-                        Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
+                section("Pulsanti rapidi", "torcia suoneria vibrazione rotazione chiarella money gemini claude hommaterial dueffe home app link siti pwa scorciatoie") {
+                    Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                    Spacer(Modifier.height(6.dp))
+                    Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
+                    Divider()
+                    Toggle("Suoneria", "Suoneria o vibrazione con un tocco", p.showRinger, p::saveShowRinger)
+                    Divider()
+                    Toggle("Rotazione", "Blocca o sblocca la rotazione dello schermo", p.showRotation, p::saveShowRotation)
+                    if (CHIARELLA in vm.byPkg) {
                         Divider()
-                        Toggle("Suoneria", "Suoneria o vibrazione con un tocco", p.showRinger, p::saveShowRinger)
+                        Toggle("Chiarella", "Avvia o metti in pausa i suoni; tieni premuto per aprirla", p.showChiarella, p::saveShowChiarella)
+                    }
+                    if (MONEY in vm.byPkg) {
                         Divider()
-                        Toggle("Rotazione", "Blocca o sblocca la rotazione dello schermo", p.showRotation, p::saveShowRotation)
-                        if (CHIARELLA in vm.byPkg) {
-                            Divider()
-                            Toggle("Chiarella", "Avvia o metti in pausa i suoni; tieni premuto per aprirla", p.showChiarella, p::saveShowChiarella)
+                        Toggle("Money", "Nuova spesa con un tocco; tieni premuto per aprirla", p.showMoney, p::saveShowMoney)
+                    }
+                    if (GEMINI in vm.byPkg) {
+                        Divider()
+                        Toggle("Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
+                    }
+                    if (CLAUDE in vm.byPkg) {
+                        Divider()
+                        Toggle("Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
+                    }
+                    if (HOMMATERIAL in vm.byPkg) {
+                        Divider()
+                        Toggle("Assistente hommaterial", "Apri il pannello vocale di hommaterial con un tocco, anche se l'assistente predefinito è un altro", p.showHommaterial, p::saveShowHommaterial)
+                    }
+                    if (DUEFFE_HOME in vm.byPkg) {
+                        Divider()
+                        Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
+                    }
+                    // Le app scelte dall'utente, con l'icona monocromatica che avranno in Home.
+                    p.quickApps.filter { it in vm.byPkg }.forEach { pkg ->
+                        Divider()
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { MonoAppIcon(vm, pkg, 20.dp) }
+                            Spacer(Modifier.width(14.dp))
+                            Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                            Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
+                                modifier = Modifier.clip(CircleShape).pressable { p.saveQuickApps(p.quickApps - pkg) }.padding(10.dp))
                         }
-                        if (MONEY in vm.byPkg) {
-                            Divider()
-                            Toggle("Money", "Nuova spesa con un tocco; tieni premuto per aprirla", p.showMoney, p::saveShowMoney)
+                    }
+                    p.quickLinks.forEach { link ->
+                        Divider()
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { LinkInitial(link.name) }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(link.name, style = MaterialTheme.typography.titleMedium, color = K.Paper)
+                                Text(link.url, style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                            Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
+                                modifier = Modifier.clip(CircleShape).pressable { p.saveQuickLinks(p.quickLinks - link) }.padding(10.dp))
                         }
-                        if (GEMINI in vm.byPkg) {
+                    }
+                    Divider()
+                    Row_("Aggiungi un'app", "Un pulsante con l'icona monocromatica dell'app, come nelle notifiche") { vm.quickPickerOpen = true }
+                    Divider()
+                    Row_("Aggiungi un link", "Un sito o una PWA installata: si apre con un tocco") { addingLink = true }
+                    if (addingLink) LinkDialog({ addingLink = false }) { p.saveQuickLinks(p.quickLinks.filterNot { l -> l.url == it.url } + it); addingLink = false }
+                },
+                section("Squadra del cuore", "calcio squadra partita stemmi classifica campionato") { TeamSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } },
+                section("Meteo", "tempo gradi temperatura posizione città previsioni pioggia") { WeatherSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } },
+                section("Intelligenza artificiale", "ai cloudflare workers chiave token account riassunto notifiche agenda illustrata icone tipi") {
+                    val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
+                    Text(
+                        "Il riassunto delle notifiche (swipe in basso nella Home), le risposte rapide e l'agenda illustrata usano Cloudflare Workers AI " +
+                            "con la tua chiave personale. Il testo delle notifiche lascia il telefono solo quando premi «Riassumi»; dell'agenda partono solo i titoli degli impegni nuovi.",
+                        style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (!keys) Row_("Configura l'intelligenza artificiale", "Ti guido passo per passo: pochi minuti, gratis") { aiSetup = true }
+                    else {
+                        Row_("Collegata a Cloudflare", "Account ${p.cfAccount.take(6)}… · tocca per rifare la configurazione", done = true) { aiSetup = true }
+                        Divider()
+                        Row_("Scollega", "Toglie Account ID e token da questo telefono") { p.saveCloudflare("", "") }
+                    }
+                    Divider()
+                    Toggle(
+                        "Agenda illustrata",
+                        if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
+                        else "Un'icona per ogni tipo di impegno e i filtri per tipo. Prima configura l'intelligenza artificiale qui sopra",
+                        p.smartAgenda,
+                    ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
+                },
+                section("Lavoro", "orario turni ferie permesso app personale lavoro") { WorkSettings(vm) },
+                section("Risposte rapide", "rispondi frasi messaggi notifiche chat ai") {
+                    Toggle(
+                        "Tasto Rispondi",
+                        "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app. Con le chiavi dell'AI, prima ci sono risposte adatte al messaggio",
+                        p.quickReplies, p::saveQuickReplies,
+                    )
+                    AnimatedVisibility(p.quickReplies && vm.aiReady) {
+                        Column {
                             Divider()
-                            Toggle("Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
+                            Toggle(
+                                "Solo risposte dell'AI",
+                                "Niente frasi preimpostate: solo le risposte scritte sul momento per quel messaggio. Se l'AI non risponde, tornano le frasi",
+                                p.aiRepliesOnly, p::saveAiRepliesOnly,
+                            )
                         }
-                        if (CLAUDE in vm.byPkg) {
-                            Divider()
-                            Toggle("Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
+                    }
+                    AnimatedVisibility(p.quickReplies && !(vm.aiReady && p.aiRepliesOnly)) {
+                        Column {
+                            var text by remember { mutableStateOf(p.replyPhrases.joinToString("\n")) }
+                            val dirty = text.lines().map { it.trim() }.filter { it.isNotEmpty() } != p.replyPhrases
+                            Spacer(Modifier.height(8.dp))
+                            Label("Frasi, una per riga")
+                            PhrasesBox(text) { text = it }
+                            Spacer(Modifier.height(14.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                PillButton(if (dirty) "Salva" else "Salvate", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
+                                    p.saveReplyPhrases(text.lines())
+                                    if (p.replyPhrases.isEmpty()) p.saveReplyPhrases(app.kanso.data.Prefs.DEFAULT_PHRASES)
+                                    text = p.replyPhrases.joinToString("\n")
+                                }
+                                PillButton("Predefinite", filled = false) { text = app.kanso.data.Prefs.DEFAULT_PHRASES.joinToString("\n") }
+                            }
                         }
-                        if (HOMMATERIAL in vm.byPkg) {
-                            Divider()
-                            Toggle("Assistente hommaterial", "Apri il pannello vocale di hommaterial con un tocco, anche se l'assistente predefinito è un altro", p.showHommaterial, p::saveShowHommaterial)
-                        }
-                        if (DUEFFE_HOME in vm.byPkg) {
-                            Divider()
-                            Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
-                        }
-                        // Le app scelte dall'utente, con l'icona monocromatica che avranno in Home.
-                        p.quickApps.filter { it in vm.byPkg }.forEach { pkg ->
+                    }
+                },
+                section("Blocco app", "pin impronta volto biometria sicurezza sblocco") {
+                    Toggle(
+                        "Blocco app",
+                        "Le app scelte qui sotto si aprono da Kanso solo col PIN di Kanso o con impronta o volto",
+                        p.appLock,
+                    ) { on -> if (on && !p.hasPin) { pinForApps = true; settingPin = true } else p.saveAppLock(on) }
+                    if (p.appLock) {
+                        Divider()
+                        Toggle("Impronta o volto", "Sblocca con la biometria del telefono; il PIN resta sempre valido", p.appLockBiometric, p::saveAppLockBiometric)
+                        p.lockedApps.filter { it in vm.byPkg }.forEach { pkg ->
                             Divider()
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { MonoAppIcon(vm, pkg, 20.dp) }
+                                AppIcon(vm.appsRepo, pkg, 40.dp)
                                 Spacer(Modifier.width(14.dp))
                                 Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
                                 Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
-                                    modifier = Modifier.clip(CircleShape).pressable { p.saveQuickApps(p.quickApps - pkg) }.padding(10.dp))
-                            }
-                        }
-                        p.quickLinks.forEach { link ->
-                            Divider()
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { LinkInitial(link.name) }
-                                Spacer(Modifier.width(14.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(link.name, style = MaterialTheme.typography.titleMedium, color = K.Paper)
-                                    Text(link.url, style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                }
-                                Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
-                                    modifier = Modifier.clip(CircleShape).pressable { p.saveQuickLinks(p.quickLinks - link) }.padding(10.dp))
+                                    modifier = Modifier.clip(CircleShape).pressable { p.saveLockedApps(p.lockedApps - pkg) }.padding(10.dp))
                             }
                         }
                         Divider()
-                        Row_("Aggiungi un'app", "Un pulsante con l'icona monocromatica dell'app, come nelle notifiche") { vm.quickPickerOpen = true }
-                        Divider()
-                        Row_("Aggiungi un link", "Un sito o una PWA installata: si apre con un tocco") { addingLink = true }
-                        if (addingLink) LinkDialog({ addingLink = false }) { p.saveQuickLinks(p.quickLinks.filterNot { l -> l.url == it.url } + it); addingLink = false }
+                        Row_("Blocca un'app", "Si apre da Home, ricerca e pulsanti rapidi solo dopo lo sblocco") { vm.lockPickerOpen = true }
+                        Row_("Cambia PIN", "Il PIN di Kanso che sblocca le app bloccate") { settingPin = true }
                     }
                 },
-                {
-                    Section("Squadra del cuore") { TeamSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } }
-                },
-                {
-                    Section("Meteo") { WeatherSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } }
-                },
-                {
-                    Section("Intelligenza artificiale") {
-                        val keys = p.cfAccount.isNotBlank() && p.cfToken.isNotBlank()
-                        Text(
-                            "Il riassunto delle notifiche (swipe in basso nella Home), le risposte rapide e l'agenda illustrata usano Cloudflare Workers AI " +
-                                "con la tua chiave personale. Il testo delle notifiche lascia il telefono solo quando premi «Riassumi»; dell'agenda partono solo i titoli degli impegni nuovi.",
-                            style = MaterialTheme.typography.bodyMedium, color = K.Muted,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        if (!keys) Row_("Configura l'intelligenza artificiale", "Ti guido passo per passo: pochi minuti, gratis") { aiSetup = true }
-                        else {
-                            Row_("Collegata a Cloudflare", "Account ${p.cfAccount.take(6)}… · tocca per rifare la configurazione", done = true) { aiSetup = true }
-                            Divider()
-                            Row_("Scollega", "Toglie Account ID e token da questo telefono") { p.saveCloudflare("", "") }
-                        }
-                        Divider()
-                        Toggle(
-                            "Agenda illustrata",
-                            if (keys) "Un'icona per ogni tipo di impegno (compleanni, lavoro, sport…) e i filtri per tipo. Spenta: l'agenda classica"
-                            else "Un'icona per ogni tipo di impegno e i filtri per tipo. Prima configura l'intelligenza artificiale qui sopra",
-                            p.smartAgenda,
-                        ) { on -> p.saveSmartAgenda(on); if (on) vm.refreshAgenda() }
+                section("Backup e server di casa", "esporta importa file json casaos server sincronizzazione collega scollega link") { BackupSettings() },
+                section("Launcher e permessi", "home predefinito launcher dati utilizzo tempo schermo sblocchi lettura notifiche presentazione permessi") {
+                    Row_(
+                        "Kanso come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
+                        onClick = requestHome,
+                    )
+                    Divider()
+                    Row_("Dati di utilizzo", "Tempo schermo e sblocchi", done = vm.hasUsageAccess) {
+                        vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    }
+                    Divider()
+                    // I numeri sui riquadri, il riassunto e timer e cronometro vengono tutti dalle notifiche nel pannello.
+                    Row_("Lettura notifiche", "Numeri dei non letti, riassunto, timer e cronometro in Home", done = vm.hasNotificationAccess) {
+                        vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
+                    Divider()
+                    Row_("Rivedi la presentazione", "Le schede del primo avvio") {
+                        vm.settingsOpen = false; p.saveOnboarded(false)
                     }
                 },
-                {
-                    Section("Lavoro") { WorkSettings(vm) }
-                },
-                {
-                    Section("Risposte rapide") {
-                        Toggle(
-                            "Tasto Rispondi",
-                            "Nel riassunto delle notifiche (swipe in basso nella Home): rispondi ai messaggi con una frase pronta, senza aprire l'app. Con le chiavi dell'AI, prima ci sono risposte adatte al messaggio",
-                            p.quickReplies, p::saveQuickReplies,
-                        )
-                        AnimatedVisibility(p.quickReplies && vm.aiReady) {
-                            Column {
-                                Divider()
-                                Toggle(
-                                    "Solo risposte dell'AI",
-                                    "Niente frasi preimpostate: solo le risposte scritte sul momento per quel messaggio. Se l'AI non risponde, tornano le frasi",
-                                    p.aiRepliesOnly, p::saveAiRepliesOnly,
-                                )
-                            }
-                        }
-                        AnimatedVisibility(p.quickReplies && !(vm.aiReady && p.aiRepliesOnly)) {
-                            Column {
-                                var text by remember { mutableStateOf(p.replyPhrases.joinToString("\n")) }
-                                val dirty = text.lines().map { it.trim() }.filter { it.isNotEmpty() } != p.replyPhrases
-                                Spacer(Modifier.height(8.dp))
-                                Label("Frasi, una per riga")
-                                PhrasesBox(text) { text = it }
-                                Spacer(Modifier.height(14.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    PillButton(if (dirty) "Salva" else "Salvate", enabled = dirty, icon = if (dirty) null else Icons.Rounded.Check) {
-                                        p.saveReplyPhrases(text.lines())
-                                        if (p.replyPhrases.isEmpty()) p.saveReplyPhrases(app.kanso.data.Prefs.DEFAULT_PHRASES)
-                                        text = p.replyPhrases.joinToString("\n")
-                                    }
-                                    PillButton("Predefinite", filled = false) { text = app.kanso.data.Prefs.DEFAULT_PHRASES.joinToString("\n") }
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    Section("Blocco app") {
-                        Toggle(
-                            "Blocco app",
-                            "Le app scelte qui sotto si aprono da Kanso solo col PIN di Kanso o con impronta o volto",
-                            p.appLock,
-                        ) { on -> if (on && !p.hasPin) { pinForApps = true; settingPin = true } else p.saveAppLock(on) }
-                        if (p.appLock) {
-                            Divider()
-                            Toggle("Impronta o volto", "Sblocca con la biometria del telefono; il PIN resta sempre valido", p.appLockBiometric, p::saveAppLockBiometric)
-                            p.lockedApps.filter { it in vm.byPkg }.forEach { pkg ->
-                                Divider()
-                                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    AppIcon(vm.appsRepo, pkg, 40.dp)
-                                    Spacer(Modifier.width(14.dp))
-                                    Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
-                                    Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
-                                        modifier = Modifier.clip(CircleShape).pressable { p.saveLockedApps(p.lockedApps - pkg) }.padding(10.dp))
-                                }
-                            }
-                            Divider()
-                            Row_("Blocca un'app", "Si apre da Home, ricerca e pulsanti rapidi solo dopo lo sblocco") { vm.lockPickerOpen = true }
-                            Row_("Cambia PIN", "Il PIN di Kanso che sblocca le app bloccate") { settingPin = true }
-                        }
-                    }
-                },
-                {
-                    Section("Backup e server di casa") { BackupSettings() }
-                },
-                {
-                    Section("Launcher e permessi") {
-                        Row_(
-                            "Kanso come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
-                            onClick = requestHome,
-                        )
-                        Divider()
-                        Row_("Dati di utilizzo", "Tempo schermo e sblocchi", done = vm.hasUsageAccess) {
-                            vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                        }
-                        Divider()
-                        // I numeri sui riquadri, il riassunto e timer e cronometro vengono tutti dalle notifiche nel pannello.
-                        Row_("Lettura notifiche", "Numeri dei non letti, riassunto, timer e cronometro in Home", done = vm.hasNotificationAccess) {
-                            vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                        }
-                        Divider()
-                        Row_("Rivedi la presentazione", "Le schede del primo avvio") {
-                            vm.settingsOpen = false; p.saveOnboarded(false)
-                        }
-                    }
-                },
-            ))
+            )
+            if (shown.isEmpty()) Text(
+                "Nessuna impostazione per «${query.trim()}»", style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            TwoColumns(shown)
 
             Text(
                 "Kanso ${BuildConfig.VERSION_NAME} · open source · nessun tracciamento",
@@ -363,13 +362,28 @@ private fun PinSetup(onCancel: () -> Unit, onDone: (String) -> Unit) {
     }
 }
 
+/** Una sezione che si apre e si chiude toccandone il titolo. */
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, expanded: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
     KCard {
         Column {
-            Eyebrow(title)
-            Spacer(Modifier.height(14.dp))
-            content()
+            Row(
+                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).pressable(pressedScale = 0.98f, onClick = onToggle),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    when { K.metro -> title.lowercase(); K.nothing -> title.uppercase(); else -> title },
+                    style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f),
+                )
+                Icon(Icons.Rounded.KeyboardArrowDown, if (expanded) "Chiudi" else "Apri", Modifier.rotate(turn), tint = K.Muted)
+            }
+            AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column {
+                    Spacer(Modifier.height(14.dp))
+                    content()
+                }
+            }
         }
     }
 }
