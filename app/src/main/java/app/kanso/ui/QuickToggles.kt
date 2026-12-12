@@ -230,6 +230,23 @@ fun MonoAppIcon(vm: KansoViewModel, pkg: String, size: androidx.compose.ui.unit.
 
 /** Un pulsante rapido scelto dall'utente: l'icona monocromatica dell'app, come nelle notifiche; un tocco la apre. */
 @Composable
+fun LinkQuickButton(vm: KansoViewModel, link: app.kanso.data.QuickLink) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(44.dp).then(
+            if (K.metro) Modifier.border(2.dp, K.Paper, androidx.compose.foundation.shape.CircleShape)
+            else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
+        ).pressable { vm.view(android.net.Uri.parse(link.url)) },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { LinkInitial(link.name) }
+}
+
+/** L'iniziale del nome di un link, al posto dell'icona monocromatica delle app. */
+@Composable
+fun LinkInitial(name: String) = androidx.compose.material3.Text(
+    name.trim().take(1).uppercase(), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = K.Paper,
+)
+
+@Composable
 fun AppQuickButton(vm: KansoViewModel, pkg: String) {
     androidx.compose.foundation.layout.Box(
         Modifier.size(44.dp).then(

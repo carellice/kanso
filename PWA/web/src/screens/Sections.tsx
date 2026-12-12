@@ -334,7 +334,7 @@ function ShiftCard({ day, shifts, onDismiss }: { day: number; shifts: Map<number
 }
 
 /** Un'app scelta (pulsanti rapidi, blocco, lavoro): l'iniziale, il nome e «Togli». */
-export function AppRow({ label, onRemove, circle }: { label: string; onRemove: () => void; circle?: boolean }) {
+export function AppRow({ label, onRemove, circle, detail }: { label: string; onRemove: () => void; circle?: boolean; detail?: string }) {
   const l = useLook()
   return (
     <div className="row" style={{ padding: '6px 0', gap: 14 }}>
@@ -343,7 +343,12 @@ export function AppRow({ label, onRemove, circle }: { label: string; onRemove: (
           <span className="t-tm">{(label.trim()[0] ?? '?').toUpperCase()}</span>
         </div>
       ) : <AppBadge label={label} />}
-      <div className="t-tm grow">{label}</div>
+      {detail ? (
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="t-tm">{label}</div>
+          <div className="t-lm muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{detail}</div>
+        </div>
+      ) : <div className="t-tm grow">{label}</div>}
       <Pressable onClick={onRemove} style={{ padding: 10, borderRadius: 9999 }}>
         <span className="t-ll" style={{ color: argb(l.c.Alert) }}>Togli</span>
       </Pressable>

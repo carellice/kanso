@@ -21,7 +21,7 @@ const TYPES: Record<string, Tagged[0]> = {
   showGemini: 'b', showClaude: 'b', showHommaterial: 'b', showTeam: 'b', teamInDay: 'b', showWeather: 'b', weatherAuto: 'b', showDueffeHome: 'b',
   showBirthdays: 'b', smartAgenda: 'b', showTodayEvents: 'b', quickReplies: 'b', aiRepliesOnly: 'b', landscape: 'b',
   doubleTapLock: 'b', appLock: 'b', appLockBiometric: 'b', onboarded: 'b',
-  tiles: 't', quickApps: 't', teamId: 't', teamName: 't', teamBadge: 't', weatherPlace: 't', weatherLat: 't', weatherLon: 't',
+  tiles: 't', quickApps: 't', quickLinks: 't', teamId: 't', teamName: 't', teamBadge: 't', weatherPlace: 't', weatherLat: 't', weatherLon: 't',
   replyPhrases: 't', agendaView: 't', slotApps: 't', style: 't', theme: 't', lockedApps: 't', cfAccount: 't', cfToken: 't',
   workTiles: 't', workMode: 't', shifts: 't', pinSalt: 't', pinHash: 't',
   workDays: 'i', workStart: 'i', workEnd: 'i',
@@ -36,6 +36,23 @@ export const str = (p: Prefs, key: string, def = '') => (typeof raw(p, key) === 
 export const num = (p: Prefs, key: string, def: number) => (typeof raw(p, key) === 'number' ? (raw(p, key) as number) : def)
 /** Liste salvate come testo separato da virgole (tiles, quickApps, lockedApps, workTiles). */
 export const list = (p: Prefs, key: string) => str(p, key).split(',').filter((s) => s.trim() !== '')
+
+/** I link dei pulsanti rapidi (siti e PWA), come QuickLink in Prefs.kt: JSON [{name, url}]. */
+export type QuickLink = { name: string; url: string }
+export function quickLinks(p: Prefs): QuickLink[] {
+  try {
+    const a = JSON.parse(str(p, 'quickLinks', '[]'))
+    return Array.isArray(a) ? a.filter((l) => typeof l?.name === 'string' && typeof l?.url === 'string') : []
+  } catch { return [] }
+}
+
+/** L'indirizzo completo, con https:// se manca lo schema; null se non sembra un indirizzo (come linkUrl in Settings.kt). */
+export function linkUrl(text: string): string | null {
+  const t = text.trim()
+  if (!t || /\s/.test(t)) return null
+  const full = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(t) ? t : `https://${t}`
+  try { return new URL(full).hostname ? full : null } catch { return null }
+}
 
 /** Il valore con il tipo che Kanso si aspetta per [key]. */
 export function tagged(key: string, value: boolean | number | string): Tagged {

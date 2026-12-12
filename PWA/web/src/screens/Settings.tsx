@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api.ts'
-import { bool, DEFAULT_PHRASES, emptyConfig, list, replyPhrases, str, STYLES, styleOf, THEMES, themeOf, type KansoConfig } from '../lib/config.ts'
+import { bool, DEFAULT_PHRASES, emptyConfig, linkUrl, list, quickLinks, replyPhrases, str, STYLES, styleOf, THEMES, themeOf, type KansoConfig } from '../lib/config.ts'
 import { navigate } from '../lib/nav.ts'
 import { forgetUser, replaceConfig, resetSync, setPref, setPrefs, usePrefs, useStore } from '../lib/store.ts'
 import { argb, tween, useLook } from '../lib/theme.ts'
@@ -38,6 +38,7 @@ export function Settings({ username, version }: { username: string; version: str
   const has = (pkg: string) => apps.some((a) => a.pkg === pkg)
   const label = (pkg: string) => apps.find((a) => a.pkg === pkg)?.label ?? pkg
   const [aiSetup, setAiSetup] = useState(false)
+  const [addingLink, setAddingLink] = useState(false)
   const [settingPin, setSettingPin] = useState<'apps' | 'change' | null>(null)
   const keys = !!str(p, 'cfAccount') && !!str(p, 'cfToken')
   const style = styleOf(p)
@@ -92,8 +93,22 @@ export function Settings({ username, version }: { username: string; version: str
             <AppRow circle label={label(pkg)} onRemove={() => setPref('quickApps', list(p, 'quickApps').filter((x) => x !== pkg).join(','))} />
           </div>
         ))}
+        {quickLinks(p).map((link) => (
+          <div key={link.url}>
+            <Divider />
+            <AppRow circle label={link.name} detail={link.url} onRemove={() => setPref('quickLinks', JSON.stringify(quickLinks(p).filter((x) => x.url !== link.url)))} />
+          </div>
+        ))}
         <Divider />
         <NavRow title="Aggiungi un'app" subtitle="Un pulsante con l'icona monocromatica dell'app, come nelle notifiche" onClick={() => navigate('picker', { kind: 'quick' })} />
+        <Divider />
+        <NavRow title="Aggiungi un link" subtitle="Un sito o una PWA installata: si apre con un tocco" onClick={() => setAddingLink(true)} />
+        <ModalCard open={addingLink} onDismiss={() => setAddingLink(false)}>
+          {addingLink && <LinkCard onDismiss={() => setAddingLink(false)} onAdd={(link) => {
+            setPref('quickLinks', JSON.stringify([...quickLinks(p).filter((x) => x.url !== link.url), link]))
+            setAddingLink(false)
+          }} />}
+        </ModalCard>
       </>
     )],
     ['Squadra del cuore', <TeamSettings p={p} />],
@@ -480,5 +495,26 @@ function AiSetup({ open, onClose }: { open: boolean; onClose: () => void }) {
         </div>
       </div>
     </ModalCard>
+  )
+}
+
+/** Nuovo link per i pulsanti rapidi: nome e indirizzo (LinkDialog in Settings.kt). */
+function LinkCard({ onDismiss, onAdd }: { onDismiss: () => void; onAdd: (link: { name: string; url: string }) => void }) {
+  const [name, setName] = useState('')
+  const [url, setUrl] = useState('')
+  const full = linkUrl(url)
+  const ok = name.trim() !== '' && full != null
+  const add = () => { if (ok) onAdd({ name: name.trim(), url: full }) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="t-hm">Nuovo link</div>
+      <Muted>Se l'indirizzo è di una PWA installata sul telefono, si apre la PWA; altrimenti il browser.</Muted>
+      <FieldBox value={name} onChange={setName} placeholder="Nome" />
+      <FieldBox value={url} onChange={(v) => setUrl(v.trim())} placeholder="Indirizzo, ad esempio money.casa.lan" onEnter={add} />
+      <div className="row" style={{ gap: 10 }}>
+        <PillButton text="Aggiungi" enabled={ok} onClick={add} />
+        <PillButton text="Annulla" filled={false} onClick={onDismiss} />
+      </div>
+    </div>
   )
 }

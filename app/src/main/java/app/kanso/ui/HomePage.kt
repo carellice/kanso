@@ -126,7 +126,7 @@ fun HomePage(vm: KansoViewModel) {
     // Il logo Dueffe sta da solo nell'angolo in alto a destra: il resto scende quanto basta per lasciarlo staccato.
     val logo = dueffe && !vm.editing
     val quickApps = vm.prefs.quickApps.filter { it in vm.byPkg }
-    val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || assistant || quickApps.isNotEmpty()
+    val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || assistant || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
     val toggles = anyToggle && !landscape
     // Lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
@@ -268,6 +268,7 @@ private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean,
         if (claude) ClaudeButton(vm)
         if (assistant) HommaterialButton(vm)
         vm.prefs.quickApps.filter { it in vm.byPkg }.forEach { key(it) { AppQuickButton(vm, it) } }
+        vm.prefs.quickLinks.forEach { key(it.url) { LinkQuickButton(vm, it) } }
     } }
 }
 

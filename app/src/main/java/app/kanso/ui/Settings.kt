@@ -72,6 +72,7 @@ fun SettingsSheet(vm: KansoViewModel) {
     val p = vm.prefs
     var settingPin by remember { mutableStateOf(false) }
     var aiSetup by remember { mutableStateOf(false) }
+    var addingLink by remember { mutableStateOf(false) }
     /** Il PIN si sta impostando per accendere il blocco app, non solo per cambiarlo. */
     var pinForApps by remember { mutableStateOf(false) }
     val isHome = rememberIsHome(vm)
@@ -188,8 +189,24 @@ fun SettingsSheet(vm: KansoViewModel) {
                                     modifier = Modifier.clip(CircleShape).pressable { p.saveQuickApps(p.quickApps - pkg) }.padding(10.dp))
                             }
                         }
+                        p.quickLinks.forEach { link ->
+                            Divider()
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { LinkInitial(link.name) }
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(link.name, style = MaterialTheme.typography.titleMedium, color = K.Paper)
+                                    Text(link.url, style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                                Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
+                                    modifier = Modifier.clip(CircleShape).pressable { p.saveQuickLinks(p.quickLinks - link) }.padding(10.dp))
+                            }
+                        }
                         Divider()
                         Row_("Aggiungi un'app", "Un pulsante con l'icona monocromatica dell'app, come nelle notifiche") { vm.quickPickerOpen = true }
+                        Divider()
+                        Row_("Aggiungi un link", "Un sito o una PWA installata: si apre con un tocco") { addingLink = true }
+                        if (addingLink) LinkDialog({ addingLink = false }) { p.saveQuickLinks(p.quickLinks.filterNot { l -> l.url == it.url } + it); addingLink = false }
                     }
                 },
                 {
@@ -478,6 +495,33 @@ internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> 
 
 /** Esporta e importa tutta la configurazione in un file, e la tiene sincronizzata col server di casa (CasaOS). */
 /** Campo su più righe per le frasi delle risposte rapide, con l'aspetto di [FieldBox]. */
+@Composable
+private fun LinkDialog(onDismiss: () -> Unit, onAdd: (app.kanso.data.QuickLink) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    val full = linkUrl(url)
+    ModalCard(onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Nuovo link", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
+            Text("Se l'indirizzo è di una PWA installata, si apre la PWA; altrimenti il browser.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+            FieldBox(name, { name = it }, "Nome")
+            FieldBox(url, { url = it.trim() }, "Indirizzo, ad esempio money.casa.lan")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Aggiungi", enabled = name.isNotBlank() && full != null) { full?.let { onAdd(app.kanso.data.QuickLink(name.trim(), it)) } }
+                PillButton("Annulla", filled = false, onClick = onDismiss)
+            }
+        }
+    }
+}
+
+/** L'indirizzo completo, con https:// se manca lo schema; null se non sembra un indirizzo. */
+internal fun linkUrl(text: String): String? {
+    val t = text.trim()
+    if (t.isEmpty() || t.any { it.isWhitespace() }) return null
+    val full = if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(t)) t else "https://$t"
+    return full.takeIf { android.net.Uri.parse(it).host?.isNotBlank() == true }
+}
+
 @Composable
 private fun PhrasesBox(value: String, onChange: (String) -> Unit) {
     Box(Modifier.fillMaxWidth().skin(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), K.SurfaceHigh, inset = true).padding(horizontal = 18.dp, vertical = 16.dp)) {

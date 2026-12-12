@@ -39,6 +39,8 @@ class Prefs(context: Context) {
     var showHommaterial by mutableStateOf(sp.getBoolean("showHommaterial", false)); private set
     /** App scelte dall'utente come pulsanti rapidi in Home, in ordine, con la loro icona monocromatica. */
     var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
+    /** Link scelti dall'utente come pulsanti rapidi in Home (siti e PWA installate), dopo le app: JSON [{name, url}]. */
+    var quickLinks by mutableStateOf(parseLinks(sp.getString("quickLinks", "")!!)); private set
     /** Squadra del cuore (TheSportsDB): la prossima partita nell'agenda, se acceso. */
     var showTeam by mutableStateOf(sp.getBoolean("showTeam", false)); private set
     /** La partita tra gli impegni del suo giorno, invece che in cima all'agenda. */
@@ -157,6 +159,10 @@ class Prefs(context: Context) {
     fun saveShowGemini(v: Boolean) { showGemini = v; sp.edit().putBoolean("showGemini", v).apply() }
     fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
     fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
+    fun saveQuickLinks(list: List<QuickLink>) {
+        quickLinks = list
+        sp.edit().putString("quickLinks", org.json.JSONArray(list.map { org.json.JSONObject().put("name", it.name).put("url", it.url) }).toString()).apply()
+    }
     fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
     fun saveShowTeam(v: Boolean) { showTeam = v; sp.edit().putBoolean("showTeam", v).apply() }
     fun saveTeamInDay(v: Boolean) { teamInDay = v; sp.edit().putBoolean("teamInDay", v).apply() }
@@ -253,3 +259,11 @@ class Prefs(context: Context) {
         val DEFAULT_PHRASES = listOf("Ok", "Arrivo", "Ora non posso, ti scrivo dopo", "Ti richiamo più tardi", "Grazie!")
     }
 }
+
+/** Un pulsante rapido che apre un indirizzo: se è di una PWA installata, Android apre la PWA. */
+data class QuickLink(val name: String, val url: String)
+
+private fun parseLinks(text: String): List<QuickLink> = runCatching {
+    val a = org.json.JSONArray(text)
+    (0 until a.length()).map { a.getJSONObject(it) }.map { QuickLink(it.getString("name"), it.getString("url")) }
+}.getOrDefault(emptyList())
