@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -86,6 +87,8 @@ fun Modifier.pressable(onLongClick: (() -> Unit)? = null, pressedScale: Float = 
     val scale by animateFloatAsState(if (pressed) pressedScale else 1f, Motion.press(), label = "press")
     val tilt by animateFloatAsState(if (pressed && K.metro) 1f else 0f, tween(if (pressed) 90 else 220), label = "tilt")
     val haptic = LocalHapticFeedback.current
+    // Vibrazione al tocco come i tasti di sistema: Android la dà solo se è attiva nelle impostazioni del telefono.
+    LaunchedEffect(pressed) { if (pressed) haptic.performHapticFeedback(HapticFeedbackType.VirtualKey) }
     return this
         .graphicsLayer {
             scaleX = scale; scaleY = scale
