@@ -75,7 +75,7 @@ fun AwarenessPage(vm: KansoViewModel) {
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .sideInsetsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = readableSide()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val date = remember { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date()) }

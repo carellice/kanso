@@ -205,10 +205,11 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     // In cima se non va nel giorno, o se nell'elenco il suo giorno è oltre i giorni mostrati.
     val matchOnTop = match != null && (matchDay == null || (view == AgendaView.LIST && shown == null && matchDay !in days))
 
+    val side = readableSide()
     LazyColumn(
         Modifier.fillMaxSize().sideInsetsPadding(),
         state = list,
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(start = side, end = side, bottom = 100.dp),
     ) {
         item {
             Box(Modifier.statusBarsPadding()) {

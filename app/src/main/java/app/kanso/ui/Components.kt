@@ -241,6 +241,14 @@ fun Modifier.sideInsetsPadding() = windowInsetsPadding(
     WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
 )
 
+/**
+ * Il margine di lato che tiene il contenuto a una larghezza comoda da leggere: su tablet e in orizzontale
+ * il resto va ai lati, invece di stirare widget e impegni da un bordo all'altro.
+ */
+@Composable
+fun readableSide(min: Dp = 24.dp): Dp =
+    maxOf(min, (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 680.dp) / 2)
+
 /** In verticale una sotto l'altra; in orizzontale su due colonne, la prima metà a sinistra e il resto a destra. */
 @Composable
 fun TwoColumns(items: List<@Composable () -> Unit>, spacing: Dp = 14.dp) {
