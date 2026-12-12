@@ -28,6 +28,7 @@ import app.kanso.data.DayUsage
 import app.kanso.data.EventKind
 import app.kanso.data.EventKinds
 import app.kanso.data.NoteStore
+import app.kanso.data.Reminders
 import app.kanso.data.NotificationCollector
 import app.kanso.data.Chrono
 import app.kanso.data.Prefs
@@ -241,8 +242,39 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAgenda() = viewModelScope.launch {
         hasCalendarAccess = ctx.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        agenda = if (hasCalendarAccess) app.kanso.data.loadAgenda(ctx, AGENDA_DAYS) else emptyList()
-        classify(agenda.map { it.title })
+        reminders = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Reminders.read(ctx) }
+        calendarAgenda = if (hasCalendarAccess) app.kanso.data.loadAgenda(ctx, AGENDA_DAYS) else emptyList()
+        val today = java.time.LocalDate.now()
+        recentEvents = if (hasCalendarAccess) app.kanso.data.loadRange(ctx, today.minusDays(Reminders.LOOKBACK_DAYS), today.plusDays(1)) else emptyList()
+        mergeAgenda()
+        classify((agenda + recentEvents).map { it.title }.distinct())
+    }
+
+    /** Gli impegni del calendario più i promemoria rimandati che non sono ancora all'ora nuova. */
+    private var calendarAgenda = emptyList<app.kanso.data.AgendaEvent>()
+    private fun mergeAgenda() {
+        val now = System.currentTimeMillis()
+        val later = reminders.snoozed.filter { (key, e) -> key !in reminders.done && e.begin > now }.values
+        agenda = (calendarAgenda + later).sortedWith(compareBy({ it.day }, { !it.allDay }, { it.begin }))
+    }
+
+    /** Promemoria: segni, fatti e rimandati (vedi [Reminders]). */
+    var reminders by mutableStateOf(Reminders()); private set
+    /** Impegni degli ultimi giorni, per trovare i promemoria passati e non fatti. */
+    private var recentEvents by mutableStateOf<List<app.kanso.data.AgendaEvent>>(emptyList())
+    fun pendingReminders(now: Long) = Reminders.pending(reminders, recentEvents, ::kindOf, now)
+    fun isReminder(e: app.kanso.data.AgendaEvent) = reminders.isReminder(e.title, kindOf(e))
+    /** Segna un impegno e i simili come promemoria (true) o impegno (false); null torna alla scelta automatica. */
+    fun markReminder(title: String, reminder: Boolean?) = updateReminders { Reminders.mark(it, title, reminder) }
+    fun reminderDone(key: String) = updateReminders { it.copy(done = it.done + (key to System.currentTimeMillis())) }
+    fun snoozeReminder(key: String, e: app.kanso.data.AgendaEvent, due: Long) = updateReminders {
+        it.copy(snoozed = it.snoozed + (key to e.copy(begin = due, end = due, allDay = false, day = app.kanso.data.dayKey(due, false))))
+    }
+    private fun updateReminders(change: (Reminders) -> Reminders) = viewModelScope.launch {
+        reminders = change(reminders)
+        mergeAgenda()
+        val r = reminders
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Reminders.write(ctx, r) }
     }
 
     /** Chiede all'AI il tipo dei titoli mai visti (agenda illustrata); uno alla volta, per non mandarli due volte. */

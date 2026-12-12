@@ -72,6 +72,8 @@ import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.Pets
@@ -153,6 +155,8 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     var picked by remember { mutableStateOf<Int?>(null) }
     /** Gli impegni passati del periodo, nella loro sezione: si vedono solo se richiesti. */
     var showPast by remember { mutableStateOf(false) }
+    /** Il promemoria da rimandare: la sua chiave e l'impegno. */
+    var snoozing by remember { mutableStateOf<Pair<String, AgendaEvent>?>(null) }
     val view = vm.prefs.agendaView
     // Arrivando sulla pagina gli impegni si rileggono; uscendo si torna in cima, a oggi e senza filtro.
     LaunchedEffect(active) { if (active) vm.refreshAgenda() else { list.scrollToItem(0); filter = null; offset = 0; picked = null; showPast = false } }
@@ -219,6 +223,9 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
         }
         item { NavigateButtons(vm) }
+        // I promemoria passati e non fatti restano qui finché non si segnano fatti o si rimandano.
+        val pending = vm.pendingReminders(now)
+        if (vm.hasCalendarAccess && pending.isNotEmpty()) item(key = "todo") { TodoCard(vm, pending) { snoozing = it } }
         if (matchOnTop) item(key = "match") { MatchCard(vm) { vm.teamOpen = true } }
         if (vm.hasCalendarAccess) item(key = "views") {
             Box(Modifier.padding(bottom = 8.dp)) {
@@ -275,6 +282,77 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
                 item(key = "pastToggle") { PastToggle(pastCount, showPast) { showPast = !showPast } }
                 if (showPast) dayItems(pastByDay.keys.toList(), pastByDay, "past")
             }
+        }
+    }
+    snoozing?.let { (key, e) -> SnoozeSheet(e, { snoozing = null }) { due -> vm.snoozeReminder(key, e, due); snoozing = null } }
+}
+
+/** I promemoria scaduti e non fatti: per ognuno «Fatto» o «Rimanda». */
+@Composable
+private fun TodoCard(vm: KansoViewModel, pending: List<Pair<String, AgendaEvent>>, onSnooze: (Pair<String, AgendaEvent>) -> Unit) {
+    KCard(Modifier.padding(bottom = 12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(20.dp), tint = K.Shu)
+                Spacer(Modifier.width(10.dp))
+                Text("Da fare", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = K.Paper)
+                Text(if (pending.size == 1) "1 promemoria" else "${pending.size} promemoria", style = MaterialTheme.typography.labelMedium, color = K.Faint)
+            }
+            pending.forEach { item ->
+                val (key, e) = item
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(dueLabel(e), style = MaterialTheme.typography.labelMedium, color = K.Muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton("Fatto", icon = Icons.Rounded.Check) { vm.reminderDone(key) }
+                        PillButton("Rimanda", filled = false, icon = Icons.Rounded.Snooze) { onSnooze(item) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** «Era per oggi alle 9:00», «Era per ieri», «Era per lunedì 3 alle 18:30». */
+private fun dueLabel(e: AgendaEvent): String {
+    val today = dayKey(System.currentTimeMillis(), false)
+    val day = if (e.allDay) dayKey(e.begin, true) else e.day
+    val date = when (day) {
+        today -> "oggi"
+        key(fromKey(today).minusDays(1)) -> "ieri"
+        else -> SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date(fromKey(day).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
+    }
+    return "Era per $date" + if (e.allDay) "" else " alle ${timeFormat.format(Date(e.begin))}"
+}
+
+/** Quando riproporre un promemoria: scelte pronte, oppure giorno e ora a piacere. */
+@Composable
+private fun SnoozeSheet(e: AgendaEvent, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val now = java.time.LocalDateTime.now()
+    val zone = java.time.ZoneId.systemDefault()
+    fun at(t: java.time.LocalDateTime) = t.atZone(zone).toInstant().toEpochMilli()
+    val choices = buildList {
+        add("Tra un'ora" to at(now.plusHours(1)))
+        if (now.hour < 19) add("Stasera alle 20" to at(now.toLocalDate().atTime(20, 0)))
+        add("Domani alle 9" to at(now.toLocalDate().plusDays(1).atTime(9, 0)))
+        add("Tra una settimana" to at(now.toLocalDate().plusDays(7).atTime(9, 0)))
+    }
+    ModalCard(onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Rimanda", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
+            Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            choices.forEach { (label, due) -> PillButton(label, Modifier.fillMaxWidth(), filled = false) { onPick(due) } }
+            PillButton("Scegli giorno e ora", Modifier.fillMaxWidth(), filled = false, icon = Icons.Rounded.Event) {
+                val start = now.plusDays(1)
+                android.app.DatePickerDialog(context, { _, y, m, d ->
+                    android.app.TimePickerDialog(context, { _, h, min ->
+                        onPick(at(java.time.LocalDateTime.of(y, m + 1, d, h, min)))
+                    }, 9, 0, true).show()
+                }, start.year, start.monthValue - 1, start.dayOfMonth).apply { datePicker.minDate = System.currentTimeMillis() }.show()
+            }
+            PillButton("Annulla", Modifier.fillMaxWidth(), filled = false, onClick = onDismiss)
         }
     }
 }
@@ -502,7 +580,7 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
             if (e.allDay) Text("Tutto il\ngiorno", style = MaterialTheme.typography.labelMedium, color = K.Muted)
             else {
                 Text(timeFormat.format(Date(e.begin)), style = MaterialTheme.typography.titleMedium, color = if (live) K.Shu else K.Paper)
-                Text(timeFormat.format(Date(e.end)), style = MaterialTheme.typography.labelMedium, color = K.Muted)
+                if (e.end > e.begin) Text(timeFormat.format(Date(e.end)), style = MaterialTheme.typography.labelMedium, color = K.Muted)
             }
         }
         Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Color(e.color)))
@@ -512,6 +590,11 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (live) Text("In corso", style = MaterialTheme.typography.labelMedium, color = K.Shu)
+            if (vm.isReminder(e)) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(14.dp), tint = K.Muted)
+                Spacer(Modifier.width(4.dp))
+                Text("Promemoria", style = MaterialTheme.typography.labelMedium, color = K.Muted)
+            }
             if (e.location.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Place, null, Modifier.size(14.dp), tint = K.Muted)
                 Spacer(Modifier.width(4.dp))
@@ -683,11 +766,20 @@ fun KindPicker(vm: KansoViewModel, e: AgendaEvent) {
     val current = vm.kindOf(e)
     ModalCard({ vm.kindPicker = null }) {
         Column {
-            Text("Icona", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
-            Spacer(Modifier.height(4.dp))
             Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Vale anche per gli impegni simili.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+            Text("Le scelte valgono anche per gli impegni simili.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
             Spacer(Modifier.height(16.dp))
+            // Impegno: ci si partecipa e poi passa. Promemoria: finita l'ora resta tra i «Da fare» finché non è fatto.
+            Segmented(listOf("Impegno", "Promemoria"), if (vm.isReminder(e)) 1 else 0) { vm.markReminder(e.title, it == 1) }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (vm.isReminder(e)) "Finita l'ora, resta in cima all'agenda tra i «Da fare» finché non lo segni fatto o lo rimandi."
+                else "Un impegno a cui partecipare: finita l'ora, passa.",
+                style = MaterialTheme.typography.bodySmall, color = K.Muted,
+            )
+            Spacer(Modifier.height(20.dp))
+            Text("Icona", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
+            Spacer(Modifier.height(12.dp))
             EventKind.entries.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     (row + List(4 - row.size) { null }).forEach { kind ->

@@ -17,7 +17,7 @@ import org.json.JSONObject
  */
 object Backup {
     private val PREFS = listOf("kanso", "kanso_calc")
-    private val FILES = listOf("memos.json", "event_kinds.json", "event_kind_choices.json")
+    private val FILES = listOf("memos.json", "event_kinds.json", "event_kind_choices.json", "reminders.json")
 
     fun snapshot(c: Context): JSONObject {
         val prefs = JSONObject()
