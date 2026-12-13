@@ -38,10 +38,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -250,26 +249,43 @@ private val KeepScroll = object : androidx.compose.ui.input.nestedscroll.NestedS
 
 /**
  * Pulsanti rapidi in una riga sola: torcia, suoneria, rotazione, scorciatoie e le app scelte dall'utente.
- * Se non ci stanno scorrono di lato, come gli impegni di oggi.
+ * Se non ci stanno scorrono a pagine: ogni pagina tiene solo cerchi interi e un gesto porta alla pagina accanto.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean, gemini: Boolean, claude: Boolean, assistant: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
-    // Lo scorrimento taglia ai bordi: un po' di margine dentro lascia intere le ombre dei cerchi.
-    Box(modifier, contentAlignment = if (align == Alignment.End) Alignment.CenterEnd else Alignment.CenterStart) { Row(
-        Modifier.nestedScroll(KeepScroll).horizontalScroll(rememberScrollState()).padding(vertical = 4.dp, horizontal = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (vm.prefs.showTorch) TorchButton()
-        if (vm.prefs.showRinger) RingerButton(vm)
-        if (vm.prefs.showRotation) RotationButton(vm)
-        if (chiarella) ChiarellaButton(vm)
-        if (money) MoneyButton(vm)
-        if (gemini) GeminiButton(vm)
-        if (claude) ClaudeButton(vm)
-        if (assistant) HommaterialButton(vm)
-        vm.prefs.quickApps.filter { it in vm.byPkg }.forEach { key(it) { AppQuickButton(vm, it) } }
-        vm.prefs.quickLinks.forEach { key(it.url) { LinkQuickButton(vm, it) } }
-    } }
+    val ctx = LocalContext.current
+    val hasTorch = remember { torchCamera(ctx) != null }
+    val buttons = buildList<Pair<Any, @Composable () -> Unit>> {
+        if (vm.prefs.showTorch && hasTorch) add("torch" to { TorchButton() })
+        if (vm.prefs.showRinger) add("ringer" to { RingerButton(vm) })
+        if (vm.prefs.showRotation) add("rotation" to { RotationButton(vm) })
+        if (chiarella) add("chiarella" to { ChiarellaButton(vm) })
+        if (money) add("money" to { MoneyButton(vm) })
+        if (gemini) add("gemini" to { GeminiButton(vm) })
+        if (claude) add("claude" to { ClaudeButton(vm) })
+        if (assistant) add("assistant" to { HommaterialButton(vm) })
+        vm.prefs.quickApps.filter { it in vm.byPkg }.forEach { add(it to { AppQuickButton(vm, it) }) }
+        vm.prefs.quickLinks.forEach { add(it.url to { LinkQuickButton(vm, it) }) }
+    }
+    // Cerchi da 44 a 8 di distanza; il margine dentro (2 ai lati, 4 sopra e sotto) lascia intere le ombre.
+    BoxWithConstraints(modifier) {
+        val perPage = ((maxWidth - 4.dp + 8.dp) / 52.dp).toInt().coerceAtLeast(1)
+        val pages = buttons.chunked(perPage)
+        val row = @Composable { page: List<Pair<Any, @Composable () -> Unit>> ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, align),
+            ) { page.forEach { (k, button) -> key(k) { button() } } }
+        }
+        if (pages.size <= 1) row(buttons)
+        else androidx.compose.foundation.pager.HorizontalPager(
+            androidx.compose.foundation.pager.rememberPagerState { pages.size },
+            Modifier.nestedScroll(KeepScroll),
+            pageSpacing = 8.dp,
+            verticalAlignment = Alignment.CenterVertically,
+        ) { row(pages[it]) }
+    }
 }
 
 /** Orologio facoltativo: ore e data, aggiornati allo scoccare di ogni minuto. Accanto, timer e cronometri attivi. */
