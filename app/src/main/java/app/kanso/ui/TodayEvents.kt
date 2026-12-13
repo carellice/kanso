@@ -88,12 +88,12 @@ fun TodayEventsCard(vm: KansoViewModel, modifier: Modifier = Modifier) {
                     Row(
                         Modifier.width(if (events.size == 1) 300.dp else 250.dp).animateItem()
                             .skin(RoundedCornerShape(20.dp), if (live) K.SurfaceHigh else K.Ink.copy(alpha = 0.25f),
-                                border = if (live) K.Shu.copy(alpha = 0.5f) else kind?.let { kindColor(it).copy(alpha = 0.35f) } ?: K.Line)
+                                border = if (live) K.Shu.copy(alpha = 0.5f) else if (kind != null) Color(e.color).copy(alpha = 0.35f) else K.Line)
                             .pressable(pressedScale = 0.97f, onLongClick = { vm.kindPicker = e }) { vm.start(Intent(Intent.ACTION_VIEW, eventUri(e.id))) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (kind != null) KindBadge(kind, 36.dp)
+                        if (kind != null) KindBadge(kind, 36.dp, color = Color(e.color))
                         else Box(Modifier.size(36.dp).clip(CircleShape).background(Color(e.color).copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.Event, null, Modifier.size(20.dp), tint = Color(e.color))
                         }
