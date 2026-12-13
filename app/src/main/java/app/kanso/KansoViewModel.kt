@@ -214,8 +214,10 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         refreshExtras()
     }
 
-    /** La prossima partita della squadra del cuore, se accesa e trovata. */
-    var nextMatch by mutableStateOf<app.kanso.data.Match?>(null); private set
+    /** Le partite della squadra del cuore, se accesa: quella in corso, poi le prossime fino alla fine del mese prossimo. */
+    var matches by mutableStateOf<List<app.kanso.data.Match>>(emptyList()); private set
+    /** La prima partita da mostrare: quella in corso o la prossima. */
+    val nextMatch get() = matches.firstOrNull()
     /** Il tempo adesso, per il meteo accanto all'ora. */
     var weather by mutableStateOf<app.kanso.data.Weather?>(null); private set
     private var matchAt = 0L
@@ -225,10 +227,12 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshExtras(force: Boolean = false) = viewModelScope.launch {
         val t = System.currentTimeMillis()
         val stale = 30 * 60_000L
-        if (!prefs.showTeam || prefs.teamId.isBlank()) nextMatch = null
-        else if (force || t - matchAt > stale || (nextMatch?.time ?: Long.MAX_VALUE) < t - 3 * 3_600_000) {
+        if (!prefs.showTeam || prefs.teamId.isBlank()) matches = emptyList()
+        else if (force || t - matchAt > stale || matches.any { it.over(t) }) {
             matchAt = t
-            runCatching { app.kanso.data.Football.next(prefs.teamId) }.onSuccess { nextMatch = it }
+            val until = java.time.LocalDate.now().withDayOfMonth(1).plusMonths(2).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            // Vuota di solito vuol dire rete giù o troppe richieste: si tengono quelle che c'erano (le finite spariscono da sole).
+            runCatching { app.kanso.data.Football.upcoming(prefs.teamId, until) }.onSuccess { if (it.isNotEmpty() || force) matches = it }
         }
         if (!prefs.showWeather) weather = null
         else if (force || t - weatherAt > stale) {
@@ -237,6 +241,21 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
                 else prefs.weatherLat?.let { lat -> prefs.weatherLon?.let { lat to it } }
             if (here == null) weather = null
             else runCatching { app.kanso.data.WeatherApi.now(here.first, here.second) }.onSuccess { weather = it }
+        }
+    }
+
+    /**
+     * Da chiamare ogni minuto mentre si guardano le partite: aggiorna il risultato di quella in corso
+     * e toglie quelle finite (se ne restano meno di due, rilegge le prossime, al massimo ogni mezz'ora).
+     */
+    suspend fun tickMatches() {
+        val t = System.currentTimeMillis()
+        matches.firstOrNull { it.live(t) }?.let { m ->
+            runCatching { app.kanso.data.Football.refresh(m) }.getOrNull()?.let { fresh -> matches = matches.map { if (it.id == m.id) fresh else it } }
+        }
+        if (matches.any { it.over(t) }) {
+            matches = matches.filterNot { it.over(t) }
+            if (matches.size < 2) refreshExtras()
         }
     }
 

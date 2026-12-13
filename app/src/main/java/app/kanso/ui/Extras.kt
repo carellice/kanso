@@ -128,10 +128,16 @@ fun TeamBadge(url: String, size: Dp) {
     }
 }
 
-/** La prossima partita della squadra del cuore, in cima all'agenda o nel suo giorno. Un tocco apre la scheda della squadra. */
+/** «In corso · 1 – 0», «Intervallo · 1 – 0»: per la partita che si sta giocando. */
+internal fun liveText(m: Match): String {
+    val score = if (m.homeGoals != null && m.awayGoals != null) " · ${m.homeGoals} – ${m.awayGoals}" else ""
+    return (if (m.status == "HT") "Intervallo" else "In corso") + score
+}
+
+/** Una partita della squadra del cuore, in cima all'agenda o nel suo giorno; se si gioca, col risultato. Un tocco apre la scheda della squadra. */
 @Composable
-fun MatchCard(vm: KansoViewModel, onClick: () -> Unit) {
-    val m = vm.nextMatch ?: return
+fun MatchCard(m: Match, onClick: () -> Unit) {
+    val live = m.live(System.currentTimeMillis())
     val shape = RoundedCornerShape(if (K.metro) 0.dp else 20.dp)
     Row(
         Modifier.padding(bottom = 10.dp).fillMaxWidth().skin(shape, elevation = 3.dp)
@@ -141,7 +147,8 @@ fun MatchCard(vm: KansoViewModel, onClick: () -> Unit) {
         TeamBadge(m.homeBadge, 34.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${m.home} – ${m.away}", style = MaterialTheme.typography.titleSmall, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            Text(listOf(whenText(m), m.league).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (live) Text(liveText(m), style = MaterialTheme.typography.titleSmall, color = K.Shu, maxLines = 1)
+            Text(listOf(if (live) "" else whenText(m), m.league).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TeamBadge(m.awayBadge, 34.dp)
     }
@@ -197,13 +204,13 @@ private fun <T> SearchPick(placeholder: String, search: suspend (String) -> List
 fun TeamSettings(vm: KansoViewModel, toggle: @Composable (String, String, Boolean, (Boolean) -> Unit) -> Unit) {
     val p = vm.prefs
     toggle(
-        "Prossima partita nell'agenda",
-        if (p.teamId.isBlank()) "Prima scegli la squadra qui sotto" else "In cima all'agenda; un tocco apre la scheda della squadra",
+        "Partite nell'agenda",
+        if (p.teamId.isBlank()) "Prima scegli la squadra qui sotto" else "Le prossime due in cima all'agenda, col risultato in diretta; un tocco apre la scheda della squadra",
         p.showTeam,
     ) { p.saveShowTeam(it); vm.refreshExtras(force = true) }
     if (p.showTeam) toggle(
         "Nel giorno della partita",
-        "Tra gli impegni del giorno giusto, invece che in cima all'agenda",
+        "Tutte quelle di questo mese e del prossimo, tra gli impegni del loro giorno, invece che in cima all'agenda",
         p.teamInDay,
     ) { p.saveTeamInDay(it) }
     Spacer(Modifier.height(8.dp))

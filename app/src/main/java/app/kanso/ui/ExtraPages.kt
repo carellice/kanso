@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -196,7 +197,12 @@ fun TeamPage(vm: KansoViewModel) {
     val leagueId = team?.getOrNull()?.leagueId.orEmpty()
     val table by produceState<List<Standing>?>(null, leagueId) { if (leagueId.isNotBlank()) value = runCatching { Football.table(leagueId) }.getOrDefault(emptyList()) }
     val players by produceState<List<Player>?>(null, id) { value = runCatching { Football.players(id) }.getOrDefault(emptyList()) }
-    val next = vm.nextMatch
+    // Ogni minuto il risultato della partita in corso; quelle finite spariscono.
+    LaunchedEffect(id) { while (true) { vm.tickMatches(); kotlinx.coroutines.delay(60_000) } }
+    val now = System.currentTimeMillis()
+    val matches = vm.matches.filterNot { it.over(now) }
+    val playing = matches.firstOrNull { it.live(now) }
+    val next = matches.firstOrNull()
     val t = team?.getOrNull()
     FullPage("Squadra del cuore", vm.prefs.teamName, { vm.teamOpen = false }) {
         KCard {
@@ -220,9 +226,15 @@ fun TeamPage(vm: KansoViewModel) {
             }
         }
 
-        next?.let { m ->
-            Eyebrow("Prossima partita", Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
-            MatchBox(m, listOf(whenText(m), m.league, m.venue).filter { it.isNotBlank() }.joinToString(" · "))
+        playing?.let { m ->
+            Eyebrow(if (m.status == "HT") "Intervallo" else "In corso", Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+            MatchBox(m, listOf(m.league, m.venue).filter { it.isNotBlank() }.joinToString(" · "), score = true)
+        }
+        (matches - setOfNotNull(playing)).takeIf { it.isNotEmpty() }?.let { list ->
+            Eyebrow(if (list.size == 1) "Prossima partita" else "Prossime partite", Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                list.forEach { m -> MatchBox(m, listOf(whenText(m), m.league, m.venue).filter { it.isNotBlank() }.joinToString(" · ")) }
+            }
         }
         last?.let { m ->
             Eyebrow("Ultimo risultato", Modifier.padding(horizontal = 4.dp, vertical = 4.dp))

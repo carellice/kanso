@@ -186,24 +186,33 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
     val days = remember(from, to, byDay, shown) {
         generateSequence(from) { it.plusDays(1) }.takeWhile { it < to }.map(::key).filter { shown == null || it in byDay }.toList()
     }
-    // La partita della squadra del cuore: nel suo giorno, se scelto e se quel giorno è tra quelli mostrati.
-    val match = vm.nextMatch
-    val matchTime = match?.time?.takeIf { vm.prefs.teamInDay }
-    val matchDay = matchTime?.let { dayKey(it, false) }
+    // Le partite della squadra del cuore (quelle finite spariscono): ogni minuto si aggiorna il risultato di quella in corso.
+    LaunchedEffect(active) { while (active) { vm.tickMatches(); delay(60_000) } }
+    val matches = vm.matches.filterNot { it.over(now) }
+    // Nel loro giorno, se scelto e se quel giorno è tra quelli mostrati.
+    val matchesByDay = if (vm.prefs.teamInDay) matches.filter { it.time != null }.groupBy { dayKey(it.time!!, false) } else emptyMap()
     val dayItems: androidx.compose.foundation.lazy.LazyListScope.(List<Int>, Map<Int, List<AgendaEvent>>, String) -> Unit = { ds, map, tag ->
         ds.forEachIndexed { d, day ->
             val es = map[day].orEmpty()
-            val withMatch = tag != "past" && day == matchDay
-            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + if (withMatch) 1 else 0, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color) } }.distinctBy { it.first }, frozen = tag == "past") }
-            // Prima gli impegni che iniziano prima della partita, poi la partita, poi gli altri.
-            val split = if (withMatch) es.count { it.allDay || it.begin <= (matchTime ?: 0L) } else es.size
-            items(es.take(split), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
-            if (withMatch) item(key = "match$day") { MatchCard(vm) { vm.teamOpen = true } }
-            items(es.drop(split), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
+            val dayMatches = if (tag == "past") emptyList() else matchesByDay[day].orEmpty()
+            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + dayMatches.size, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color) } }.distinctBy { it.first }, frozen = tag == "past") }
+            // Gli impegni e le partite in ordine d'orario: prima gli impegni che iniziano prima della partita.
+            var done = 0
+            dayMatches.forEach { m ->
+                val split = es.count { it.allDay || it.begin <= (m.time ?: 0L) }
+                if (split > done) es.subList(done, split).let { part -> items(part, key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) } }
+                done = maxOf(done, split)
+                item(key = "match${m.id}${m.time}$day") { MatchCard(m) { vm.teamOpen = true } }
+            }
+            items(es.drop(done), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
         }
     }
-    // In cima se non va nel giorno, o se nell'elenco il suo giorno è oltre i giorni mostrati.
-    val matchOnTop = match != null && (matchDay == null || (view == AgendaView.LIST && shown == null && matchDay !in days))
+    // In cima le prime due, se non vanno nel giorno; o, nell'elenco, quelle il cui giorno è oltre i giorni mostrati.
+    val matchesOnTop = when {
+        !vm.prefs.teamInDay -> matches.take(2)
+        view == AgendaView.LIST && shown == null -> matches.filter { it.time == null || dayKey(it.time, false) !in days }.take(2)
+        else -> emptyList()
+    }
 
     val side = readableSide()
     LazyColumn(
@@ -227,7 +236,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
         // I promemoria passati e non fatti restano qui finché non si segnano fatti o si rimandano.
         val pending = vm.pendingReminders(now)
         if (vm.hasCalendarAccess && pending.isNotEmpty()) item(key = "todo") { TodoCard(vm, pending) { snoozing = it } }
-        if (matchOnTop) item(key = "match") { MatchCard(vm) { vm.teamOpen = true } }
+        items(matchesOnTop, key = { "match${it.id}${it.time}" }) { m -> MatchCard(m) { vm.teamOpen = true } }
         if (vm.hasCalendarAccess) item(key = "views") {
             Box(Modifier.padding(bottom = 8.dp)) {
                 Segmented(AgendaView.entries.map { it.title }, view.ordinal) {

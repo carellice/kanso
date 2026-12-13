@@ -42,7 +42,21 @@ data class Player(val name: String, val position: String, val number: String, va
 data class Match(
     val home: String, val away: String, val homeBadge: String, val awayBadge: String,
     val league: String, val time: Long?, val venue: String, val homeGoals: Int?, val awayGoals: Int?,
-)
+    /** Per ritrovarla e aggiornarla: l'evento, la competizione, la stagione e la giornata. */
+    val id: String = "", val leagueId: String = "", val season: String = "", val round: String = "",
+    /** Lo stato di TheSportsDB: NS non iniziata, 1H, HT, 2H… in corso, FT finita. */
+    val status: String = "", val homeId: String = "", val awayId: String = "",
+) {
+    /** Finita (o rinviata): dallo stato, oppure tre ore dopo il calcio d'inizio se i dati non si aggiornano. */
+    fun over(now: Long) = status in ENDED || (time != null && now > time + 3 * 3_600_000L)
+
+    /** In corso: iniziata e non ancora finita. */
+    fun live(now: Long) = time != null && now >= time && !over(now)
+
+    private companion object {
+        val ENDED = setOf("FT", "AET", "PEN", "AP", "FT_PEN", "Match Finished", "AWD", "WO", "PST", "CANC", "ABD", "Postponed", "Cancelled")
+    }
+}
 
 /**
  * La squadra del cuore, da TheSportsDB con la chiave pubblica gratuita: cerca le squadre, la prossima partita,
@@ -59,6 +73,48 @@ object Football {
     suspend fun team(id: String): Team? = getJson("$API/lookupteam.php?id=${enc(id)}").optJSONArray("teams")?.optJSONObject(0)?.let(::team)
 
     suspend fun next(id: String): Match? = getJson("$API/eventsnext.php?id=${enc(id)}").optJSONArray("events")?.optJSONObject(0)?.let(::match)
+
+    /** Tutte le partite di una giornata di una competizione. */
+    suspend fun round(leagueId: String, round: String, season: String): List<Match> {
+        val events = getJson("$API/eventsround.php?id=${enc(leagueId)}&r=${enc(round)}&s=${enc(season)}").optJSONArray("events") ?: return emptyList()
+        return (0 until events.length()).map { match(events.getJSONObject(it)) }
+    }
+
+    /**
+     * Le partite della squadra non ancora finite, dalla prima in corso fino a [until], e comunque almeno due.
+     * Con la chiave gratuita «prossime partite» ne dà una sola: il campionato si legge giornata per giornata
+     * (dalla precedente, che può avere la partita in corso); la prossima di qualsiasi competizione aggiunge le coppe.
+     */
+    suspend fun upcoming(id: String, until: Long): List<Match> {
+        val now = System.currentTimeMillis()
+        val found = mutableListOf<Match>()
+        runCatching { next(id) }.getOrNull()?.let(found::add)
+        val leagueId = runCatching { team(id)?.leagueId }.getOrNull().orEmpty()
+        val ref = if (leagueId.isBlank()) null else runCatching {
+            getJson("$API/eventsnextleague.php?id=${enc(leagueId)}").optJSONArray("events")?.optJSONObject(0)?.let(::match)
+        }.getOrNull()
+        val first = ref?.round?.toIntOrNull()
+        if (ref != null && first != null) {
+            for (r in (first - 1).coerceAtLeast(1)..first + 12) {
+                // Una giornata ogni due secondi e mezzo: a raffica la chiave gratuita risponde «troppe richieste»
+                // e lascerebbe senza dati anche la scheda della squadra.
+                if (r > first - 1) kotlinx.coroutines.delay(2_500)
+                // Stagione finita, o troppe richieste (la chiave gratuita ne regge 30 al minuto): si tiene quanto trovato.
+                val all = runCatching { round(leagueId, r.toString(), ref.season) }.getOrNull()
+                if (all.isNullOrEmpty()) break
+                found += all.filter { it.homeId == id || it.awayId == id }
+                val ahead = found.filter { !it.over(now) }
+                if (ahead.size >= 2 && ahead.any { (it.time ?: 0L) > until }) break
+            }
+        }
+        val ahead = found.distinctBy { it.id.ifBlank { "${it.home}${it.away}${it.time}" } }.filter { !it.over(now) }.sortedBy { it.time ?: Long.MAX_VALUE }
+        return ahead.filterIndexed { i, m -> i < 2 || (m.time ?: Long.MAX_VALUE) <= until }
+    }
+
+    /** La stessa partita con i dati di adesso (risultato e stato), o null se non si trova. */
+    suspend fun refresh(m: Match): Match? =
+        if (m.leagueId.isNotBlank() && m.round.isNotBlank() && m.season.isNotBlank()) round(m.leagueId, m.round, m.season).firstOrNull { it.id == m.id }
+        else null
 
     suspend fun last(id: String): Match? = getJson("$API/eventslast.php?id=${enc(id)}").optJSONArray("results")?.optJSONObject(0)?.let(::match)
 
@@ -94,6 +150,8 @@ object Football {
         o.text("strHomeTeam"), o.text("strAwayTeam"), o.text("strHomeTeamBadge"), o.text("strAwayTeamBadge"),
         o.text("strLeague"), matchTime(o.text("strTimestamp"), o.text("dateEvent")), o.text("strVenue"),
         o.text("intHomeScore").toIntOrNull(), o.text("intAwayScore").toIntOrNull(),
+        o.text("idEvent"), o.text("idLeague"), o.text("strSeason"), o.text("intRound"),
+        o.text("strStatus"), o.text("idHomeTeam"), o.text("idAwayTeam"),
     )
 
     /** L'orario arriva in UTC ("2026-12-10T17:45:00"); senza orario vale la mezzanotte UTC del giorno, o null. */

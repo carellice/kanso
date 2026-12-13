@@ -85,12 +85,12 @@ export function TeamSettings({ p }: { p: Prefs }) {
   const teamId = str(p, 'teamId')
   return (
     <>
-      <Toggle title="Prossima partita nell'agenda"
-        subtitle={teamId ? "In cima all'agenda; un tocco apre la scheda della squadra" : 'Prima scegli la squadra qui sotto'}
+      <Toggle title="Partite nell'agenda"
+        subtitle={teamId ? "Le prossime due in cima all'agenda, col risultato in diretta; un tocco apre la scheda della squadra" : 'Prima scegli la squadra qui sotto'}
         value={bool(p, 'showTeam', false)} onChange={(v) => setPref('showTeam', v)} />
       {bool(p, 'showTeam', false) && (
         <Toggle title="Nel giorno della partita"
-          subtitle="Tra gli impegni del giorno giusto, invece che in cima all'agenda"
+          subtitle="Tutte quelle di questo mese e del prossimo, tra gli impegni del loro giorno, invece che in cima all'agenda"
           value={bool(p, 'teamInDay', false)} onChange={(v) => setPref('teamInDay', v)} />
       )}
       <div style={{ height: 8 }} />

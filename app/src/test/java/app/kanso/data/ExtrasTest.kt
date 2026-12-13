@@ -1,7 +1,9 @@
 package app.kanso.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExtrasTest {
@@ -10,6 +12,19 @@ class ExtrasTest {
         assertEquals(1_796_924_700_000L, Football.matchTime("2026-12-10T17:45:00", "2026-12-10"))
         assertEquals(1_796_860_800_000L, Football.matchTime("", "2026-12-10"))
         assertNull(Football.matchTime("", ""))
+    }
+
+    @Test fun matchState() {
+        val kickoff = 1_796_924_700_000L
+        val hour = 3_600_000L
+        fun m(status: String) = Match("A", "B", "", "", "", kickoff, "", null, null, status = status)
+        assertFalse(m("NS").live(kickoff - 1))
+        assertTrue(m("NS").live(kickoff + hour)) // dati non ancora aggiornati: iniziata vuol dire in corso
+        assertTrue(m("HT").live(kickoff + hour))
+        assertTrue(m("FT").over(kickoff + 2 * hour))
+        assertFalse(m("FT").live(kickoff + 2 * hour))
+        assertTrue(m("2H").over(kickoff + 4 * hour)) // tre ore dopo è finita anche se lo stato non si aggiorna
+        assertTrue(m("PST").over(kickoff - hour))
     }
 
     @Test fun sky() {
