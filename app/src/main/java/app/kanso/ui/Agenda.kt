@@ -257,17 +257,22 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             }
             when (view) {
                 AgendaView.LIST, AgendaView.WEEK -> {
-                    // Nella settimana i giorni già passati stanno tra i passati, non qui.
-                    val ahead = if (view == AgendaView.WEEK) days.filter { it >= today } else days
                     val gone = key(to) <= today
                     val upcoming = byDay.mapValues { (_, es) -> es.filterNot { isPast(it, now) } }
+                    // Nella settimana i giorni già passati stanno tra i passati, non qui; nell'elenco solo i giorni con qualcosa.
+                    val ahead = if (view == AgendaView.WEEK) days.filter { it >= today }
+                        else days.filter { upcoming[it].orEmpty().isNotEmpty() || it in matchesByDay }
                     if (ahead.isEmpty()) item {
                         KCard {
                             Column {
                                 Text(if (gone) "Settimana passata" else "Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    if (gone) "Gli impegni di questa settimana sono tra i passati, qui sotto." else "Nessun impegno di questo tipo nel periodo.",
+                                    when {
+                                        gone -> "Gli impegni di questa settimana sono tra i passati, qui sotto."
+                                        shown == null -> "Nessun impegno nei prossimi $AGENDA_DAYS giorni."
+                                        else -> "Nessun impegno di questo tipo nel periodo."
+                                    },
                                     style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                                 )
                             }
