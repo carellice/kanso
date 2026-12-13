@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
@@ -98,6 +99,8 @@ fun SearchOverlay(vm: KansoViewModel) {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
     }
     val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { contactsGranted = it }
+    /** L'app tenuta premuta: si può disinstallare. */
+    var removing by remember { mutableStateOf<AppEntry?>(null) }
 
     LaunchedEffect(Unit) { delay(120); focus.requestFocus() }
 
@@ -171,10 +174,10 @@ fun SearchOverlay(vm: KansoViewModel) {
                         Segmented(listOf("A-Z", "Per categoria"), if (byCategory) 1 else 0) { byCategory = it == 1 }
                     }
                 }
-                if (!byCategory) items(vm.apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) }
+                if (!byCategory) items(vm.apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) { removing = it } }
                 else vm.apps.groupBy { it.category }.toSortedMap().forEach { (category, apps) ->
                     item(key = "cat:" + category.name) { Eyebrow(category.title, Modifier.animateItem().padding(start = 8.dp, top = 16.dp, bottom = 4.dp)) }
-                    items(apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) }
+                    items(apps, key = { "all:" + it.pkg }) { AppRow(vm, it, Modifier.animateItem()) { removing = it } }
                 }
             }
             items(results, key = { it.key }) { r ->
@@ -182,7 +185,7 @@ fun SearchOverlay(vm: KansoViewModel) {
                 val m = Modifier.animateItem(fadeInSpec = tween(220), placementSpec = Motion.soft(), fadeOutSpec = tween(120))
                     .then(if (r == results.first()) Modifier.background(K.SurfaceHigh, RoundedCornerShape(20.dp)) else Modifier)
                 when (r) {
-                    is Result.App -> AppRow(vm, r.app, m)
+                    is Result.App -> AppRow(vm, r.app, m) { removing = r.app }
                     is Result.Person -> ResultRow(Icons.Rounded.Person, r.contact.name, r.contact.number, m,
                         trailing = { IconCircle(Icons.Rounded.Call, "Chiama") { vm.start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + r.contact.number))) } },
                     ) { run(r) }
@@ -197,6 +200,27 @@ fun SearchOverlay(vm: KansoViewModel) {
                     askContacts.launch(Manifest.permission.READ_CONTACTS)
                 }
             }
+        }
+    }
+    removing?.let { app -> UninstallCard(vm, app) { removing = null } }
+}
+
+/** Tenendo premuta un'app: il nome e «Disinstalla», che apre la richiesta di Android. */
+@Composable
+private fun UninstallCard(vm: KansoViewModel, app: AppEntry, onDismiss: () -> Unit) {
+    ModalCard(onDismiss) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AppIcon(vm.appsRepo, app.pkg, 56.dp)
+            Spacer(Modifier.height(12.dp))
+            Text(app.label, style = MaterialTheme.typography.titleLarge, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(20.dp))
+            PillButton("Disinstalla", Modifier.fillMaxWidth(), icon = Icons.Rounded.Delete) {
+                onDismiss()
+                // Android chiede conferma; tornati a Kanso l'elenco delle app si rilegge da solo.
+                vm.start(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.pkg)))
+            }
+            Spacer(Modifier.height(10.dp))
+            PillButton("Annulla", Modifier.fillMaxWidth(), filled = false, onClick = onDismiss)
         }
     }
 }
@@ -236,10 +260,10 @@ private fun Hint(modifier: Modifier) {
 }
 
 @Composable
-private fun AppRow(vm: KansoViewModel, app: AppEntry, modifier: Modifier) {
+private fun AppRow(vm: KansoViewModel, app: AppEntry, modifier: Modifier, onLongClick: () -> Unit) {
     val from = rememberLaunchFrom()
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).pressable(pressedScale = 0.98f) { vm.open(app, from.options()) }
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).pressable(onLongClick = onLongClick, pressedScale = 0.98f) { vm.open(app, from.options()) }
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
