@@ -65,12 +65,25 @@ data class Match(
 object Football {
     private const val API = "https://www.thesportsdb.com/api/v1/json/123"
 
+    /** Risposte già avute, per mezz'ora: riaprire la scheda non rifà le richieste (la chiave gratuita ne regge 30 al minuto). */
+    private val answers = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Any>>()
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T> memo(key: String, load: suspend () -> T): T {
+        val now = System.currentTimeMillis()
+        answers[key]?.let { (at, v) -> if (now - at < 30 * 60_000L) return v as T }
+        // Si tengono solo le risposte piene: una vuota può essere la rete giù o «troppe richieste».
+        return load().also { if (it != null && (it as? List<*>)?.isEmpty() != true) answers[key] = now to (it as Any) }
+    }
+
     suspend fun search(name: String): List<Team> {
         val teams = getJson("$API/searchteams.php?t=${enc(name)}").optJSONArray("teams") ?: return emptyList()
         return (0 until teams.length()).map { teams.getJSONObject(it) }.filter { it.optString("strSport") == "Soccer" }.map(::team)
     }
 
-    suspend fun team(id: String): Team? = getJson("$API/lookupteam.php?id=${enc(id)}").optJSONArray("teams")?.optJSONObject(0)?.let(::team)
+    suspend fun team(id: String): Team? = memo("team$id") { team0(id) }
+
+    private suspend fun team0(id: String): Team? = getJson("$API/lookupteam.php?id=${enc(id)}").optJSONArray("teams")?.optJSONObject(0)?.let(::team)
 
     suspend fun next(id: String): Match? = getJson("$API/eventsnext.php?id=${enc(id)}").optJSONArray("events")?.optJSONObject(0)?.let(::match)
 
@@ -96,9 +109,9 @@ object Football {
         val first = ref?.round?.toIntOrNull()
         if (ref != null && first != null) {
             for (r in (first - 1).coerceAtLeast(1)..first + 12) {
-                // Una giornata ogni due secondi e mezzo: a raffica la chiave gratuita risponde «troppe richieste»
-                // e lascerebbe senza dati anche la scheda della squadra.
-                if (r > first - 1) kotlinx.coroutines.delay(2_500)
+                // Una giornata ogni quattro secondi: a raffica la chiave gratuita risponde «troppe richieste»,
+                // blocca per un po' tutte le risposte e lascerebbe senza dati anche la scheda della squadra.
+                if (r > first - 1) kotlinx.coroutines.delay(4_000)
                 // Stagione finita, o troppe richieste (la chiave gratuita ne regge 30 al minuto): si tiene quanto trovato.
                 val all = runCatching { round(leagueId, r.toString(), ref.season) }.getOrNull()
                 if (all.isNullOrEmpty()) break
@@ -116,10 +129,14 @@ object Football {
         if (m.leagueId.isNotBlank() && m.round.isNotBlank() && m.season.isNotBlank()) round(m.leagueId, m.round, m.season).firstOrNull { it.id == m.id }
         else null
 
-    suspend fun last(id: String): Match? = getJson("$API/eventslast.php?id=${enc(id)}").optJSONArray("results")?.optJSONObject(0)?.let(::match)
+    suspend fun last(id: String): Match? = memo("last$id") { last0(id) }
+
+    private suspend fun last0(id: String): Match? = getJson("$API/eventslast.php?id=${enc(id)}").optJSONArray("results")?.optJSONObject(0)?.let(::match)
 
     /** La classifica attuale del campionato (con la chiave gratuita, solo le prime posizioni). */
-    suspend fun table(leagueId: String): List<Standing> {
+    suspend fun table(leagueId: String): List<Standing> = memo("table$leagueId") { table0(leagueId) }
+
+    private suspend fun table0(leagueId: String): List<Standing> {
         val rows = getJson("$API/lookuptable.php?l=${enc(leagueId)}").optJSONArray("table") ?: return emptyList()
         return (0 until rows.length()).map { rows.getJSONObject(it) }.map { o ->
             Standing(o.text("intRank").toIntOrNull() ?: 0, o.text("idTeam"), o.text("strTeam"), o.text("strBadge"),
@@ -128,7 +145,9 @@ object Football {
     }
 
     /** La rosa (con la chiave gratuita, una parte). */
-    suspend fun players(id: String): List<Player> {
+    suspend fun players(id: String): List<Player> = memo("players$id") { players0(id) }
+
+    private suspend fun players0(id: String): List<Player> {
         val list = getJson("$API/lookup_all_players.php?id=${enc(id)}").optJSONArray("player") ?: return emptyList()
         return (0 until list.length()).map { list.getJSONObject(it) }.filter { it.text("strPosition") != "Manager" }.map { o ->
             Player(o.text("strPlayer"), o.text("strPosition"), o.text("strNumber"), o.text("strNationality"), o.text("strCutout").ifBlank { o.text("strThumb") })
@@ -153,6 +172,27 @@ object Football {
         o.text("idEvent"), o.text("idLeague"), o.text("strSeason"), o.text("intRound"),
         o.text("strStatus"), o.text("idHomeTeam"), o.text("idAwayTeam"),
     )
+
+    /** Le partite trovate, da salvare sul telefono: restano anche se Kanso si riavvia o la rete non risponde. */
+    fun toJson(list: List<Match>): String = org.json.JSONArray(list.map { m ->
+        JSONObject().put("home", m.home).put("away", m.away).put("homeBadge", m.homeBadge).put("awayBadge", m.awayBadge)
+            .put("league", m.league).put("time", m.time ?: JSONObject.NULL).put("venue", m.venue)
+            .put("homeGoals", m.homeGoals ?: JSONObject.NULL).put("awayGoals", m.awayGoals ?: JSONObject.NULL)
+            .put("id", m.id).put("leagueId", m.leagueId).put("season", m.season).put("round", m.round)
+            .put("status", m.status).put("homeId", m.homeId).put("awayId", m.awayId)
+    }).toString()
+
+    fun fromJson(raw: String): List<Match> = runCatching {
+        val a = org.json.JSONArray(raw)
+        (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+            fun num(k: String) = if (o.isNull(k)) null else o.optLong(k)
+            Match(
+                o.text("home"), o.text("away"), o.text("homeBadge"), o.text("awayBadge"), o.text("league"), num("time"), o.text("venue"),
+                num("homeGoals")?.toInt(), num("awayGoals")?.toInt(), o.text("id"), o.text("leagueId"), o.text("season"), o.text("round"),
+                o.text("status"), o.text("homeId"), o.text("awayId"),
+            )
+        }
+    }.getOrDefault(emptyList())
 
     /** L'orario arriva in UTC ("2026-12-10T17:45:00"); senza orario vale la mezzanotte UTC del giorno, o null. */
     internal fun matchTime(timestamp: String, date: String): Long? = runCatching {

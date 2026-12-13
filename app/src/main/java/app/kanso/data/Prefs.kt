@@ -170,6 +170,13 @@ class Prefs(context: Context) {
         teamId = t?.id.orEmpty(); teamName = t?.name.orEmpty(); teamBadge = t?.badge.orEmpty()
         sp.edit().putString("teamId", teamId).putString("teamName", teamName).putString("teamBadge", teamBadge).apply()
     }
+    /** Le ultime partite trovate per la squadra [matchesTeam], e quando: le altre squadre non contano. */
+    val matchesTeam: String get() = sp.getString("matchesTeam", "")!!
+    val matchesAt: Long get() = sp.getLong("matchesAt", 0L)
+    fun savedMatches(): List<Match> = if (matchesTeam == teamId) Football.fromJson(sp.getString("matches", "[]")!!) else emptyList()
+    fun saveMatches(list: List<Match>, at: Long) {
+        sp.edit().putString("matches", Football.toJson(list)).putString("matchesTeam", teamId).putLong("matchesAt", at).apply()
+    }
     fun saveShowWeather(v: Boolean) { showWeather = v; sp.edit().putBoolean("showWeather", v).apply() }
     fun saveWeatherAuto(v: Boolean) { weatherAuto = v; sp.edit().putBoolean("weatherAuto", v).apply() }
     fun saveWeatherPlace(p: Place) {

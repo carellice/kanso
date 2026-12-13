@@ -125,7 +125,8 @@ fun HomePage(vm: KansoViewModel) {
     // Il logo Dueffe sta da solo nell'angolo in alto a destra: il resto scende quanto basta per lasciarlo staccato.
     val logo = dueffe && !vm.editing
     val quickApps = vm.prefs.quickApps.filter { it in vm.byPkg }
-    val anyToggle = vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || assistant || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
+    val team = vm.prefs.showTeam && vm.prefs.teamId.isNotBlank()
+    val anyToggle = team || vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || assistant || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
     val toggles = anyToggle && !landscape
     // Lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
@@ -257,6 +258,8 @@ private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean,
     val ctx = LocalContext.current
     val hasTorch = remember { torchCamera(ctx) != null }
     val buttons = buildList<Pair<Any, @Composable () -> Unit>> {
+        // La squadra del cuore, se scelta, c'è sempre: per prima, col suo stemma.
+        if (vm.prefs.showTeam && vm.prefs.teamId.isNotBlank()) add("team" to { TeamQuickButton(vm) })
         if (vm.prefs.showTorch && hasTorch) add("torch" to { TorchButton() })
         if (vm.prefs.showRinger) add("ringer" to { RingerButton(vm) })
         if (vm.prefs.showRotation) add("rotation" to { RotationButton(vm) })

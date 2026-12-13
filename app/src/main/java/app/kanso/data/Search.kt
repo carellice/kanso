@@ -85,3 +85,18 @@ suspend fun searchContacts(context: Context, query: String): List<Contact> = wit
         }.orEmpty()
     }.getOrDefault(emptyList())
 }
+
+private val teamWords = listOf("squadra del cuore", "squadra", "mia squadra", "calcio", "partita", "partite", "classifica")
+
+/**
+ * true se la ricerca porta alla squadra del cuore: il suo nome ("juve" per Juventus)
+ * oppure parole come «squadra del cuore», «calcio», «partite».
+ */
+fun matchesTeam(teamName: String, query: String): Boolean {
+    val q = normalize(query.trim()).replace(Regex("\\s+"), " ")
+    if (q.length < 3 || teamName.isBlank()) return false
+    val name = normalize(teamName)
+    return name.startsWith(q) || name.split(' ').any { it.startsWith(q) } || name.contains(q) ||
+        // Le parole a metà solo da cinque lettere: «cal» o «par» sono anche Calcolatrice, Paramount…
+        teamWords.any { q.length >= 5 && it.startsWith(q) || q.contains(it) }
+}

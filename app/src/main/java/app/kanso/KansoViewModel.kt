@@ -215,24 +215,35 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Le partite della squadra del cuore, se accesa: quella in corso, poi le prossime fino alla fine del mese prossimo. */
-    var matches by mutableStateOf<List<app.kanso.data.Match>>(emptyList()); private set
+    /** Salvate sul telefono: dopo un riavvio, o se TheSportsDB risponde «troppe richieste», restano quelle già trovate. */
+    var matches by mutableStateOf(prefs.savedMatches().filterNot { it.over(System.currentTimeMillis()) }); private set
     /** La prima partita da mostrare: quella in corso o la prossima. */
     val nextMatch get() = matches.firstOrNull()
     /** Il tempo adesso, per il meteo accanto all'ora. */
     var weather by mutableStateOf<app.kanso.data.Weather?>(null); private set
-    private var matchAt = 0L
+    private var matchAt = prefs.matchesAt
     private var weatherAt = 0L
 
-    /** Partita e meteo dalla rete, al massimo ogni mezz'ora; [force] dopo un cambio nelle impostazioni. */
+    private fun keepMatches(list: List<app.kanso.data.Match>, at: Long = matchAt) { matches = list; matchAt = at; prefs.saveMatches(list, at) }
+
+    /** Partite e meteo dalla rete, al massimo ogni mezz'ora; [force] rilegge subito il meteo dopo un cambio nelle impostazioni (la squadra si rilegge da sola quando cambia). */
     fun refreshExtras(force: Boolean = false) = viewModelScope.launch {
         val t = System.currentTimeMillis()
         val stale = 30 * 60_000L
-        if (!prefs.showTeam || prefs.teamId.isBlank()) matches = emptyList()
-        else if (force || t - matchAt > stale || matches.any { it.over(t) }) {
-            matchAt = t
-            val until = java.time.LocalDate.now().withDayOfMonth(1).plusMonths(2).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            // Vuota di solito vuol dire rete giù o troppe richieste: si tengono quelle che c'erano (le finite spariscono da sole).
-            runCatching { app.kanso.data.Football.upcoming(prefs.teamId, until) }.onSuccess { if (it.isNotEmpty() || force) matches = it }
+        if (!prefs.showTeam || prefs.teamId.isBlank()) { if (matches.isNotEmpty() || matchAt != 0L) keepMatches(emptyList(), 0L) }
+        else {
+            // Squadra cambiata: le partite salvate erano dell'altra.
+            if (prefs.matchesTeam != prefs.teamId) keepMatches(emptyList(), 0L)
+            // Senza partite si riprova dopo cinque minuti: ogni lettura sono una ventina di richieste,
+            // e la chiave gratuita, se se ne fanno troppe, blocca per un po' tutte le risposte.
+            val wait = if (matches.isEmpty()) 5 * 60_000L else stale
+            if (t - matchAt > wait || matches.any { it.over(t) }) {
+                matchAt = t
+                val until = java.time.LocalDate.now().withDayOfMonth(1).plusMonths(2).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                // Vuota di solito vuol dire rete giù o troppe richieste: si tengono quelle che c'erano (le finite spariscono da sole).
+                val found = runCatching { app.kanso.data.Football.upcoming(prefs.teamId, until) }.getOrDefault(emptyList())
+                keepMatches(found.ifEmpty { matches.filterNot { it.over(t) } })
+            }
         }
         if (!prefs.showWeather) weather = null
         else if (force || t - weatherAt > stale) {
@@ -251,10 +262,10 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun tickMatches() {
         val t = System.currentTimeMillis()
         matches.firstOrNull { it.live(t) }?.let { m ->
-            runCatching { app.kanso.data.Football.refresh(m) }.getOrNull()?.let { fresh -> matches = matches.map { if (it.id == m.id) fresh else it } }
+            runCatching { app.kanso.data.Football.refresh(m) }.getOrNull()?.let { fresh -> keepMatches(matches.map { if (it.id == m.id) fresh else it }) }
         }
         if (matches.any { it.over(t) }) {
-            matches = matches.filterNot { it.over(t) }
+            keepMatches(matches.filterNot { it.over(t) })
             if (matches.size < 2) refreshExtras()
         }
     }

@@ -36,4 +36,16 @@ class ExtrasTest {
         assertEquals(Sky.SNOW, skyOf(73))
         assertEquals(Sky.STORM, skyOf(95))
     }
+
+    @Test fun teamSearch() {
+        assertTrue(matchesTeam("Juventus", "juve"))
+        assertTrue(matchesTeam("Inter Milan", "milan"))
+        assertTrue(matchesTeam("Juventus", "Squadra del cuore"))
+        assertTrue(matchesTeam("Juventus", "la mia squadra"))
+        assertTrue(matchesTeam("Juventus", "squadr"))
+        assertFalse(matchesTeam("Juventus", "cal"))
+        assertFalse(matchesTeam("Juventus", "ju"))
+        assertFalse(matchesTeam("Juventus", "whatsapp"))
+        assertFalse(matchesTeam("", "squadra"))
+    }
 }

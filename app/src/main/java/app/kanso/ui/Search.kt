@@ -70,6 +70,7 @@ import app.kanso.data.looksLikeAddress
 import app.kanso.data.looksLikeUrl
 import app.kanso.data.mapsUri
 import app.kanso.data.matchApps
+import app.kanso.data.matchesTeam
 import app.kanso.data.searchContacts
 import app.kanso.data.siteUri
 import app.kanso.data.webUri
@@ -82,6 +83,7 @@ private sealed interface Result {
     data class Place(val query: String) : Result { override val key = "maps" }
     data class Site(val query: String) : Result { override val key = "site" }
     data class Web(val query: String) : Result { override val key = "web" }
+    data object Team : Result { override val key = "team" }
 }
 
 @Composable
@@ -110,6 +112,7 @@ fun SearchOverlay(vm: KansoViewModel) {
         if (q.isNotEmpty() && !showAll) {
             if (looksLikeUrl(q)) add(Result.Site(q))
             matchApps(vm.apps, q).forEach { add(Result.App(it)) }
+            if (vm.prefs.showTeam && vm.prefs.teamId.isNotBlank() && matchesTeam(vm.prefs.teamName, q)) add(Result.Team)
             contacts.forEach { add(Result.Person(it)) }
             // Tra web e Google Maps viene prima il web, anche quando il testo sembra un indirizzo.
             add(Result.Web(q))
@@ -123,6 +126,7 @@ fun SearchOverlay(vm: KansoViewModel) {
         is Result.Place -> vm.view(mapsUri(r.query))
         is Result.Site -> vm.view(siteUri(r.query))
         is Result.Web -> vm.view(webUri(r.query))
+        Result.Team -> { vm.searchOpen = false; vm.teamOpen = true }
     }
 
     Column(Modifier.fillMaxSize().background(K.Ink.copy(alpha = 0.82f)).statusBarsPadding().sideInsetsPadding().imePadding()) {
@@ -185,6 +189,7 @@ fun SearchOverlay(vm: KansoViewModel) {
                     is Result.Place -> ResultRow(Icons.Rounded.Place, r.query, "Apri in Google Maps", m, accent = true) { run(r) }
                     is Result.Site -> ResultRow(Icons.Rounded.Language, r.query, "Apri il sito", m) { run(r) }
                     is Result.Web -> ResultRow(Icons.Rounded.Search, "Cerca «${r.query}»", "Sul web", m) { run(r) }
+                    Result.Team -> TeamRow(vm, m) { run(r) }
                 }
             }
             if (q.isNotEmpty() && !contactsGranted) item(key = "perm") {
@@ -192,6 +197,26 @@ fun SearchOverlay(vm: KansoViewModel) {
                     askContacts.launch(Manifest.permission.READ_CONTACTS)
                 }
             }
+        }
+    }
+}
+
+/** La squadra del cuore tra i risultati: stemma a colori e nome; un tocco apre la sua pagina. */
+@Composable
+private fun TeamRow(vm: KansoViewModel, modifier: Modifier, onClick: () -> Unit) {
+    val id = vm.prefs.teamId
+    val badge = vm.prefs.teamBadge.ifBlank {
+        vm.matches.firstNotNullOfOrNull { m -> if (m.homeId == id) m.homeBadge else if (m.awayId == id) m.awayBadge else null }.orEmpty()
+    }
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TeamBadge(badge, 42.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(vm.prefs.teamName, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Squadra del cuore", style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1)
         }
     }
 }

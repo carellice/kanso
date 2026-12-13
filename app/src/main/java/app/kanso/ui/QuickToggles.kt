@@ -39,6 +39,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.kanso.R
@@ -255,4 +257,21 @@ fun AppQuickButton(vm: KansoViewModel, pkg: String) {
         ).pressable { vm.launch(pkg) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { MonoAppIcon(vm, pkg, 22.dp) }
+}
+
+/** Lo stemma della squadra del cuore, a colori; un tocco apre la sua pagina a tutto schermo. */
+@Composable
+fun TeamQuickButton(vm: KansoViewModel) {
+    val id = vm.prefs.teamId
+    // Lo stemma salvato con la squadra; se manca, quello delle sue partite.
+    val badge = vm.prefs.teamBadge.ifBlank {
+        vm.matches.firstNotNullOfOrNull { m -> if (m.homeId == id) m.homeBadge else if (m.awayId == id) m.awayBadge else null }.orEmpty()
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(44.dp).then(
+            if (K.metro) Modifier.border(2.dp, K.Paper, androidx.compose.foundation.shape.CircleShape)
+            else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
+        ).pressable { vm.teamOpen = true }.semantics { contentDescription = "Squadra del cuore: ${vm.prefs.teamName}" },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { TeamBadge(badge, 28.dp) }
 }
