@@ -207,12 +207,8 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
             items(es.drop(done), key = { "$tag${it.id}-${it.begin}-${it.day}" }) { e -> EventRow(vm, e, es.indexOf(e), kinds[e]) }
         }
     }
-    // In cima le prime due, se non vanno nel giorno; o, nell'elenco, quelle il cui giorno è oltre i giorni mostrati.
-    val matchesOnTop = when {
-        !vm.prefs.teamInDay -> matches.take(2)
-        view == AgendaView.LIST && shown == null -> matches.filter { it.time == null || dayKey(it.time, false) !in days }.take(2)
-        else -> emptyList()
-    }
+    // In cima le prime due, se non vanno nel giorno. Nel giorno, quelle dei giorni non mostrati non compaiono affatto.
+    val matchesOnTop = if (vm.prefs.teamInDay) emptyList() else matches.take(2)
 
     val side = readableSide()
     LazyColumn(
