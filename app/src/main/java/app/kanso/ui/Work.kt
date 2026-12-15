@@ -51,7 +51,7 @@ import java.util.Locale
 @Composable
 fun WorkBar(vm: KansoViewModel) {
     var pauseOpen by remember { mutableStateOf(false) }
-    // A inizio turno si passa a Lavoro, a fine turno si torna a Personale.
+    // A fine turno si torna a Personale; su Lavoro si passa solo col controllo.
     LaunchedEffect(vm.atWork) { vm.followShift() }
     AnimatedVisibility(
         vm.workSwitch,
