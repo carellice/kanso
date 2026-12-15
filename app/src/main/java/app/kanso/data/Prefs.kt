@@ -161,7 +161,7 @@ class Prefs(context: Context) {
     fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
     fun saveQuickLinks(list: List<QuickLink>) {
         quickLinks = list
-        sp.edit().putString("quickLinks", org.json.JSONArray(list.map { org.json.JSONObject().put("name", it.name).put("url", it.url) }).toString()).apply()
+        sp.edit().putString("quickLinks", org.json.JSONArray(list.map { l -> org.json.JSONObject().put("name", l.name).put("url", l.url).apply { if (l.icon.isNotBlank()) put("icon", l.icon) } }).toString()).apply()
     }
     fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
     fun saveShowTeam(v: Boolean) { showTeam = v; sp.edit().putBoolean("showTeam", v).apply() }
@@ -267,10 +267,10 @@ class Prefs(context: Context) {
     }
 }
 
-/** Un pulsante rapido che apre un indirizzo: se è di una PWA installata, Android apre la PWA. */
-data class QuickLink(val name: String, val url: String)
+/** Un pulsante rapido che apre un indirizzo: se è di una PWA installata, Android apre la PWA. [icon]: PNG in base64 del sito, o vuoto per l'iniziale. */
+data class QuickLink(val name: String, val url: String, val icon: String = "")
 
 private fun parseLinks(text: String): List<QuickLink> = runCatching {
     val a = org.json.JSONArray(text)
-    (0 until a.length()).map { a.getJSONObject(it) }.map { QuickLink(it.getString("name"), it.getString("url")) }
+    (0 until a.length()).map { a.getJSONObject(it) }.map { QuickLink(it.getString("name"), it.getString("url"), it.optString("icon")) }
 }.getOrDefault(emptyList())

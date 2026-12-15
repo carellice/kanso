@@ -203,7 +203,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                     p.quickLinks.forEach { link ->
                         Divider()
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { LinkInitial(link.name) }
+                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { LinkIcon(link, 24.dp) }
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(link.name, style = MaterialTheme.typography.titleMedium, color = K.Paper)
@@ -514,14 +514,42 @@ private fun LinkDialog(onDismiss: () -> Unit, onAdd: (app.kanso.data.QuickLink) 
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     val full = linkUrl(url)
+    // L'icona del sito, cercata poco dopo che si smette di scrivere l'indirizzo: null = cerco, "" = non c'è.
+    var icon by remember { mutableStateOf<String?>("") }
+    var useIcon by remember { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(full) {
+        icon = ""
+        if (full == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(700)
+        icon = null
+        icon = app.kanso.data.Favicon.fetch(full).orEmpty()
+    }
     ModalCard(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Nuovo link", style = MaterialTheme.typography.headlineSmall, color = K.Paper)
             Text("Se l'indirizzo è di una PWA installata, si apre la PWA; altrimenti il browser.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
             FieldBox(name, { name = it }, "Nome")
             FieldBox(url, { url = it.trim() }, "Indirizzo, ad esempio money.casa.lan")
+            if (full != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val found = icon?.takeIf { it.isNotEmpty() }
+                // Le due scelte: l'icona del sito (se trovata) o l'iniziale del nome. Quella scelta è bordata.
+                @Composable fun Choice(selected: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit) =
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).pressable(onClick = onClick).padding(6.dp)) {
+                        Box(
+                            Modifier.size(44.dp).skin(CircleShape, elevation = 2.dp).then(if (selected) Modifier.border(2.dp, K.Paper, CircleShape) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) { content() }
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) K.Paper else K.Muted)
+                    }
+                if (found != null) Choice(useIcon, "Icona del sito", { useIcon = true }) { LinkIcon(app.kanso.data.QuickLink(name, full, found), 26.dp) }
+                Choice(found == null || !useIcon, "Iniziale", { useIcon = false }) { LinkInitial(name.ifBlank { full.substringAfter("://") }) }
+                if (icon == null) Text("Cerco l'icona del sito…", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                else if (found == null) Text("Il sito non ha un'icona da usare", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Aggiungi", enabled = name.isNotBlank() && full != null) { full?.let { onAdd(app.kanso.data.QuickLink(name.trim(), it)) } }
+                PillButton("Aggiungi", enabled = name.isNotBlank() && full != null) {
+                    full?.let { onAdd(app.kanso.data.QuickLink(name.trim(), it, if (useIcon) icon.orEmpty() else "")) }
+                }
                 PillButton("Annulla", filled = false, onClick = onDismiss)
             }
         }

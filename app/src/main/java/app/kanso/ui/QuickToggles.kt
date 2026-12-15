@@ -39,6 +39,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
@@ -239,7 +241,15 @@ fun LinkQuickButton(vm: KansoViewModel, link: app.kanso.data.QuickLink) {
             else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
         ).pressable { vm.view(android.net.Uri.parse(link.url)) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { LinkInitial(link.name) }
+    ) { LinkIcon(link, 26.dp) }
+}
+
+/** L'icona del sito presa all'aggiunta del link, a colori e rotonda; senza, l'iniziale del nome. */
+@Composable
+fun LinkIcon(link: app.kanso.data.QuickLink, size: androidx.compose.ui.unit.Dp) {
+    val bmp = remember(link.icon) { app.kanso.data.Favicon.decode(link.icon)?.asImageBitmap() }
+    if (bmp != null) Image(bmp, link.name, Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape))
+    else LinkInitial(link.name)
 }
 
 /** L'iniziale del nome di un link, al posto dell'icona monocromatica delle app. */
