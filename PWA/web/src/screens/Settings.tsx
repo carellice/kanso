@@ -21,11 +21,7 @@ const STYLE_TEXT: Record<string, string> = {
 
 /** Pulsanti delle app che Kanso conosce (QuickToggles.kt): compaiono solo se un telefono le ha. */
 const SPECIAL_APPS: [pkg: string, key: string, title: string, subtitle: string, def: boolean][] = [
-  ['it.chiarella.app', 'showChiarella', 'Chiarella', 'Avvia o metti in pausa i suoni; tieni premuto per aprirla', true],
   ['com.money.app', 'showMoney', 'Money', 'Nuova spesa con un tocco; tieni premuto per aprirla', true],
-  ['com.google.android.apps.bard', 'showGemini', 'Gemini', 'Apri Gemini con un tocco', false],
-  ['com.anthropic.claude', 'showClaude', 'Claude', 'Apri Claude con un tocco', false],
-  ['app.hommaterial', 'showHommaterial', 'Assistente hommaterial', "Apri il pannello vocale di hommaterial con un tocco, anche se l'assistente predefinito è un altro", false],
   ['it.dueffe.home', 'showDueffeHome', 'Dueffe Home', 'Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco', true],
 ]
 

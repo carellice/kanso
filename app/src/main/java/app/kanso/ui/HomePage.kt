@@ -115,18 +115,14 @@ fun HomePage(vm: KansoViewModel) {
     val tracker = remember { VelocityTracker() }
     val context = androidx.compose.ui.platform.LocalContext.current
     val hasTorch = remember { torchCamera(context) != null }
-    val chiarella = vm.prefs.showChiarella && CHIARELLA in vm.byPkg
     val money = vm.prefs.showMoney && MONEY in vm.byPkg
-    val gemini = vm.prefs.showGemini && GEMINI in vm.byPkg
-    val claude = vm.prefs.showClaude && CLAUDE in vm.byPkg
-    val assistant = vm.prefs.showHommaterial && HOMMATERIAL in vm.byPkg
     val dueffe = vm.prefs.showDueffeHome && DUEFFE_HOME in vm.byPkg
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Il logo Dueffe sta da solo nell'angolo in alto a destra: il resto scende quanto basta per lasciarlo staccato.
     val logo = dueffe && !vm.editing
     val quickApps = vm.prefs.quickApps.filter { it in vm.byPkg }
     val team = vm.prefs.showTeam && vm.prefs.teamId.isNotBlank()
-    val anyToggle = team || vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || chiarella || money || gemini || claude || assistant || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
+    val anyToggle = team || vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || money || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
     val toggles = anyToggle && !landscape
     // Lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
@@ -181,7 +177,7 @@ fun HomePage(vm: KansoViewModel) {
             label = "editBar",
             modifier = Modifier.padding(top = if (landscape) 8.dp else if (logo) 36.dp else 20.dp).heightIn(min = 48.dp),
         ) { bar ->
-            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, openPrivate) { m, a -> QuickButtons(vm, chiarella, money, gemini, claude, assistant, m, a) }
+            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, openPrivate) { m, a -> QuickButtons(vm, money, m, a) }
             else if (bar == TopBar.EDIT) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
@@ -219,7 +215,7 @@ fun HomePage(vm: KansoViewModel) {
         }
         // In fondo, al centro, ci sono i pallini delle pagine: i riquadri si fermano poco sopra.
         Column(Modifier.weight(0.58f).fillMaxHeight().padding(top = if (logo) 44.dp else 0.dp, bottom = 24.dp)) {
-            if (anyToggle && !vm.editing) QuickButtons(vm, chiarella, money, gemini, claude, assistant, Modifier.fillMaxWidth().padding(top = 16.dp), Alignment.End)
+            if (anyToggle && !vm.editing) QuickButtons(vm, money, Modifier.fillMaxWidth().padding(top = 16.dp), Alignment.End)
             WorkBar(vm)
             tiles(Modifier.weight(1f))
         }
@@ -254,7 +250,7 @@ private val KeepScroll = object : androidx.compose.ui.input.nestedscroll.NestedS
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean, gemini: Boolean, claude: Boolean, assistant: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
+private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
     val ctx = LocalContext.current
     val hasTorch = remember { torchCamera(ctx) != null }
     val buttons = buildList<Pair<Any, @Composable () -> Unit>> {
@@ -263,11 +259,7 @@ private fun QuickButtons(vm: KansoViewModel, chiarella: Boolean, money: Boolean,
         if (vm.prefs.showTorch && hasTorch) add("torch" to { TorchButton() })
         if (vm.prefs.showRinger) add("ringer" to { RingerButton(vm) })
         if (vm.prefs.showRotation) add("rotation" to { RotationButton(vm) })
-        if (chiarella) add("chiarella" to { ChiarellaButton(vm) })
         if (money) add("money" to { MoneyButton(vm) })
-        if (gemini) add("gemini" to { GeminiButton(vm) })
-        if (claude) add("claude" to { ClaudeButton(vm) })
-        if (assistant) add("assistant" to { HommaterialButton(vm) })
         vm.prefs.quickApps.filter { it in vm.byPkg }.forEach { add(it to { AppQuickButton(vm, it) }) }
         vm.prefs.quickLinks.forEach { add(it.url to { LinkQuickButton(vm, it) }) }
     }

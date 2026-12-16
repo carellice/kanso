@@ -28,15 +28,8 @@ class Prefs(context: Context) {
     var showTorch by mutableStateOf(sp.getBoolean("showTorch", true)); private set
     var showRinger by mutableStateOf(sp.getBoolean("showRinger", true)); private set
     var showRotation by mutableStateOf(sp.getBoolean("showRotation", true)); private set
-    /** Pulsanti di Chiarella e Money in Home: compaiono solo se le app sono installate. */
-    var showChiarella by mutableStateOf(sp.getBoolean("showChiarella", true)); private set
+    /** Pulsante di Money in Home: compare solo se l'app è installata. */
     var showMoney by mutableStateOf(sp.getBoolean("showMoney", true)); private set
-    /** Pulsante Gemini in Home: spento finché non lo si accende, compare solo se Gemini è installata. */
-    var showGemini by mutableStateOf(sp.getBoolean("showGemini", false)); private set
-    /** Pulsante Claude in Home: come Gemini, spento di default e solo se Claude è installata. */
-    var showClaude by mutableStateOf(sp.getBoolean("showClaude", false)); private set
-    /** Pulsante dell'assistente di hommaterial in Home: spento di default e solo se hommaterial è installata. */
-    var showHommaterial by mutableStateOf(sp.getBoolean("showHommaterial", false)); private set
     /** App scelte dall'utente come pulsanti rapidi in Home, in ordine, con la loro icona monocromatica. */
     var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
     /** Link scelti dall'utente come pulsanti rapidi in Home (siti e PWA installate), dopo le app: JSON [{name, url}]. */
@@ -154,11 +147,7 @@ class Prefs(context: Context) {
     fun saveShowClock(v: Boolean) { showClock = v; sp.edit().putBoolean("showClock", v).apply() }
     fun saveShowTorch(v: Boolean) { showTorch = v; sp.edit().putBoolean("showTorch", v).apply() }
     fun saveShowRinger(v: Boolean) { showRinger = v; sp.edit().putBoolean("showRinger", v).apply() }
-    fun saveShowChiarella(v: Boolean) { showChiarella = v; sp.edit().putBoolean("showChiarella", v).apply() }
     fun saveShowMoney(v: Boolean) { showMoney = v; sp.edit().putBoolean("showMoney", v).apply() }
-    fun saveShowGemini(v: Boolean) { showGemini = v; sp.edit().putBoolean("showGemini", v).apply() }
-    fun saveShowClaude(v: Boolean) { showClaude = v; sp.edit().putBoolean("showClaude", v).apply() }
-    fun saveShowHommaterial(v: Boolean) { showHommaterial = v; sp.edit().putBoolean("showHommaterial", v).apply() }
     fun saveQuickLinks(list: List<QuickLink>) {
         quickLinks = list
         sp.edit().putString("quickLinks", org.json.JSONArray(list.map { l -> org.json.JSONObject().put("name", l.name).put("url", l.url).apply { if (l.icon.isNotBlank()) put("icon", l.icon) } }).toString()).apply()

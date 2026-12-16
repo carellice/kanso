@@ -157,7 +157,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                         }
                     }
                 },
-                section("Pulsanti rapidi", "torcia suoneria vibrazione rotazione chiarella money gemini claude hommaterial dueffe home app link siti pwa scorciatoie") {
+                section("Pulsanti rapidi", "torcia suoneria vibrazione rotazione money dueffe home app link siti pwa scorciatoie") {
                     Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
                     Spacer(Modifier.height(6.dp))
                     Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
@@ -165,25 +165,9 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Toggle("Suoneria", "Suoneria o vibrazione con un tocco", p.showRinger, p::saveShowRinger)
                     Divider()
                     Toggle("Rotazione", "Blocca o sblocca la rotazione dello schermo", p.showRotation, p::saveShowRotation)
-                    if (CHIARELLA in vm.byPkg) {
-                        Divider()
-                        Toggle("Chiarella", "Avvia o metti in pausa i suoni; tieni premuto per aprirla", p.showChiarella, p::saveShowChiarella)
-                    }
                     if (MONEY in vm.byPkg) {
                         Divider()
                         Toggle("Money", "Nuova spesa con un tocco; tieni premuto per aprirla", p.showMoney, p::saveShowMoney)
-                    }
-                    if (GEMINI in vm.byPkg) {
-                        Divider()
-                        Toggle("Gemini", "Apri Gemini con un tocco", p.showGemini, p::saveShowGemini)
-                    }
-                    if (CLAUDE in vm.byPkg) {
-                        Divider()
-                        Toggle("Claude", "Apri Claude con un tocco", p.showClaude, p::saveShowClaude)
-                    }
-                    if (HOMMATERIAL in vm.byPkg) {
-                        Divider()
-                        Toggle("Assistente hommaterial", "Apri il pannello vocale di hommaterial con un tocco, anche se l'assistente predefinito è un altro", p.showHommaterial, p::saveShowHommaterial)
                     }
                     if (DUEFFE_HOME in vm.byPkg) {
                         Divider()

@@ -17,10 +17,6 @@ import androidx.compose.material.icons.rounded.ScreenLockRotation
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Euro
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Flare
-import androidx.compose.material.icons.rounded.KeyboardVoice
-import androidx.compose.material.icons.rounded.Spa
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
@@ -133,28 +129,8 @@ fun RotationButton(vm: KansoViewModel) {
     }
 }
 
-const val CHIARELLA = "it.chiarella.app"
 const val MONEY = "com.money.app"
-const val GEMINI = "com.google.android.apps.bard"
-const val CLAUDE = "com.anthropic.claude"
 const val DUEFFE_HOME = "it.dueffe.home"
-const val HOMMATERIAL = "app.hommaterial"
-
-/** Chiarella: un tocco avvia o mette in pausa l'ultimo mix, tenendo premuto si apre l'app. Acceso mentre suona. */
-@Composable
-fun ChiarellaButton(vm: KansoViewModel) {
-    val ctx = LocalContext.current
-    val playing = CHIARELLA in app.kanso.data.NotificationCollector.playing
-    IconCircle(
-        Icons.Rounded.Spa, if (playing) "Metti in pausa Chiarella" else "Avvia Chiarella",
-        active = playing, onLongClick = { vm.launch(CHIARELLA) },
-    ) {
-        // Le versioni di Chiarella senza play/pausa da fuori si aprono e basta.
-        val toggle = Intent("it.chiarella.app.TOGGLE").setPackage(CHIARELLA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val options = android.app.ActivityOptions.makeCustomAnimation(ctx, 0, 0).toBundle()
-        runCatching { ctx.startActivity(toggle, options) }.onFailure { vm.launch(CHIARELLA) }
-    }
-}
 
 /** Money: un tocco apre il tastierino di una nuova spesa, tenendo premuto si apre l'app. */
 @Composable
@@ -164,33 +140,6 @@ fun MoneyButton(vm: KansoViewModel) {
         val intent = vm.appsRepo.launchIntent(MONEY) ?: return@IconCircle vm.toast("App non disponibile")
         // CLEAR_TOP e SINGLE_TOP: se Money è già aperta la richiesta arriva lo stesso, invece di riportarla com'era.
         vm.start(intent.putExtra("route", "add").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-    }
-}
-
-/** Gemini: un tocco apre l'app. */
-@Composable
-fun GeminiButton(vm: KansoViewModel) {
-    IconCircle(Icons.Rounded.AutoAwesome, "Apri Gemini") { vm.launch(GEMINI) }
-}
-
-/** Claude: un tocco apre l'app. */
-@Composable
-fun ClaudeButton(vm: KansoViewModel) {
-    IconCircle(Icons.Rounded.Flare, "Apri Claude") { vm.launch(CLAUDE) }
-}
-
-/**
- * hommaterial: un tocco apre il suo pannello vocale in basso, già in ascolto, lo stesso del gesto dell'assistente
- * quando hommaterial è quello predefinito. Così l'assistente di sistema può restare un altro.
- */
-@Composable
-fun HommaterialButton(vm: KansoViewModel) {
-    val ctx = LocalContext.current
-    IconCircle(Icons.Rounded.KeyboardVoice, "Assistente hommaterial", onLongClick = { vm.launch(HOMMATERIAL) }) {
-        val assist = Intent(Intent.ACTION_ASSIST).setClassName(HOMMATERIAL, "$HOMMATERIAL.AssistActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Il pannello si apre sopra la Home senza animazione, come col gesto; le versioni senza pannello aprono l'app.
-        val options = android.app.ActivityOptions.makeCustomAnimation(ctx, 0, 0).toBundle()
-        runCatching { ctx.startActivity(assist, options) }.onFailure { vm.launch(HOMMATERIAL) }
     }
 }
 
