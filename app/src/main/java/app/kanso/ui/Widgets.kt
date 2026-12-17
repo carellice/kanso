@@ -66,8 +66,8 @@ fun WidgetBoard(vm: KansoViewModel, editing: Boolean, setEditing: (Boolean) -> U
                 Text("La tua pagina, a modo tuo", style = MaterialTheme.typography.titleLarge, color = K.Paper)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Aggiungi i widget di D Launcher (tempo schermo, app più usate, riassunto delle notifiche) e quelli delle tue app. " +
-                        "Con la matita in alto li sposti, li affianchi e ne cambi l'altezza.",
+                    "Tocca la matita in alto per aggiungere i widget di D Launcher (tempo schermo, app più usate, riassunto delle notifiche) " +
+                        "e quelli delle tue app, spostarli, affiancarli e cambiarne l'altezza.",
                     style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                 )
             }
@@ -85,9 +85,10 @@ fun WidgetBoard(vm: KansoViewModel, editing: Boolean, setEditing: (Boolean) -> U
             "Tocca un widget per spostarlo, affiancarlo o toglierlo; trascina la barra in basso per cambiarne l'altezza.",
             style = MaterialTheme.typography.labelMedium, color = K.Faint,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton("Aggiungi widget", filled = editing || ids.isEmpty(), icon = Icons.Rounded.Add) { picking = true }
-            if (editing) PillButton("Fine", filled = false) { setEditing(false) }
+        // Aggiungi compare solo con la matita: fuori dalla modifica la pagina resta pulita.
+        if (editing) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton("Aggiungi widget", filled = true, icon = Icons.Rounded.Add) { picking = true }
+            PillButton("Fine", filled = false) { setEditing(false) }
         }
     }
 
