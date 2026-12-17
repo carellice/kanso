@@ -27,6 +27,13 @@ class AppsRepository(internal val context: Context) {
     private val pm = context.packageManager
     private val icons = LruCache<String, ImageBitmap>(200)
     private val monoIcons = LruCache<String, ImageBitmap>(50)
+    private val sources = HashMap<String, String>()
+
+    /** Un'app aggiornata cambia cartella (sourceDir): le sue icone salvate sono vecchie, si rileggono. */
+    private fun forgetIfUpdated(pkg: String, dir: String?) {
+        val old = synchronized(sources) { sources.put(pkg, dir ?: "") }
+        if (old != null && old != dir) { icons.remove(pkg); monoIcons.remove(pkg) }
+    }
 
     suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -34,6 +41,7 @@ class AppsRepository(internal val context: Context) {
             .map { it.activityInfo }
             .filter { it.packageName != context.packageName }
             .distinctBy { it.packageName }
+            .onEach { forgetIfUpdated(it.packageName, it.applicationInfo.sourceDir) }
             .map {
                 val label = it.loadLabel(pm).toString()
                 AppEntry(it.packageName, label, categorize(it.packageName, label, it.applicationInfo.category))
