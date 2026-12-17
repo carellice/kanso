@@ -195,7 +195,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
         ds.forEachIndexed { d, day ->
             val es = map[day].orEmpty()
             val dayMatches = if (tag == "past") emptyList() else matchesByDay[day].orEmpty()
-            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + dayMatches.size, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color) } }.distinctBy { it.first }, frozen = tag == "past") }
+            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + dayMatches.size, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color).readable() } }.distinctBy { it.first }, frozen = tag == "past") }
             // Gli impegni e le partite in ordine d'orario: prima gli impegni che iniziano prima della partita.
             var done = 0
             dayMatches.forEach { m ->
@@ -466,7 +466,7 @@ private fun MonthGrid(first: LocalDate, byDay: Map<Int, List<AgendaEvent>>, kind
                                 Spacer(Modifier.height(3.dp))
                                 Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     byDay[day].orEmpty().take(3).forEach { e ->
-                                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(e.color)))
+                                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(e.color).readable()))
                                     }
                                 }
                             }
@@ -504,7 +504,7 @@ private fun YearGrid(year: Int, byDay: Map<Int, List<AgendaEvent>>, kinds: Map<A
                                             val e = byDay[day]?.firstOrNull()
                                             val color = when {
                                                 day == today -> K.Shu
-                                                e != null -> Color(e.color)
+                                                e != null -> Color(e.color).readable()
                                                 else -> K.Faint.copy(alpha = 0.35f)
                                             }
                                             Box(Modifier.size(if (e != null || day == today) 6.dp else 3.dp).clip(CircleShape).background(color))
@@ -581,7 +581,7 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
             .then(if (past) Modifier.frozen() else Modifier)
             .skin(
                 RoundedCornerShape(20.dp), if (live) K.SurfaceHigh else K.Surface,
-                border = if (live) K.Shu.copy(alpha = 0.5f) else if (kind != null) Color(e.color).copy(alpha = 0.35f) else K.Line, elevation = 3.dp,
+                border = if (live) K.Shu.copy(alpha = 0.5f) else if (kind != null) Color(e.color).readable().copy(alpha = 0.35f) else K.Line, elevation = 3.dp,
             )
             .pressable(pressedScale = 0.98f, onLongClick = { vm.kindPicker = e }) { vm.start(Intent(Intent.ACTION_VIEW, eventUri(e.id))) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -594,10 +594,10 @@ private fun EventRow(vm: KansoViewModel, e: AgendaEvent, index: Int, kind: Event
                 if (e.end > e.begin) Text(timeFormat.format(Date(e.end)), style = MaterialTheme.typography.labelMedium, color = K.Muted)
             }
         }
-        Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Color(e.color)))
+        Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(Color(e.color).readable()))
         Spacer(Modifier.width(14.dp))
         // L'icona si cambia tenendo premuto l'impegno; un tocco sull'icona apre l'impegno come il resto della riga.
-        if (kind != null) { KindBadge(kind, 38.dp, color = Color(e.color)); Spacer(Modifier.width(12.dp)) }
+        if (kind != null) { KindBadge(kind, 38.dp, color = Color(e.color).readable()); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (live) Text("In corso", style = MaterialTheme.typography.labelMedium, color = K.Shu)
@@ -662,7 +662,7 @@ private fun KindFilters(counts: List<Pair<EventKind, Int>>, selected: EventKind?
     ) {
         counts.forEach { (kind, n) ->
             val on = kind == selected
-            val color = kindColor(kind)
+            val color = kindColor(kind).readable()
             val bg by animateColorAsState(if (on) color.copy(alpha = 0.28f) else K.Surface, tween(250), label = "chip")
             Row(
                 Modifier.clip(CircleShape).background(bg).border(1.dp, if (on) color else K.Line, CircleShape)
@@ -681,6 +681,7 @@ private fun KindFilters(counts: List<Pair<EventKind, Int>>, selected: EventKind?
 /** L'icona del tipo di impegno in un cerchio colorato: per un impegno, il colore del suo calendario. */
 @Composable
 internal fun KindBadge(kind: EventKind, size: Dp, modifier: Modifier = Modifier, color: Color = kindColor(kind)) {
+    val color = color.readable()
     Box(
         modifier.size(size).clip(CircleShape).background(K.Surface).background(color.copy(alpha = 0.22f)).border(1.dp, color.copy(alpha = 0.5f), CircleShape),
         contentAlignment = Alignment.Center,

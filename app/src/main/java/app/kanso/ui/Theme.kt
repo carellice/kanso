@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -53,13 +54,24 @@ object K {
     val SurfaceHigher get() = pick(l(0xFF2A2621, 0xFF5A402B, 0xFF333333, 0xFF333333, 0xFF242016), l(0xFFD6CCB8, 0xFFC2A070, 0xFFCCCCCC, 0xFFCCCCCC, 0xFFE6D6B4))
     val Paper get() = pick(l(0xFFF1E9DA, 0xFFF6E9D0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFAF0), l(0xFF1C1915, 0xFF2B1D12, 0xFF000000, 0xFF000000, 0xFF1A1508))
     val Muted get() = pick(l(0xFF9A9183, 0xFFC4AD8C, 0xFFA6A6A6, 0xFF999999, 0xFFB8AA8D), l(0xFF6B6357, 0xFF6E5236, 0xFF595959, 0xFF666666, 0xFF6E6248))
-    val Faint get() = pick(l(0xFF5E574D, 0xFF907859, 0xFF6B6B6B, 0xFF666666, 0xFF6E6553), l(0xFFA39A8C, 0xFF9C8262, 0xFF999999, 0xFF999999, 0xFFA89A7A))
+    val Faint get() = pick(l(0xFF5E574D, 0xFF907859, 0xFF6B6B6B, 0xFF666666, 0xFF6E6553), l(0xFF8A8173, 0xFF84694A, 0xFF808080, 0xFF808080, 0xFF8F8160))
     val Line get() = pick(l(0x1FF1E9DA, 0x2EF6E9D0, 0x26FFFFFF, 0xFF222222, 0x29FFDC80), l(0x1F1C1915, 0x2E2B1D12, 0x26000000, 0xFFE0E0E0, 0x29A07800))
     /** Metro: il cobalto dell'accento di Windows Phone. Nothing: il rosso segnale, solo per ciò che è urgente. Dueffe: l'oro. */
     val Shu get() = pick(l(0xFFD9623B, 0xFFE2AE52, 0xFF1BA1E2, 0xFFD71921, 0xFFFFD84D), l(0xFFC4502A, 0xFFA8741F, 0xFF1BA1E2, 0xFFD71921, 0xFFB98500))
     val Matcha get() = pick(l(0xFFA9B78F, 0xFF9FC27A, 0xFF8CBF26, 0xFF4A9E5C, 0xFFA8F0B0), l(0xFF6E8250, 0xFF5E8A3A, 0xFF60A917, 0xFF3A8A4C, 0xFF3E9A4E))
     /** Errori: l'accento, tranne in Dueffe dove l'oro non può dire "sbagliato". */
     val Alert get() = if (dueffe) Color(if (light()) 0xFFC0392B else 0xFFFF9B85) else Shu
+}
+
+/**
+ * Colori presi da fuori (calendari, tipi di impegno): molti sono pastello e sul fondo chiaro spariscono.
+ * Col tema chiaro si scuriscono finché non si leggono (contrasto almeno 3:1 sulla carta); col tema scuro restano com'erano.
+ */
+fun Color.readable(): Color {
+    if (!K.light()) return this
+    var c = this
+    repeat(8) { if (c.luminance() <= 0.25f) return c; c = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.15f) }
+    return c
 }
 
 /** Token Dueffe senza equivalente negli altri stili. */
