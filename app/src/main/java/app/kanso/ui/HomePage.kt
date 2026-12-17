@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -127,6 +128,18 @@ fun HomePage(vm: KansoViewModel) {
     val toggles = anyToggle && !landscape
     // Lo spazio privato si apre tenendo premuto in alto (orologio o fascia vuota).
     var privateOpen by remember { mutableStateOf(false) }
+    // Altezza (px) di compleanni, impegni di oggi e controllo Lavoro: più ce n'è, più l'ora si stringe per lasciare spazio alle app.
+    val crowd = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val density = LocalDensity.current
+    val screenH = LocalConfiguration.current.screenHeightDp.toFloat()
+    val clockTarget = run {
+        val extra = with(density) { crowd.values.sum().toDp().value } + if (toggles) 60f else 0f
+        // Fino al 10% dello schermo l'ora resta grande; dal 30% in su scende al minimo, ancora ben leggibile.
+        val t = ((extra / screenH - 0.10f) / 0.20f).coerceIn(0f, 1f)
+        if (landscape) 64f else 84f - t * (84f - 52f)
+    }
+    val clockSize by animateFloatAsState(clockTarget, Motion.soft(), label = "clockSize")
+    fun measured(key: String) = Modifier.onSizeChanged { crowd[key] = it.height }
     val openPrivate = if (vm.privateUser != null) ({ privateOpen = true }) else null
     val home = Modifier
         .fillMaxSize()
@@ -177,7 +190,7 @@ fun HomePage(vm: KansoViewModel) {
             label = "editBar",
             modifier = Modifier.padding(top = if (landscape) 8.dp else if (logo) 36.dp else 20.dp).heightIn(min = 48.dp),
         ) { bar ->
-            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, openPrivate) { m, a -> QuickButtons(vm, money, m, a) }
+            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, clockSize, openPrivate) { m, a -> QuickButtons(vm, money, m, a) }
             else if (bar == TopBar.EDIT) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
@@ -221,9 +234,9 @@ fun HomePage(vm: KansoViewModel) {
         }
     } else Column(home) {
         topBar()
-        BirthdayCard(vm)
-        TodayEventsCard(vm)
-        WorkBar(vm)
+        BirthdayCard(vm, measured("birthday"))
+        TodayEventsCard(vm, measured("today"))
+        Box(measured("work")) { WorkBar(vm) }
         tiles(Modifier.weight(1f))
         SearchBar(Modifier.padding(bottom = 40.dp)) { vm.searchOpen = true }
     }
@@ -285,7 +298,7 @@ private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier,
 
 /** Orologio facoltativo: ore e data, aggiornati allo scoccare di ogni minuto. Accanto, timer e cronometri attivi. */
 @Composable
-private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, onLongPress: (() -> Unit)?, buttons: @Composable (Modifier, Alignment.Horizontal) -> Unit) {
+private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, size: Float, onLongPress: (() -> Unit)?, buttons: @Composable (Modifier, Alignment.Horizontal) -> Unit) {
     val chronos = Chrono.active
     val now by produceState(System.currentTimeMillis(), chronos.isEmpty()) {
         while (true) {
@@ -301,11 +314,10 @@ private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, onLo
             val time = remember(now / 60_000) { SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(now)) }
             val date = remember(now / 60_000) { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date(now)) }
             Column(Modifier.weight(1f).pressable(onLongPress, pressedScale = 0.97f) { vm.start(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }) {
-                // In orizzontale l'altezza è poca: l'ora si rimpicciolisce per lasciare posto all'agenda.
-                val size = if (landscape) 64 else 84
+                // L'ora si rimpicciolisce quando servono spazio l'agenda (in orizzontale) o le app (in verticale, con più cose in Home).
                 // Il meteo, se acceso, piccolo a destra dell'ora.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(time, style = MaterialTheme.typography.displayLarge.copy(fontSize = size.sp, lineHeight = (size + 4).sp), color = K.Paper, maxLines = 1, softWrap = false)
+                    Text(time, style = MaterialTheme.typography.displayLarge.copy(fontSize = size.sp, lineHeight = (size + 4f).sp), color = K.Paper, maxLines = 1, softWrap = false)
                     WeatherBadge(vm, Modifier.padding(start = 14.dp))
                 }
                 Eyebrow(date)
