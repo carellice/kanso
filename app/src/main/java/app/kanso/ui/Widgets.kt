@@ -66,7 +66,7 @@ fun WidgetBoard(vm: KansoViewModel, editing: Boolean, setEditing: (Boolean) -> U
                 Text("La tua pagina, a modo tuo", style = MaterialTheme.typography.titleLarge, color = K.Paper)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Aggiungi i widget di Kanso (tempo schermo, app più usate, riassunto delle notifiche) e quelli delle tue app. " +
+                    "Aggiungi i widget di D Launcher (tempo schermo, app più usate, riassunto delle notifiche) e quelli delle tue app. " +
                         "Con la matita in alto li sposti, li affianchi e ne cambi l'altezza.",
                     style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                 )
@@ -227,7 +227,7 @@ private fun WidgetPicker(vm: KansoViewModel, onDismiss: () -> Unit, onPickKanso:
             // Prima i widget di Kanso non ancora in pagina.
             val kanso = KansoWidget.entries.filter { it.id !in vm.prefs.widgets && (q.isEmpty() || q in it.title.lowercase() || q in "kanso") }
             if (kanso.isNotEmpty()) {
-                Text("Kanso", style = MaterialTheme.typography.labelMedium, color = K.Muted, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+                Text("D Launcher", style = MaterialTheme.typography.labelMedium, color = K.Muted, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
                 kanso.forEach { w ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).pressable(pressedScale = 0.98f) { onPickKanso(w) }.padding(start = 40.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(w.title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1)

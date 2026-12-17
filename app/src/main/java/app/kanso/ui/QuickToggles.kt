@@ -96,7 +96,7 @@ fun RingerButton(vm: KansoViewModel) {
         val dnd = mode == AudioManager.RINGER_MODE_SILENT
         val allowed = ctx.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
         if (dnd && !allowed) {
-            vm.toast("Consenti a Kanso l'accesso a \"Non disturbare\"")
+            vm.toast("Consenti a D Launcher l'accesso a \"Non disturbare\"")
             vm.start(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
         } else runCatching { am.ringerMode = next; mode = next }
     }
@@ -123,7 +123,7 @@ fun RotationButton(vm: KansoViewModel) {
     ) {
         // Cambiare un'impostazione di sistema richiede un permesso speciale, concesso dalle impostazioni.
         if (!Settings.System.canWrite(ctx)) {
-            vm.toast("Consenti a Kanso di modificare le impostazioni di sistema")
+            vm.toast("Consenti a D Launcher di modificare le impostazioni di sistema")
             vm.start(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}")))
         } else runCatching { Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, if (auto) 0 else 1) }
     }

@@ -58,7 +58,7 @@ try {
     $apk = Join-Path $project 'app\build\outputs\apk\release\app-release.apk'
     if (-not (Test-Path $apk)) { throw 'APK firmato non trovato.' }
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-    $apkOut = Join-Path $outDir "Kanso-$tag.apk"
+    $apkOut = Join-Path $outDir "D-Launcher-$tag.apk"
     Copy-Item $apk $apkOut -Force
 
     Step 'Commit e tag'
@@ -66,18 +66,18 @@ try {
     Run 'git' @('add', '-A')
     Run 'git' @('commit', '-m', "Release $tag")
     $committed = $true
-    Run 'git' @('tag', '-a', $tag, '-m', "Kanso $name")
+    Run 'git' @('tag', '-a', $tag, '-m', "D Launcher $name")
     Run 'git' @('push', '--atomic', 'origin', 'main', $tag)
 
     Step 'Pubblico la release'
     $changes = if ($previousTag) { & git log "$previousTag..HEAD~1" --pretty=format:'- %s' --no-merges } else { @() }
     $changes = @($changes | Where-Object { $_ -and $_ -notmatch '^- Release v' })
-    $notes = "## Kanso $name`n`n"
+    $notes = "## D Launcher $name`n`n"
     if ($changes.Count) { $notes += "### Novita`n" + ($changes -join "`n") + "`n`n" }
-    $notes += "Scarica **Kanso-$tag.apk** e installalo.`n`nAndroid 9 o successivo."
+    $notes += "Scarica **D-Launcher-$tag.apk** e installalo.`n`nAndroid 9 o successivo."
     $notesPath = Join-Path $outDir "notes-$tag.md"
     [IO.File]::WriteAllText($notesPath, $notes, $utf8)
-    Run 'gh' @('release', 'create', $tag, $apkOut, '--repo', $repository, '--title', "Kanso $name", '--notes-file', $notesPath, '--verify-tag', '--latest')
+    Run 'gh' @('release', 'create', $tag, $apkOut, '--repo', $repository, '--title', "D Launcher $name", '--notes-file', $notesPath, '--verify-tag', '--latest')
     Write-Host "`nPubblicato: https://github.com/$repository/releases/tag/$tag" -ForegroundColor Green
 } catch {
     if (-not $committed -and $null -ne $versionBefore) {

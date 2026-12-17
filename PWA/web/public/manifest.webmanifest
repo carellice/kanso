@@ -1,7 +1,7 @@
 {
-  "name": "Kanso",
-  "short_name": "Kanso",
-  "description": "Pannello di Kanso: account separati, una configurazione per account che i telefoni con Kanso tengono sincronizzata da soli.",
+  "name": "D Launcher",
+  "short_name": "D Launcher",
+  "description": "Pannello di D Launcher: account separati, una configurazione per account che i telefoni con D Launcher tengono sincronizzata da soli.",
   "lang": "it",
   "start_url": "/",
   "scope": "/",

@@ -104,7 +104,7 @@ fun AppUnlockPrompt(vm: KansoViewModel) {
     Scrim(vm::cancelAppUnlock) {
         Column(Modifier.pointerInput(Unit) { detectTapGestures { } }, horizontalAlignment = Alignment.CenterHorizontally) {
             AppIcon(vm.appsRepo, pkg, 56.dp)
-            PinPad(title = label, subtitle = "Inserisci il PIN di Kanso", check = vm.prefs::checkPin, onDone = { vm.appUnlocked() })
+            PinPad(title = label, subtitle = "Inserisci il PIN di D Launcher", check = vm.prefs::checkPin, onDone = { vm.appUnlocked() })
             if (biometric) PillButton("Usa impronta o volto", filled = false, icon = Icons.Rounded.Fingerprint) { ask() }
         }
     }

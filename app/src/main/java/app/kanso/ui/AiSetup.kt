@@ -31,7 +31,7 @@ private const val WORKERS_AI_URL = "https://dash.cloudflare.com/?to=/:account/ai
 
 private val steps = listOf(
     "Crea un account Cloudflare" to
-        "Kanso usa Cloudflare Workers AI per il riassunto delle notifiche, le risposte rapide e l'agenda illustrata. " +
+        "D Launcher usa Cloudflare Workers AI per il riassunto delle notifiche, le risposte rapide e l'agenda illustrata. " +
         "Il piano gratuito basta per centinaia di richieste al giorno e non chiede la carta di credito. Se hai già un account, vai avanti.",
     "Copia l'Account ID" to
         "Nella dashboard di Cloudflare apri AI → Workers AI e scegli «Use REST API». In alto c'è l'Account ID: 32 lettere e cifre. Copialo e incollalo qui.",

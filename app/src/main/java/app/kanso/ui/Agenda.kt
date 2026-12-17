@@ -244,7 +244,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
         if (!vm.hasCalendarAccess) item {
             PermissionCard(
                 "I tuoi impegni, qui",
-                "Per mostrarti l'agenda, Kanso ha bisogno di leggere il calendario. Solo lettura, resta sul telefono.",
+                "Per mostrarti l'agenda, D Launcher ha bisogno di leggere il calendario. Solo lettura, resta sul telefono.",
                 "Consenti",
             ) { ask.launch(Manifest.permission.READ_CALENDAR) }
         } else {

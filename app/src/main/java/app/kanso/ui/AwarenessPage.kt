@@ -102,7 +102,7 @@ fun KansoWidgetContent(vm: KansoViewModel, widget: KansoWidget, compact: Boolean
         widget == KansoWidget.SUMMARY -> SummaryCard(vm)
         !vm.hasUsageAccess -> PermissionCard(
             widget.title,
-            "Kanso ha bisogno dell'accesso ai dati di utilizzo. Restano sul telefono.",
+            "D Launcher ha bisogno dell'accesso ai dati di utilizzo. Restano sul telefono.",
             "Concedi accesso",
         ) { vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         usage == null -> KCard { Eyebrow(widget.title) }
@@ -252,7 +252,7 @@ fun SummaryCard(vm: KansoViewModel) {
     if (!vm.hasNotificationAccess) {
         PermissionCard(
             "Le notifiche, in poche righe",
-            "Kanso può leggere le notifiche per riassumerle quando lo chiedi tu. Non le tocca: restano gestite da Android.",
+            "D Launcher può leggere le notifiche per riassumerle quando lo chiedi tu. Non le tocca: restano gestite da Android.",
             "Consenti lettura notifiche",
         ) { vm.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         return

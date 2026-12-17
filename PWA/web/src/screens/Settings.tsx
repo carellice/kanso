@@ -52,7 +52,7 @@ export function Settings({ username, version }: { username: string; version: str
         <div style={{ height: 8 }} />
         <Toggle title="Icone in bianco e nero" subtitle="Nella Libreria: meno colore, meno richiamo" value={bool(p, 'monochrome', true)} onChange={(v) => setPref('monochrome', v)} />
         <Divider />
-        <Toggle title="Rotazione orizzontale" subtitle="Kanso ruota con il telefono, anche in orizzontale" value={bool(p, 'landscape', false)} onChange={(v) => setPref('landscape', v)} />
+        <Toggle title="Rotazione orizzontale" subtitle="D Launcher ruota con il telefono, anche in orizzontale" value={bool(p, 'landscape', false)} onChange={(v) => setPref('landscape', v)} />
       </>
     )],
     ['Home', (
@@ -134,7 +134,7 @@ export function Settings({ username, version }: { username: string; version: str
     ['Risposte rapide', <QuickReplies aiReady={keys} />],
     ['Blocco app', (
       <>
-        <Toggle title="Blocco app" subtitle="Le app scelte qui sotto si aprono da Kanso solo col PIN di Kanso o con impronta o volto" value={bool(p, 'appLock', false)}
+        <Toggle title="Blocco app" subtitle="Le app scelte qui sotto si aprono da D Launcher solo col PIN di D Launcher o con impronta o volto" value={bool(p, 'appLock', false)}
           onChange={(on) => (on && !p.pinHash ? setSettingPin('apps') : setPref('appLock', on))} />
         <AnimatePresence initial={false}>
           {bool(p, 'appLock', false) && (
@@ -149,7 +149,7 @@ export function Settings({ username, version }: { username: string; version: str
               ))}
               <Divider />
               <NavRow title="Blocca un'app" subtitle="Si apre da Home, ricerca e pulsanti rapidi solo dopo lo sblocco" onClick={() => navigate('picker', { kind: 'lock' })} />
-              <NavRow title="Cambia PIN" subtitle="Il PIN di Kanso che sblocca le app bloccate" onClick={() => setSettingPin('change')} />
+              <NavRow title="Cambia PIN" subtitle="Il PIN di D Launcher che sblocca le app bloccate" onClick={() => setSettingPin('change')} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -160,12 +160,12 @@ export function Settings({ username, version }: { username: string; version: str
   return (
     <div className="scroll status-pad" style={backdrop(l, true)}>
       <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 560, margin: '0 auto' }}>
-        <PageHeader eyebrow="Kanso" title="Impostazioni" trailing={<SaveState />} />
+        <PageHeader eyebrow="D Launcher" title="Impostazioni" trailing={<SaveState />} />
         {loaded && !config && <Start />}
         {sections.map(([title, body]) => <Section key={title} title={title}>{body}</Section>)}
         <Section title="Telefoni e backup"><Phones /></Section>
         <Section title="Account"><Account username={username} /></Section>
-        <div className="t-lm faint nav-pad" style={{ textAlign: 'center', padding: '24px 0' }}>Kanso · pannello {version} · open source · nessun tracciamento</div>
+        <div className="t-lm faint nav-pad" style={{ textAlign: 'center', padding: '24px 0' }}>D Launcher · pannello {version} · open source · nessun tracciamento</div>
       </div>
 
       <AiSetup open={aiSetup} onClose={() => setAiSetup(false)} />
@@ -422,7 +422,7 @@ const SIGN_UP_URL = 'https://dash.cloudflare.com/sign-up'
 const WORKERS_AI_URL = 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai'
 
 const STEPS: [string, string][] = [
-  ['Crea un account Cloudflare', "Kanso usa Cloudflare Workers AI per il riassunto delle notifiche, le risposte rapide e l'agenda illustrata. Il piano gratuito basta per centinaia di richieste al giorno e non chiede la carta di credito. Se hai già un account, vai avanti."],
+  ['Crea un account Cloudflare', "D Launcher usa Cloudflare Workers AI per il riassunto delle notifiche, le risposte rapide e l'agenda illustrata. Il piano gratuito basta per centinaia di richieste al giorno e non chiede la carta di credito. Se hai già un account, vai avanti."],
   ["Copia l'Account ID", "Nella dashboard di Cloudflare apri AI → Workers AI e scegli «Use REST API». In alto c'è l'Account ID: 32 lettere e cifre. Copialo e incollalo qui."],
   ['Crea il token', 'Nella stessa pagina tocca «Create a Workers AI API Token», lascia i permessi proposti (Workers AI: Read e Edit) e conferma. Copia il token che compare: Cloudflare lo mostra una volta sola.'],
   ['Prova e salva', 'Faccio una richiesta di prova a Cloudflare. Le chiavi vanno nella configurazione di questo account, quindi su tutti i suoi telefoni e nei backup che esporti.'],

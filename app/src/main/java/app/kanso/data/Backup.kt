@@ -43,7 +43,7 @@ object Backup {
 
     /** Sostituisce la configurazione con [data]. Kanso va riavviato per rileggerla: vedi [restart]. */
     fun restore(c: Context, data: JSONObject) {
-        require(data.optString("app") == "kanso") { "Non è una configurazione di Kanso" }
+        require(data.optString("app") == "kanso") { "Non è una configurazione di D Launcher" }
         val prefs = data.getJSONObject("prefs")
         for (name in PREFS) {
             val src = prefs.optJSONObject(name) ?: JSONObject()
@@ -162,7 +162,7 @@ object Sync {
     internal fun normalize(link: String): String {
         val u = URI(link.trim().let { if ("://" in it) it else "http://$it" })
         val code = u.path.trim('/').substringAfterLast('/')
-        require(u.host != null && code.isNotBlank()) { "Incolla il link completo copiato dal pannello di Kanso" }
+        require(u.host != null && code.isNotBlank()) { "Incolla il link completo copiato dal pannello di D Launcher" }
         return "${u.scheme}://${u.rawAuthority}/api/$code/config"
     }
 

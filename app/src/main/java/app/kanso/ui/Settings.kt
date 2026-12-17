@@ -98,7 +98,7 @@ fun SettingsSheet(vm: KansoViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(Modifier.padding(horizontal = 4.dp)) {
-                PageHeader("Kanso", "Impostazioni") { PillButton("Fine", filled = false) { vm.settingsOpen = false } }
+                PageHeader("D Launcher", "Impostazioni") { PillButton("Fine", filled = false) { vm.settingsOpen = false } }
             }
 
             FieldBox(query, { query = it }, "Cerca nelle impostazioni")
@@ -125,7 +125,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Spacer(Modifier.height(8.dp))
                     Toggle("Icone in bianco e nero", "Nella Libreria: meno colore, meno richiamo", p.monochrome, p::saveMonochrome)
                     Divider()
-                    Toggle("Rotazione orizzontale", "Kanso ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
+                    Toggle("Rotazione orizzontale", "D Launcher ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
                 },
                 section("Home", "riquadri app orologio ora data compleanni contatti auguri impegni oggi calendario doppio tocco bloccare spegnere schermo accessibilità") {
                     Row_("Modifica riquadri", "Scegli le app di ogni riquadro della Home") {
@@ -152,7 +152,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                     AnimatedVisibility(p.doubleTapLock) {
                         // Spegnere lo schermo senza amministratore del dispositivo richiede il servizio di accessibilità.
                         val enabled = remember(vm.returnSignal) { app.kanso.data.LockService.enabled(context) }
-                        Row_("Servizio di accessibilità", if (enabled) "Attivo" else "Attiva «Kanso» per poter spegnere lo schermo", done = enabled) {
+                        Row_("Servizio di accessibilità", if (enabled) "Attivo" else "Attiva «D Launcher» per poter spegnere lo schermo", done = enabled) {
                             vm.start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         }
                     }
@@ -266,7 +266,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                 section("Blocco app", "pin impronta volto biometria sicurezza sblocco") {
                     Toggle(
                         "Blocco app",
-                        "Le app scelte qui sotto si aprono da Kanso solo col PIN di Kanso o con impronta o volto",
+                        "Le app scelte qui sotto si aprono da D Launcher solo col PIN di D Launcher o con impronta o volto",
                         p.appLock,
                     ) { on -> if (on && !p.hasPin) { pinForApps = true; settingPin = true } else p.saveAppLock(on) }
                     if (p.appLock) {
@@ -284,13 +284,13 @@ fun SettingsSheet(vm: KansoViewModel) {
                         }
                         Divider()
                         Row_("Blocca un'app", "Si apre da Home, ricerca e pulsanti rapidi solo dopo lo sblocco") { vm.lockPickerOpen = true }
-                        Row_("Cambia PIN", "Il PIN di Kanso che sblocca le app bloccate") { settingPin = true }
+                        Row_("Cambia PIN", "Il PIN di D Launcher che sblocca le app bloccate") { settingPin = true }
                     }
                 },
                 section("Backup e server di casa", "esporta importa file json casaos server sincronizzazione collega scollega link") { BackupSettings() },
                 section("Launcher e permessi", "home predefinito launcher dati utilizzo tempo schermo sblocchi lettura notifiche presentazione permessi") {
                     Row_(
-                        "Kanso come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
+                        "D Launcher come Home", if (isHome) "Attivo" else "Tocca per impostarlo come launcher predefinito", done = isHome,
                         onClick = requestHome,
                     )
                     Divider()
@@ -315,7 +315,7 @@ fun SettingsSheet(vm: KansoViewModel) {
             TwoColumns(shown)
 
             Text(
-                "Kanso ${BuildConfig.VERSION_NAME} · open source · nessun tracciamento",
+                "D Launcher ${BuildConfig.VERSION_NAME} · open source · nessun tracciamento",
                 style = MaterialTheme.typography.labelMedium, color = K.Faint,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).navigationBarsPadding(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -597,7 +597,7 @@ private fun BackupSettings() {
 
     Text(
         "Il file contiene tutta la configurazione, chiavi dell'AI e PIN compresi: tienilo al sicuro. " +
-            "Importarlo su un altro telefono sostituisce la sua configurazione e riavvia Kanso.",
+            "Importarlo su un altro telefono sostituisce la sua configurazione e riavvia D Launcher.",
         style = MaterialTheme.typography.bodyMedium, color = K.Muted,
     )
     Spacer(Modifier.height(14.dp))
@@ -611,7 +611,7 @@ private fun BackupSettings() {
     Label("Server di casa")
     if (linked.isBlank()) {
         Text(
-            "Incolla il link del pannello di Kanso (Telefoni e backup → Copia il link): la configurazione resta sincronizzata da sola, " +
+            "Incolla il link del pannello di D Launcher (Telefoni e backup → Copia il link): la configurazione resta sincronizzata da sola, " +
                 "e si può cambiare anche dal pannello. Se l'account ne ha già una, sostituisce quella di questo telefono.",
             style = MaterialTheme.typography.bodyMedium, color = K.Muted,
         )

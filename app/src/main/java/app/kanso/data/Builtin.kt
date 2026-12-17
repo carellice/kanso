@@ -18,7 +18,7 @@ enum class Builtin(val id: String, val slot: Slot) {
     NOTES("kanso:notes", Slot.NOTES),
     CALCULATOR("kanso:calculator", Slot.CALCULATOR);
 
-    val title get() = "${slot.title} di Kanso"
+    val title get() = "${slot.title} di D Launcher"
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }

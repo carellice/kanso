@@ -72,7 +72,7 @@ import kotlin.math.absoluteValue
 private class Slide(val eyebrow: String, val title: String, val body: String, val art: @Composable (Boolean) -> Unit)
 
 private val slides = listOf(
-    Slide("簡素 · Kanso", "Togli il superfluo.", "Un launcher calmo che mette davanti solo quello che serve, e lascia il resto un passo più in là.") { Enso(it) },
+    Slide("D Launcher", "Togli il superfluo.", "Un launcher calmo che mette davanti solo quello che serve, e lascia il resto un passo più in là.") { Enso(it) },
     Slide("Tre schermate", "Nessun cassetto di app.", "A sinistra i tuoi widget, al centro la tua Home, a destra l'agenda dei prossimi giorni.") { ThreePages(it) },
     Slide("Ricerca universale", "Tutto da un solo posto.", "App, contatti, indirizzi e siti. Scorri verso il basso in Home per il riassunto delle notifiche.") { SearchArt(it) },
 )
@@ -160,7 +160,7 @@ private fun SetupPage(vm: KansoViewModel, modifier: Modifier) {
         Spacer(Modifier.height(28.dp))
         KCard {
             Column {
-                Row_("Kanso come Home", "Il launcher predefinito", done = isHome, onClick = requestHome)
+                Row_("D Launcher come Home", "Il launcher predefinito", done = isHome, onClick = requestHome)
                 Row_("Dati di utilizzo", "Tempo schermo e sblocchi", done = vm.hasUsageAccess) {
                     vm.start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 }

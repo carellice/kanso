@@ -35,7 +35,7 @@ export function Login({ invite, onDone }: { invite: boolean; onDone: (username: 
   return (
     <div className="scroll status-pad nav-pad" style={backdrop(l, true)}>
       <div style={{ padding: '0 20px 40px', maxWidth: 520, margin: '0 auto' }}>
-        <PageHeader eyebrow="Kanso" title={register ? 'Crea il tuo account' : 'Bentornato'} />
+        <PageHeader eyebrow="D Launcher" title={register ? 'Crea il tuo account' : 'Bentornato'} />
         <KCard>
           <div className="t-bm muted" style={{ marginBottom: 14 }}>
             {register

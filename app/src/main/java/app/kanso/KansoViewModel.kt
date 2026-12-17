@@ -419,7 +419,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** Doppio tocco in Home: spegne lo schermo, o porta alle impostazioni di accessibilità se il servizio è spento. */
     fun lockScreen() {
         if (app.kanso.data.LockService.lock()) return
-        toast("Attiva «Kanso» tra i servizi di accessibilità")
+        toast("Attiva «D Launcher» tra i servizi di accessibilità")
         start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
