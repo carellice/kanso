@@ -69,6 +69,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -257,6 +258,27 @@ private val KeepScroll = object : androidx.compose.ui.input.nestedscroll.NestedS
     override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) = available
 }
 
+/** Grandezza delle icone dentro i pulsanti rapidi, per [app.kanso.data.Prefs.quickIconSize]. */
+internal val QUICK_ICON_SCALES = listOf(0.8f, 1f, 1.25f, 1.5f)
+
+/** Quanto ingrandire le icone dentro i pulsanti rapidi: 1 fuori dalla loro riga. */
+val LocalQuickIcon = androidx.compose.runtime.compositionLocalOf { 1f }
+
+/** I pulsanti rapidi accesi, come chiave e nome, nell'ordine scelto dall'utente; quelli mai ordinati in fondo. */
+internal fun quickButtons(vm: KansoViewModel, money: Boolean, torch: Boolean): List<Pair<String, String>> {
+    val p = vm.prefs
+    val all = buildList {
+        if (p.showTeam && p.teamId.isNotBlank()) add("team" to "Squadra del cuore")
+        if (p.showTorch && torch) add("torch" to "Torcia")
+        if (p.showRinger) add("ringer" to "Suoneria")
+        if (p.showRotation) add("rotation" to "Rotazione")
+        if (money) add("money" to "Money")
+        p.quickApps.filter { it in vm.byPkg }.forEach { add(it to (vm.byPkg[it]?.label ?: it)) }
+        p.quickLinks.forEach { add(it.url to it.name) }
+    }
+    return all.sortedBy { (k, _) -> p.quickOrder.indexOf(k).let { if (it < 0) Int.MAX_VALUE else it } }
+}
+
 /**
  * Pulsanti rapidi in una riga sola: torcia, suoneria, rotazione, scorciatoie e le app scelte dall'utente.
  * Se non ci stanno scorrono a pagine: ogni pagina tiene solo cerchi interi e un gesto porta alla pagina accanto.
@@ -266,25 +288,28 @@ private val KeepScroll = object : androidx.compose.ui.input.nestedscroll.NestedS
 private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier, align: Alignment.Horizontal) {
     val ctx = LocalContext.current
     val hasTorch = remember { torchCamera(ctx) != null }
-    val buttons = buildList<Pair<Any, @Composable () -> Unit>> {
-        // La squadra del cuore, se scelta, c'è sempre: per prima, col suo stemma.
-        if (vm.prefs.showTeam && vm.prefs.teamId.isNotBlank()) add("team" to { TeamQuickButton(vm) })
-        if (vm.prefs.showTorch && hasTorch) add("torch" to { TorchButton() })
-        if (vm.prefs.showRinger) add("ringer" to { RingerButton(vm) })
-        if (vm.prefs.showRotation) add("rotation" to { RotationButton(vm) })
-        if (money) add("money" to { MoneyButton(vm) })
-        vm.prefs.quickApps.filter { it in vm.byPkg }.forEach { add(it to { AppQuickButton(vm, it) }) }
-        vm.prefs.quickLinks.forEach { add(it.url to { LinkQuickButton(vm, it) }) }
+    val buttons = quickButtons(vm, money, hasTorch).map { (k, _) ->
+        val link = vm.prefs.quickLinks.firstOrNull { it.url == k }
+        val button: @Composable () -> Unit = when {
+            k == "team" -> ({ TeamQuickButton(vm) })
+            k == "torch" -> ({ TorchButton() })
+            k == "ringer" -> ({ RingerButton(vm) })
+            k == "rotation" -> ({ RotationButton(vm) })
+            k == "money" -> ({ MoneyButton(vm) })
+            link != null -> ({ LinkQuickButton(vm, link) })
+            else -> ({ AppQuickButton(vm, k) })
+        }
+        k to button
     }
     // Cerchi da 44 a 8 di distanza; il margine dentro (2 ai lati, 4 sopra e sotto) lascia intere le ombre.
     BoxWithConstraints(modifier) {
         val perPage = ((maxWidth - 4.dp + 8.dp) / 52.dp).toInt().coerceAtLeast(1)
         val pages = buttons.chunked(perPage)
-        val row = @Composable { page: List<Pair<Any, @Composable () -> Unit>> ->
+        val row = @Composable { page: List<Pair<String, @Composable () -> Unit>> ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, align),
-            ) { page.forEach { (k, button) -> key(k) { button() } } }
+            ) { CompositionLocalProvider(LocalQuickIcon provides QUICK_ICON_SCALES[vm.prefs.quickIconSize.coerceIn(0, 3)]) { page.forEach { (k, button) -> key(k) { button() } } } }
         }
         if (pages.size <= 1) row(buttons)
         else androidx.compose.foundation.pager.HorizontalPager(

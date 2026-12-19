@@ -34,6 +34,10 @@ class Prefs(context: Context) {
     var quickApps by mutableStateOf(sp.getString("quickApps", "")!!.split(',').filter { it.isNotBlank() }); private set
     /** Link scelti dall'utente come pulsanti rapidi in Home (siti e PWA installate), dopo le app: JSON [{name, url}]. */
     var quickLinks by mutableStateOf(parseLinks(sp.getString("quickLinks", "")!!)); private set
+    /** Ordine scelto per i pulsanti rapidi: le loro chiavi (team, torch, ringer, rotation, money, pacchetto o indirizzo). I nuovi vanno in fondo. */
+    var quickOrder by mutableStateOf(sp.getString("quickOrder", "")!!.split('\n').filter { it.isNotBlank() }); private set
+    /** Dimensione delle icone nei pulsanti rapidi: 0 piccole, 1 normali, 2 grandi, 3 enormi. */
+    var quickIconSize by mutableStateOf(sp.getInt("quickIconSize", 1)); private set
     /** Squadra del cuore (TheSportsDB): la prossima partita nell'agenda, se acceso. */
     var showTeam by mutableStateOf(sp.getBoolean("showTeam", false)); private set
     /** La partita tra gli impegni del suo giorno, invece che in cima all'agenda. */
@@ -153,6 +157,8 @@ class Prefs(context: Context) {
         sp.edit().putString("quickLinks", org.json.JSONArray(list.map { l -> org.json.JSONObject().put("name", l.name).put("url", l.url).apply { if (l.icon.isNotBlank()) put("icon", l.icon) } }).toString()).apply()
     }
     fun saveQuickApps(list: List<String>) { quickApps = list.distinct(); sp.edit().putString("quickApps", quickApps.joinToString(",")).apply() }
+    fun saveQuickOrder(list: List<String>) { quickOrder = list.distinct(); sp.edit().putString("quickOrder", quickOrder.joinToString("\n")).apply() }
+    fun saveQuickIconSize(v: Int) { quickIconSize = v; sp.edit().putInt("quickIconSize", v).apply() }
     fun saveShowTeam(v: Boolean) { showTeam = v; sp.edit().putBoolean("showTeam", v).apply() }
     fun saveTeamInDay(v: Boolean) { teamInDay = v; sp.edit().putBoolean("teamInDay", v).apply() }
     fun saveTeam(t: Team?) {

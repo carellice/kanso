@@ -44,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -202,6 +203,29 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Divider()
                     Row_("Aggiungi un link", "Un sito o una PWA installata: si apre con un tocco") { addingLink = true }
                     if (addingLink) LinkDialog({ addingLink = false }) { p.saveQuickLinks(p.quickLinks.filterNot { l -> l.url == it.url } + it); addingLink = false }
+                    Divider()
+                    Text("Dimensione delle icone", style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+                    Segmented(listOf("Piccole", "Normali", "Grandi", "Enormi"), p.quickIconSize.coerceIn(0, 3), p::saveQuickIconSize)
+                    // L'ordine in Home: le frecce spostano un pulsante prima o dopo gli altri.
+                    val order = quickButtons(vm, p.showMoney && MONEY in vm.byPkg, true)
+                    if (order.size > 1) {
+                        Text("Ordine", style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.padding(top = 16.dp, bottom = 2.dp))
+                        val move = { i: Int, j: Int ->
+                            val keys = order.map { it.first }.toMutableList()
+                            java.util.Collections.swap(keys, i, j)
+                            // Restano anche le posizioni dei pulsanti spenti, per quando si riaccendono.
+                            p.saveQuickOrder(keys + p.quickOrder.filter { it !in keys })
+                        }
+                        order.forEachIndexed { i, (_, name) ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(name, style = MaterialTheme.typography.bodyLarge, color = K.Paper, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Icon(Icons.Rounded.KeyboardArrowUp, "Sposta $name prima", Modifier.clip(CircleShape).pressable { if (i > 0) move(i, i - 1) }.padding(10.dp),
+                                    tint = if (i > 0) K.Paper else K.Muted.copy(alpha = 0.3f))
+                                Icon(Icons.Rounded.KeyboardArrowDown, "Sposta $name dopo", Modifier.clip(CircleShape).pressable { if (i < order.lastIndex) move(i, i + 1) }.padding(10.dp),
+                                    tint = if (i < order.lastIndex) K.Paper else K.Muted.copy(alpha = 0.3f))
+                            }
+                        }
+                    }
                 },
                 section("Squadra del cuore", "calcio squadra partita stemmi classifica campionato") { TeamSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } },
                 section("Meteo", "tempo gradi temperatura posizione città previsioni pioggia") { WeatherSettings(vm) { t, s, v, c -> Toggle(t, s, v, c) } },

@@ -190,7 +190,7 @@ fun LinkQuickButton(vm: KansoViewModel, link: app.kanso.data.QuickLink) {
             else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
         ).pressable { vm.view(android.net.Uri.parse(link.url)) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { LinkIcon(link, 26.dp) }
+    ) { LinkIcon(link, 26.dp * LocalQuickIcon.current) }
 }
 
 /** L'icona del sito presa all'aggiunta del link, a colori e rotonda; senza, l'iniziale del nome. */
@@ -215,7 +215,7 @@ fun AppQuickButton(vm: KansoViewModel, pkg: String) {
             else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
         ).pressable { vm.launch(pkg) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { MonoAppIcon(vm, pkg, 22.dp) }
+    ) { MonoAppIcon(vm, pkg, 22.dp * LocalQuickIcon.current) }
 }
 
 /** Lo stemma della squadra del cuore, a colori; un tocco apre la sua pagina a tutto schermo. */
@@ -232,5 +232,5 @@ fun TeamQuickButton(vm: KansoViewModel) {
             else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
         ).pressable { vm.teamOpen = true }.semantics { contentDescription = "Squadra del cuore: ${vm.prefs.teamName}" },
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { TeamBadge(badge, 28.dp) }
+    ) { TeamBadge(badge, 28.dp * LocalQuickIcon.current) }
 }
