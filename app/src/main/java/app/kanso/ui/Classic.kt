@@ -201,7 +201,7 @@ fun SlotPicker(vm: KansoViewModel, slot: Slot) {
             Spacer(Modifier.width(14.dp))
             Text(slot.title, style = MaterialTheme.typography.headlineMedium, color = K.Paper, modifier = Modifier.weight(1f))
             Text("Fine", style = MaterialTheme.typography.labelLarge, color = K.Paper,
-                modifier = Modifier.clip(CircleShape).pressable { if (chosen.toList() != initial) vm.prefs.saveSlotApps(slot, chosen.toList()); vm.slotPicker = null }.padding(12.dp))
+                modifier = Modifier.clip(CircleShape).pressable { if (chosen.toList() != initial) vm.saveSlot(slot, chosen.toList()); vm.slotPicker = null }.padding(12.dp))
         }
         Text(
             "Con un'app lo slot la apre subito; con più app mostra l'elenco.",

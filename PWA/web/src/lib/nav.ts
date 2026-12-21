@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 // so the Android back gesture and the browser back button behave like in the app.
 
 // Le Impostazioni sono la radice; sopra, come sovrapposizioni a tutto schermo, le scelte delle app.
-export type Route = 'settings' | 'slots' | 'slot' | 'picker'
+export type Route = 'settings' | 'slots' | 'slot' | 'picker' | 'hidden' | 'cash'
 
 export type Params = { id?: number; [key: string]: string | number | undefined }
 

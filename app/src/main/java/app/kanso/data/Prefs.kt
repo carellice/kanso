@@ -23,6 +23,14 @@ class Prefs(context: Context) {
     /** null finché l'utente non ha mai salvato una Home: allora si usano le app essenziali di sistema. */
     var tiles by mutableStateOf(sp.getString("tiles", null)?.split(',')?.filter { it.isNotBlank() })
         private set
+    var hiddenApps by mutableStateOf(sp.getStringSet("hiddenApps", emptySet()).orEmpty().toSet())
+        private set
+
+    fun setHidden(pkg: String, hidden: Boolean) {
+        hiddenApps = if (hidden) hiddenApps + pkg else hiddenApps - pkg
+        sp.edit().putStringSet("hiddenApps", hiddenApps).apply()
+    }
+
     var monochrome by mutableStateOf(sp.getBoolean("monochrome", true)); private set
     var showClock by mutableStateOf(sp.getBoolean("showClock", false)); private set
     var showTorch by mutableStateOf(sp.getBoolean("showTorch", true)); private set

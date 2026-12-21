@@ -5,7 +5,7 @@ import { argb, tween, useLook } from '../lib/theme.ts'
 import { backdrop } from '../components/skin.tsx'
 import { FieldBox, KCard, PageHeader, PillButton, Pressable } from '../components/ui.tsx'
 
-/** Entra o crea l'account, con le superfici di Kanso. Con il codice d'invito impostato all'installazione, lo chiede. */
+/** Entra o crea l'account, con le superfici di D Launcher. Con il codice d'invito impostato all'installazione, lo chiede. */
 export function Login({ invite, onDone }: { invite: boolean; onDone: (username: string) => void }) {
   const l = useLook()
   const [register, setRegister] = useState(false)
@@ -39,8 +39,8 @@ export function Login({ invite, onDone }: { invite: boolean; onDone: (username: 
         <KCard>
           <div className="t-bm muted" style={{ marginBottom: 14 }}>
             {register
-              ? 'Ogni account ha la sua configurazione di Kanso: i telefoni collegati la tengono sincronizzata da soli.'
-              : 'La configurazione di Kanso, uguale su tutti i tuoi telefoni.'}
+              ? 'Ogni account ha la sua configurazione di D Launcher: i telefoni collegati la tengono sincronizzata da soli.'
+              : 'La configurazione di D Launcher, uguale su tutti i tuoi telefoni.'}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void submit() }} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <FieldBox value={username} onChange={setUsername} placeholder="Nome utente" autoComplete="username" />

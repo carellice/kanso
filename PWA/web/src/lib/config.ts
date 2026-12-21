@@ -21,7 +21,7 @@ const TYPES: Record<string, Tagged[0]> = {
   showTeam: 'b', teamInDay: 'b', showWeather: 'b', weatherAuto: 'b', showDueffeHome: 'b',
   showBirthdays: 'b', smartAgenda: 'b', showTodayEvents: 'b', quickReplies: 'b', aiRepliesOnly: 'b', landscape: 'b',
   doubleTapLock: 'b', appLock: 'b', appLockBiometric: 'b', onboarded: 'b',
-  tiles: 't', quickApps: 't', quickLinks: 't', teamId: 't', teamName: 't', teamBadge: 't', weatherPlace: 't', weatherLat: 't', weatherLon: 't',
+  hiddenApps: 's', tiles: 't', quickApps: 't', quickLinks: 't', teamId: 't', teamName: 't', teamBadge: 't', weatherPlace: 't', weatherLat: 't', weatherLon: 't',
   replyPhrases: 't', agendaView: 't', slotApps: 't', style: 't', theme: 't', lockedApps: 't', cfAccount: 't', cfToken: 't',
   workTiles: 't', workMode: 't', shifts: 't', pinSalt: 't', pinHash: 't',
   workDays: 'i', workStart: 'i', workEnd: 'i',
@@ -34,6 +34,11 @@ export const raw = (p: Prefs, key: string): unknown => p[key]?.[1]
 export const bool = (p: Prefs, key: string, def: boolean) => (typeof raw(p, key) === 'boolean' ? (raw(p, key) as boolean) : def)
 export const str = (p: Prefs, key: string, def = '') => (typeof raw(p, key) === 'string' ? (raw(p, key) as string) : def)
 export const num = (p: Prefs, key: string, def: number) => (typeof raw(p, key) === 'number' ? (raw(p, key) as number) : def)
+export function hiddenApps(p: Prefs): string[] {
+  const hidden = p.hiddenApps
+  return hidden?.[0] === 's' && Array.isArray(hidden[1]) ? hidden[1] : []
+}
+
 /** Liste salvate come testo separato da virgole (tiles, quickApps, lockedApps, workTiles). */
 export const list = (p: Prefs, key: string) => str(p, key).split(',').filter((s) => s.trim() !== '')
 
@@ -55,9 +60,13 @@ export function linkUrl(text: string): string | null {
 }
 
 /** Il valore con il tipo che Kanso si aspetta per [key]. */
-export function tagged(key: string, value: boolean | number | string): Tagged {
+export function tagged(key: string, value: boolean | number | string | string[]): Tagged {
   const type = TYPES[key]
   if (!type) throw new Error(`Chiave sconosciuta: ${key}`)
+  if (type === 's') {
+    if (!Array.isArray(value)) throw new Error('Elenco app non valido')
+    return ['s', [...new Set(value)].sort()]
+  }
   if (type === 'b') return ['b', Boolean(value)]
   if (type === 'i' || type === 'l') return [type, Math.trunc(Number(value))]
   return ['t', String(value)]

@@ -287,6 +287,14 @@ fun SettingsSheet(vm: KansoViewModel) {
                         }
                     }
                 },
+                section("App nascoste", "nascondi nascondere mostra ripristina visibilità privacy ricerca elenco home") {
+                    val count = vm.installedApps.count { it.pkg in p.hiddenApps }
+                    Row_("Gestisci app nascoste", when (count) {
+                        0 -> "Scegli quali app nascondere dalla Home e dalla ricerca"
+                        1 -> "1 app nascosta"
+                        else -> "$count app nascoste"
+                    }) { vm.hiddenPickerOpen = true }
+                },
                 section("Blocco app", "pin impronta volto biometria sicurezza sblocco") {
                     Toggle(
                         "Blocco app",
@@ -419,7 +427,7 @@ fun rememberHomeRequest(vm: KansoViewModel): () -> Unit {
     val homeRole = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     return {
         val rm = if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java) else null
-        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+        if (Build.VERSION.SDK_INT >= 29 && rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
             homeRole.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
         } else vm.start(Intent(Settings.ACTION_HOME_SETTINGS))
     }

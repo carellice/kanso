@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api.ts'
-import { bool, DEFAULT_PHRASES, emptyConfig, linkUrl, list, quickLinks, replyPhrases, str, STYLES, styleOf, THEMES, themeOf, type KansoConfig } from '../lib/config.ts'
+import { bool, hiddenApps, DEFAULT_PHRASES, emptyConfig, linkUrl, list, quickLinks, replyPhrases, str, STYLES, styleOf, THEMES, themeOf, type KansoConfig } from '../lib/config.ts'
 import { navigate } from '../lib/nav.ts'
 import { forgetUser, replaceConfig, resetSync, setPref, setPrefs, usePrefs, useStore } from '../lib/store.ts'
 import { argb, tween, useLook } from '../lib/theme.ts'
@@ -19,7 +19,7 @@ const STYLE_TEXT: Record<string, string> = {
   DUEFFE: 'Fondo quasi nero, superfici calde, testo avorio e un solo accento oro.',
 }
 
-/** Pulsanti delle app che Kanso conosce (QuickToggles.kt): compaiono solo se un telefono le ha. */
+/** Pulsanti delle app che D Launcher conosce (QuickToggles.kt): compaiono solo se un telefono le ha. */
 const SPECIAL_APPS: [pkg: string, key: string, title: string, subtitle: string, def: boolean][] = [
   ['com.money.app', 'showMoney', 'Money', 'Nuova spesa con un tocco; tieni premuto per aprirla', true],
   ['it.dueffe.home', 'showDueffeHome', 'Dueffe Home', 'Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco', true],
@@ -77,13 +77,13 @@ export function Settings({ username, version }: { username: string; version: str
         <Toggle title="Suoneria" subtitle="Suoneria o vibrazione con un tocco" value={bool(p, 'showRinger', true)} onChange={(v) => setPref('showRinger', v)} />
         <Divider />
         <Toggle title="Rotazione" subtitle="Blocca o sblocca la rotazione dello schermo" value={bool(p, 'showRotation', true)} onChange={(v) => setPref('showRotation', v)} />
-        {SPECIAL_APPS.filter(([pkg]) => has(pkg)).map(([, key, title, subtitle, def]) => (
+        {SPECIAL_APPS.filter(([pkg]) => has(pkg) && !hiddenApps(p).includes(pkg)).map(([, key, title, subtitle, def]) => (
           <div key={key}>
             <Divider />
             <Toggle title={title} subtitle={subtitle} value={bool(p, key, def)} onChange={(v) => setPref(key, v)} />
           </div>
         ))}
-        {list(p, 'quickApps').map((pkg) => (
+        {list(p, 'quickApps').filter(pkg => !hiddenApps(p).includes(pkg)).map((pkg) => (
           <div key={pkg}>
             <Divider />
             <AppRow circle label={label(pkg)} onRemove={() => setPref('quickApps', list(p, 'quickApps').filter((x) => x !== pkg).join(','))} />
@@ -132,6 +132,7 @@ export function Settings({ username, version }: { username: string; version: str
     )],
     ['Lavoro', <WorkSettings p={p} />],
     ['Risposte rapide', <QuickReplies aiReady={keys} />],
+    ['App nascoste', <NavRow title="Gestisci app nascoste" subtitle={hiddenApps(p).length ? 'Nascoste: ' + hiddenApps(p).length : 'Scegli quali app togliere dalla Home e dalla ricerca'} onClick={() => navigate('hidden')} />],
     ['Blocco app', (
       <>
         <Toggle title="Blocco app" subtitle="Le app scelte qui sotto si aprono da D Launcher solo col PIN di D Launcher o con impronta o volto" value={bool(p, 'appLock', false)}
@@ -163,6 +164,7 @@ export function Settings({ username, version }: { username: string; version: str
         <PageHeader eyebrow="D Launcher" title="Impostazioni" trailing={<SaveState />} />
         {loaded && !config && <Start />}
         {sections.map(([title, body]) => <Section key={title} title={title}>{body}</Section>)}
+        <Section title="Calcolatrice"><NavRow title="Conta contanti" subtitle="Monete e banconote in euro · conteggio locale" onClick={() => navigate('cash')} /></Section>
         <Section title="Telefoni e backup"><Phones /></Section>
         <Section title="Account"><Account username={username} /></Section>
         <div className="t-lm faint nav-pad" style={{ textAlign: 'center', padding: '24px 0' }}>D Launcher · pannello {version} · open source · nessun tracciamento</div>
@@ -204,7 +206,7 @@ function Start() {
   return (
     <Section title="Per cominciare">
       <Muted>
-        Questo account non ha ancora una configurazione. Collega il telefono con Kanso già configurato (qui sotto, in «Telefoni e backup»):
+        Questo account non ha ancora una configurazione. Collega il telefono con D Launcher già configurato (qui sotto, in «Telefoni e backup»):
         la sua configurazione arriva qui. Oppure parti da zero: il primo telefono che colleghi riceverà questa al posto della sua.
       </Muted>
       <div style={{ height: 14 }} />
@@ -256,7 +258,7 @@ function QuickReplies({ aiReady }: { aiReady: boolean }) {
   )
 }
 
-/** Il link per Kanso sul telefono, l'ultimo invio e il backup in un file. */
+/** Il link per D Launcher sul telefono, l'ultimo invio e il backup in un file. */
 function Phones() {
   const l = useLook()
   const sync = useStore((s) => s.sync)
@@ -285,7 +287,7 @@ function Phones() {
   const importFile = async (f: File) => {
     try {
       const data = JSON.parse(await f.text()) as KansoConfig
-      if (data?.app !== 'kanso' || typeof data.prefs !== 'object') throw new Error('Non è una configurazione di Kanso')
+      if (data?.app !== 'kanso' || typeof data.prefs !== 'object') throw new Error('Non è una configurazione di D Launcher')
       await replaceConfig(data)
       toast('Configurazione importata: i telefoni la ricevono quando torni nel launcher')
     } catch (e) {
@@ -295,7 +297,7 @@ function Phones() {
   return (
     <>
       <Muted>
-        In Kanso sul telefono: Impostazioni → Backup e server di casa, incolla questo link e tocca Collega. Le modifiche fatte qui arrivano
+        In D Launcher sul telefono: Impostazioni → Backup e server di casa, incolla questo link e tocca Collega. Le modifiche fatte qui arrivano
         sul telefono quando torni nel launcher; quelle fatte sul telefono arrivano qui quando esci dal launcher.
       </Muted>
       <div style={{ height: 14 }} />

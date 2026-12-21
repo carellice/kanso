@@ -1,7 +1,16 @@
-# Kanso · pannello e server di casa
+# D Launcher · pannello e server di casa
 
-Il server di casa di Kanso, con un pannello web che ha l'aspetto di Kanso (i cinque stili, chiari e scuri).
-Ogni persona ha il suo **account** e la sua **configurazione di Kanso**; i telefoni collegati all'account la
+## Novità del pannello 1.12
+
+In **App nascoste** cerca un nome o un pacchetto e attiva il relativo interruttore. Con D Launcher 1.64 o successivo le app nascoste spariscono dalla ricerca e dalla Home dei dispositivi sincronizzati. Le puoi ripristinare dal filtro **Nascoste**. La scelta vale per lo stesso pacchetto. I riquadri usano le app equivalenti disponibili sul singolo dispositivo.
+
+In **Calcolatrice → Conta contanti** inserisci il numero di pezzi per ogni taglio in euro. Il totale considera solo i tagli visibili. Il browser ricorda i tagli per utente, mentre le quantità si azzerano quando chiudi il conteggio e non sono inviate al server.
+
+I comandi di aggiornamento e le cartelle esistenti conservano il nome tecnico `kanso`.
+
+
+Il server di casa di D Launcher, con un pannello web che ha l'aspetto di D Launcher (i cinque stili, chiari e scuri).
+Ogni persona ha il suo **account** e la sua **configurazione di D Launcher**; i telefoni collegati all'account la
 tengono sincronizzata da soli, e dal pannello la si cambia una volta per tutti.
 
 Non è un launcher nel browser: il pannello cambia le impostazioni, i telefoni le usano.
@@ -28,19 +37,19 @@ Alla fine stampa gli indirizzi e il codice d'invito. Rilanciando il comando si a
 
 1. Apri il pannello e crea il tuo account (col codice d'invito).
 2. Impostazioni → **Telefoni e backup** → **Copia il link**.
-3. Sul telefono, in Kanso: Impostazioni → Backup e server di casa → incolla il link → **Collega**.
+3. Sul telefono, in D Launcher: Impostazioni → Backup e server di casa → incolla il link → **Collega**.
 
 Il primo telefono porta la sua configurazione nell'account (se l'account è vuoto); i telefoni collegati dopo
 ricevono quella dell'account. Da lì:
 
-- Kanso invia la configurazione quando esci dal launcher, se è cambiata, insieme all'elenco delle app
+- D Launcher invia la configurazione quando esci dal launcher, se è cambiata, insieme all'elenco delle app
   installate (nome, pacchetto, categoria): serve al pannello per scegliere le app per nome.
-- Kanso scarica la configurazione quando torni nel launcher, se è cambiata (da un altro telefono o dal
+- D Launcher scarica la configurazione quando torni nel launcher, se è cambiata (da un altro telefono o dal
   pannello), e si riavvia per applicarla. Se le modifiche si accavallano vince l'ultima inviata.
 - Il pannello rilegge ogni 30 secondi e ogni volta che ci torni.
 
 **Nuovo link** (Telefoni e backup) cambia il codice: i telefoni col vecchio link smettono di sincronizzarsi.
-L'elenco delle app richiede Kanso con questa versione della sync; con versioni precedenti la configurazione
+L'elenco delle app richiede D Launcher con questa versione della sync; con versioni precedenti la configurazione
 si sincronizza lo stesso, ma il pannello non conosce le app.
 
 ## Cosa si cambia dal pannello
@@ -55,15 +64,15 @@ si sincronizza lo stesso, ma il pannello non conosce le app.
 | Lavoro | orario fisso, turni settimana per settimana, app di lavoro | ferie e permessi (dalla Home) |
 | Risposte rapide | tasto Rispondi, solo risposte dell'AI, frasi | |
 | Blocco app | blocco, biometria, app bloccate, PIN | impronta o volto |
-| Backup | esporta e importa il file di Kanso | |
+| Backup | esporta e importa il file di D Launcher | |
 
 Restano solo sul telefono: widget (gli id dei widget sono del singolo telefono, ma si sincronizzano come prima),
-note e cronologia della calcolatrice (si sincronizzano, ma non si modificano dal pannello), permessi, Kanso come Home.
+note e cronologia della calcolatrice (si sincronizzano, ma non si modificano dal pannello), permessi, D Launcher come Home.
 Il pannello non ha le icone delle app: mostra l'iniziale.
 
-Le chiavi dell'AI e l'hash del PIN stanno nella configurazione dell'account, come nel backup di Kanso: le vede
+Le chiavi dell'AI e l'hash del PIN stanno nella configurazione dell'account, come nel backup di D Launcher: le vede
 chi entra nell'account e chi ha il link dei telefoni. Il PIN viene trasformato in hash sul server, nello
-stesso formato di Kanso (SHA-256 di sale + PIN).
+stesso formato di D Launcher (SHA-256 di sale + PIN).
 
 ## Aggiornamenti
 
@@ -86,5 +95,5 @@ cd PWA/web && npm run build                               # controllo dei tipi e
 `INVITE_CODE=...` attiva il codice d'invito. Il server è Node 24 con TypeScript eseguito direttamente,
 `node:sqlite` e nessuna dipendenza: un database `accounts.db` e uno per account in `data/users/<id>/kanso.db`.
 
-API usate da Kanso sul telefono (col codice del link, senza sessione):
+API usate da D Launcher sul telefono (col codice del link, senza sessione):
 `GET /api/<codice>/config` → `{ rev, updatedAt, data }` · `PUT /api/<codice>/config` con `{ data, apps }`.

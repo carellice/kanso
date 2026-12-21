@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Aggiorna Kanso (PWA) all'ultima versione pubblicata su GitHub. Non fa domande, quindi va bene
+# Aggiorna D Launcher (PWA) all'ultima versione pubblicata su GitHub. Non fa domande, quindi va bene
 # anche per il timer notturno che installa.sh può attivare (kanso-aggiorna.timer).
 #
 #   sudo kanso-aggiorna              aggiorna solo se c'è una versione nuova
 #   sudo kanso-aggiorna --controlla  dice soltanto se c'è una versione nuova
-#   sudo kanso-aggiorna --forza      ricostruisce Kanso anche se la versione è la stessa
+#   sudo kanso-aggiorna --forza      ricostruisce D Launcher anche se la versione è la stessa
 #
 # La versione è quella di PWA/server/package.json: cambiarla su GitHub è il rilascio.
 # Prima di aggiornare salva una copia del database; se la nuova versione non parte, torna a quella di prima.
@@ -46,7 +46,7 @@ recreate() {
   (cd "$APP_DIR" && "${COMPOSE[@]}" --env-file "$ENV_FILE" up -d --force-recreate --remove-orphans) >/dev/null 2>&1
 }
 
-wait_for() { # wait_for versione: true quando Kanso risponde con quella versione
+wait_for() { # wait_for versione: true quando D Launcher risponde con quella versione
   for _ in $(seq 1 60); do
     [ "$(running_version)" = "$1" ] && return 0
     sleep 2
@@ -77,7 +77,7 @@ main() {
   for dir in "/var/lib/casaos/apps/$APP" "/opt/$APP"; do
     [ -f "$dir/.env" ] && { APP_DIR="$dir"; break; }
   done
-  [ -n "$APP_DIR" ] || fail "Kanso non è installata qui: usa prima installa.sh"
+  [ -n "$APP_DIR" ] || fail "D Launcher non è installata qui: usa prima installa.sh"
   ENV_FILE="$APP_DIR/.env"
   # shellcheck disable=SC1090
   set -a; . "$ENV_FILE"; set +a
@@ -93,10 +93,10 @@ main() {
   latest=$(curl -fsSL --max-time 30 "https://raw.githubusercontent.com/$REPO/$BRANCH/PWA/server/package.json" | json_version) \
     || fail "Non riesco a leggere l'ultima versione da GitHub. Controlla la connessione."
   [ -n "$latest" ] || fail "Versione su GitHub non trovata."
-  info "Installata: ${installed:-Kanso non risponde} · ultima: $latest"
+  info "Installata: ${installed:-D Launcher non risponde} · ultima: $latest"
 
   if [ "$installed" = "$latest" ] && [ "$mode" != force ]; then
-    ok "Kanso è già aggiornata"
+    ok "D Launcher è già aggiornata"
     return 0
   fi
   if [ "$mode" = check ]; then
@@ -104,7 +104,7 @@ main() {
     return 0
   fi
 
-  step "Scarico Kanso $latest"
+  step "Scarico D Launcher $latest"
   WORK="$(mktemp -d)"
   trap 'rm -rf "$WORK"' EXIT
   curl -fsSL --max-time 300 "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" | tar -xz -C "$WORK" \
@@ -115,12 +115,12 @@ main() {
   version=$(json_version <"$src/server/package.json")
   ok "Scaricato"
 
-  # La nuova immagine ha un nome a parte: se la build non riesce, Kanso resta com'è.
+  # La nuova immagine ha un nome a parte: se la build non riesce, D Launcher resta com'è.
   step "Preparo la nuova versione (su un Raspberry servono alcuni minuti)"
   local log="$WORK/build.log"
   if ! docker build --pull -t "$NEW_IMAGE" "$src" >"$log" 2>&1; then
     tail -n 25 "$log" | sed 's/^/    /'
-    fail "Build non riuscita: Kanso resta alla versione ${installed:-di prima}."
+    fail "Build non riuscita: D Launcher resta alla versione ${installed:-di prima}."
   fi
   ok "Immagine pronta"
 
@@ -137,7 +137,7 @@ main() {
     fi
   fi
 
-  step "Avvio Kanso $version"
+  step "Avvio D Launcher $version"
   local had_old=0
   if docker image inspect "$IMAGE" >/dev/null 2>&1; then
     docker tag "$IMAGE" "$OLD_IMAGE"
@@ -154,9 +154,9 @@ main() {
       recreate || true
       docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || true
     fi
-    fail "Kanso $version non risponde. Log con: docker logs $APP"
+    fail "D Launcher $version non risponde. Log con: docker logs $APP"
   fi
-  ok "Kanso $version è in funzione"
+  ok "D Launcher $version è in funzione"
 
   # Pulizia: la vecchia immagine e la cache della build occupano spazio sulla scheda SD.
   docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || true

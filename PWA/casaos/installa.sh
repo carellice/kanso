@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Installazione guidata di Kanso (PWA) su CasaOS.
+# Installazione guidata di D Launcher (PWA) su CasaOS.
 #
 # Sul server CasaOS (via SSH o dal terminale web di CasaOS):
 #   curl -fsSL https://raw.githubusercontent.com/carellice/kanso/main/PWA/casaos/installa.sh | sudo bash
 # oppure, dalla cartella del repository:
 #   sudo bash PWA/casaos/installa.sh
 #
-# Rilanciandolo si aggiorna Kanso all'ultima versione: i dati restano dove sono.
-# Installa anche il comando "kanso-aggiorna" e, se vuoi, un timer che aggiorna Kanso ogni notte.
+# Rilanciandolo si aggiorna D Launcher all'ultima versione: i dati restano dove sono.
+# Installa anche il comando "kanso-aggiorna" e, se vuoi, un timer che aggiorna D Launcher ogni notte.
 
 set -euo pipefail
 
@@ -59,7 +59,7 @@ cat <<'EOF'
   | |___ | |_| | ___) | / ___ \ | |___
    \____| \___/ |____/ /_/   \_\ \____|
 
-  CasaOS App Converter · installazione di Kanso
+  CasaOS App Converter · installazione di D Launcher
 EOF
 printf "${R}\n"
 info "Ti guido passo passo. Premi Invio per accettare il valore tra parentesi."
@@ -77,10 +77,10 @@ fi
 ok "Docker pronto ($(docker --version | sed 's/Docker version //; s/,.*//'))"
 if [ -d "$CASAOS_APPS" ] || systemctl list-units --type=service 2>/dev/null | grep -q casaos; then
   CASAOS=1
-  ok "CasaOS trovato: Kanso comparirà tra le app della dashboard"
+  ok "CasaOS trovato: D Launcher comparirà tra le app della dashboard"
 else
   CASAOS=0
-  warn "CasaOS non trovato: installo Kanso come normale container Docker"
+  warn "CasaOS non trovato: installo D Launcher come normale container Docker"
 fi
 
 ARCH=$(uname -m)
@@ -100,7 +100,7 @@ if [ -f "$ENV_FILE" ]; then
   set -a; . "$ENV_FILE"; set +a
   # La porta di prima: serve a ritrovare il collegamento Tailscale anche se ora la porta cambia.
   PREV_PORT="${PORT:-}"
-  step "Kanso è già installata"
+  step "D Launcher è già installata"
   info "Dati in: ${DATA_DIR:-?}"
   if ask_yes "Aggiorno all'ultima versione mantenendo dati e impostazioni?" s; then
     UPDATE=1
@@ -111,13 +111,13 @@ fi
 
 # --- codice sorgente ---------------------------------------------------------------------------
 
-step "Scarico Kanso"
+step "Scarico D Launcher"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo "")"
 if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/../Dockerfile" ] && [ -d "$SCRIPT_DIR/../web" ]; then
   SRC="$(cd "$SCRIPT_DIR/.." && pwd)"
   ok "Uso il codice di questa cartella: $SRC"
 else
-  command -v curl >/dev/null || fail "Serve curl per scaricare Kanso."
+  command -v curl >/dev/null || fail "Serve curl per scaricare D Launcher."
   WORK="$(mktemp -d)"
   trap 'rm -rf "$WORK"' EXIT
   curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" | tar -xz -C "$WORK" \
@@ -179,7 +179,7 @@ if [ "$UPDATE" = 0 ]; then
 
   default_port="${PORT:-8790}"
   while true; do
-    ask "Porta per aprire Kanso nel browser" "$default_port"
+    ask "Porta per aprire D Launcher nel browser" "$default_port"
     PORT="$REPLY"
     [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || { warn "Scrivi un numero tra 1 e 65535."; continue; }
     if docker ps --format '{{.Names}}' | grep -qx "$APP"; then break; fi
@@ -200,7 +200,7 @@ if [ "$UPDATE" = 0 ]; then
     warn "Usa solo lettere, numeri, trattino e trattino basso."
   done
 
-  step "Come vuoi aprire Kanso dal telefono?"
+  step "Come vuoi aprire D Launcher dal telefono?"
   info "Per installare il pannello come app il telefono deve usare HTTPS."
   echo
   has_tailscale=0
@@ -240,7 +240,7 @@ fi
 
 # --- build -------------------------------------------------------------------------------------
 
-step "Preparo Kanso (la prima volta servono alcuni minuti)"
+step "Preparo D Launcher (la prima volta servono alcuni minuti)"
 BUILD_LOG="$(mktemp)"
 docker build --pull -t "$IMAGE" "$SRC" >"$BUILD_LOG" 2>&1 &
 build_pid=$!
@@ -256,11 +256,11 @@ ok "Immagine $IMAGE pronta"
 
 # --- avvio -------------------------------------------------------------------------------------
 
-step "Avvio Kanso"
+step "Avvio D Launcher"
 mkdir -p "$APP_DIR" "$DATA_DIR"
 umask 077
 cat > "$ENV_FILE" <<EOF
-# Configurazione di Kanso, scritta da installa.sh
+# Configurazione di D Launcher, scritta da installa.sh
 DATA_DIR=$DATA_DIR
 PORT=$PORT
 HTTPS_PORT=$HTTPS_PORT
@@ -315,14 +315,14 @@ x-casaos:
   # Text values stay in double quotes: a ": " or a leading "-", "[", "*"... in an app's description
   # would otherwise break the YAML ("mapping values are not allowed in this context").
   title:
-    en_us: "Kanso"
-    it_it: "Kanso"
+    en_us: "D Launcher"
+    it_it: "D Launcher"
   tagline:
-    en_us: "Kanso settings, the same on every phone"
-    it_it: "La configurazione di Kanso, uguale su tutti i telefoni"
+    en_us: "D Launcher settings, the same on every phone"
+    it_it: "La configurazione di D Launcher, uguale su tutti i telefoni"
   description:
-    en_us: "Kanso panel: separate accounts, one configuration per account that phones running Kanso keep in sync."
-    it_it: "Pannello di Kanso: account separati, una configurazione per account che i telefoni con Kanso tengono sincronizzata da soli."
+    en_us: "D Launcher panel: separate accounts, one configuration per account that phones running D Launcher keep in sync."
+    it_it: "Pannello di D Launcher: account separati, una configurazione per account che i telefoni con D Launcher tengono sincronizzata da soli."
   port_map: "$PORT"
   scheme: http
   index: /
@@ -332,13 +332,13 @@ EOF
 # Fa comparire subito l'app nella dashboard di CasaOS.
 [ "$CASAOS" = 1 ] && systemctl restart casaos-app-management.service >/dev/null 2>&1 || true
 
-printf "    Attendo che Kanso risponda"
+printf "    Attendo che D Launcher risponda"
 for _ in $(seq 1 60); do
-  if curl -fs "http://127.0.0.1:$PORT/api/session" >/dev/null 2>&1; then printf "\n"; ok "Kanso è in funzione"; break; fi
+  if curl -fs "http://127.0.0.1:$PORT/api/session" >/dev/null 2>&1; then printf "\n"; ok "D Launcher è in funzione"; break; fi
   printf "."
   sleep 2
 done
-curl -fs "http://127.0.0.1:$PORT/api/session" >/dev/null 2>&1 || { printf "\n"; fail "Kanso non risponde. Guarda i log con: docker logs $APP"; }
+curl -fs "http://127.0.0.1:$PORT/api/session" >/dev/null 2>&1 || { printf "\n"; fail "D Launcher non risponde. Guarda i log con: docker logs $APP"; }
 
 # --- HTTPS -------------------------------------------------------------------------------------
 
@@ -361,8 +361,8 @@ if [ "$MODE" = tailscale ]; then
     if [ -n "$TS_NAME" ]; then
       URL_PHONE="https://$TS_NAME"
       [ "$TS_PORT" = 443 ] || URL_PHONE="$URL_PHONE:$TS_PORT"
-      ok "Kanso è su $URL_PHONE (solo per i dispositivi del tuo Tailscale)"
-      [ "$TS_PORT" = 443 ] || info "La porta 443 è già usata da un'altra app: Kanso usa la $TS_PORT."
+      ok "D Launcher è su $URL_PHONE (solo per i dispositivi del tuo Tailscale)"
+      [ "$TS_PORT" = 443 ] || info "La porta 443 è già usata da un'altra app: D Launcher usa la $TS_PORT."
     else
       warn "Collegato sulla porta $TS_PORT, ma non trovo il nome del server: guarda con  ${TS[*]} serve status"
     fi
@@ -398,7 +398,7 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /etc/systemd/system ]; then
   elif ask_yes "Controllo ogni notte se c'è una versione nuova e la installo da solo?" s; then
     cat > /etc/systemd/system/kanso-aggiorna.service <<'EOF'
 [Unit]
-Description=Aggiorna Kanso all'ultima versione
+Description=Aggiorna D Launcher all'ultima versione
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -410,7 +410,7 @@ Nice=10
 EOF
     cat > /etc/systemd/system/kanso-aggiorna.timer <<'EOF'
 [Unit]
-Description=Controlla ogni notte se c'è una nuova versione di Kanso
+Description=Controlla ogni notte se c'è una nuova versione di D Launcher
 
 [Timer]
 OnCalendar=*-*-* 04:00
@@ -422,7 +422,7 @@ WantedBy=timers.target
 EOF
     systemctl daemon-reload
     systemctl enable --now kanso-aggiorna.timer >/dev/null 2>&1 && AUTO_UPDATE=1
-    [ "$AUTO_UPDATE" = 1 ] && ok "Ogni notte verso le 4 Kanso si aggiorna da sola" || warn "Timer non attivato: aggiorna a mano con sudo kanso-aggiorna"
+    [ "$AUTO_UPDATE" = 1 ] && ok "Ogni notte verso le 4 D Launcher si aggiorna da sola" || warn "Timer non attivato: aggiorna a mano con sudo kanso-aggiorna"
   fi
 else
   warn "systemd non trovato: aggiorna a mano con sudo kanso-aggiorna"
@@ -432,35 +432,35 @@ fi
 
 step "Fatto!"
 echo
-info "${B}Apri Kanso:${R}"
+info "${B}Apri D Launcher:${R}"
 info "  dal computer di casa:  http://$LAN_IP:$PORT"
 info "  dal telefono:          ${B}$URL_PHONE${R}"
 echo
 if [ "$MODE" = local ]; then
-  info "${B}Una volta per ogni telefono${R} installa il certificato di Kanso:"
+  info "${B}Una volta per ogni telefono${R} installa il certificato di D Launcher:"
   info "  1. apri http://$LAN_IP:$PORT/certificato e segui le istruzioni"
   info "  2. poi apri $URL_PHONE"
   echo
 fi
 if [ "$MODE" = http ]; then
   info "Punta il tuo reverse proxy o Cloudflare Tunnel (con HTTPS) a http://$LAN_IP:$PORT"
-  warn "Chi raggiunge Kanso può crearsi un account: non renderla pubblica su Internet senza un accesso protetto."
+  warn "Chi raggiunge D Launcher può crearsi un account: non renderla pubblica su Internet senza un accesso protetto."
   echo
 fi
-info "${B}Crea il tuo account:${R} apri Kanso e tocca \"Creane uno\"."
+info "${B}Crea il tuo account:${R} apri D Launcher e tocca \"Creane uno\"."
 [ -n "$INVITE_CODE" ] && info "  Codice d'invito: ${B}$INVITE_CODE${R} (è anche in $ENV_FILE)"
-info "Ogni persona della famiglia può crearne uno: ognuno ha la sua configurazione di Kanso."
+info "Ogni persona della famiglia può crearne uno: ognuno ha la sua configurazione di D Launcher."
 echo
 info "${B}Installala come app:${R}"
 info "  Android (Chrome): menu ⋮ → Installa app"
 info "  iPhone (Safari):  Condividi → Aggiungi alla schermata Home"
 echo
 info "${B}Collega i telefoni:${R} nel pannello, Impostazioni → Telefoni e backup → Copia il link;"
-info "poi in Kanso sul telefono: Impostazioni → Backup e server di casa → incolla il link → Collega."
+info "poi in D Launcher sul telefono: Impostazioni → Backup e server di casa → incolla il link → Collega."
 info "Il primo telefono collegato porta la sua configurazione nel pannello; gli altri la ricevono."
 echo
 if [ "$AUTO_UPDATE" = 1 ]; then
-  info "Kanso si aggiorna da sola ogni notte. Per farlo subito: sudo kanso-aggiorna"
+  info "D Launcher si aggiorna da sola ogni notte. Per farlo subito: sudo kanso-aggiorna"
   info "${D}Ultimi aggiornamenti: journalctl -u kanso-aggiorna · Per spegnerli: systemctl disable --now kanso-aggiorna.timer${R}"
 else
   info "Per aggiornare in futuro: sudo kanso-aggiorna"

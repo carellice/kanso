@@ -28,3 +28,16 @@ internal fun resolveSlot(
     if (present.isNotEmpty()) return present
     return local?.let { listOf(it) } ?: defaults
 }
+
+internal fun visibleApps(installed: List<AppEntry>, hidden: Set<String>) =
+    if (hidden.isEmpty()) installed else installed.filterNot { it.pkg in hidden }
+
+/** Preserve hidden shortcuts when a different tile is moved or removed. */
+internal fun keepHidden(previous: List<String>, edited: List<String>, hidden: Set<String>): List<String> {
+    if (hidden.isEmpty()) return edited
+    val result = edited.toMutableList()
+    previous.forEachIndexed { index, pkg ->
+        if (pkg in hidden && pkg !in result) result.add(index.coerceAtMost(result.size), pkg)
+    }
+    return result
+}

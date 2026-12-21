@@ -89,7 +89,7 @@ export function replaceConfig(config: KansoConfig) {
 }
 
 /** Cambia alcune preferenze di "kanso" e le invia dopo un attimo, tutte insieme. */
-export function setPrefs(values: Record<string, boolean | number | string | null>) {
+export function setPrefs(values: Record<string, boolean | number | string | string[] | null>) {
   const config = store.config ?? emptyConfig()
   const prefs: Prefs = { ...config.prefs.kanso }
   for (const [k, v] of Object.entries(values)) {
@@ -101,7 +101,7 @@ export function setPrefs(values: Record<string, boolean | number | string | null
   pending = setTimeout(() => void save(), 500)
 }
 
-export const setPref = (key: string, value: boolean | number | string | null) => setPrefs({ [key]: value })
+export const setPref = (key: string, value: boolean | number | string | string[] | null) => setPrefs({ [key]: value })
 
 async function save() {
   if (pending) clearTimeout(pending)

@@ -41,6 +41,8 @@ import app.kanso.data.Slot
 import app.kanso.data.Builtin
 import app.kanso.data.CalcHistory
 import app.kanso.data.MemoStore
+import app.kanso.data.visibleApps
+import app.kanso.data.keepHidden
 import app.kanso.data.slotDefaults
 import app.kanso.data.packageRole
 import app.kanso.data.resolveSlot
@@ -76,7 +78,11 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     val appsRepo = AppsRepository(app)
     val usageRepo = UsageRepository(app)
 
-    var apps by mutableStateOf<List<AppEntry>>(emptyList()); private set
+    var installedApps by mutableStateOf<List<AppEntry>>(emptyList()); private set
+    val apps by androidx.compose.runtime.derivedStateOf {
+        visibleApps(installedApps, prefs.hiddenApps)
+    }
+    var hiddenPickerOpen by mutableStateOf(false)
     var usage by mutableStateOf<DayUsage?>(null); private set
     var hasUsageAccess by mutableStateOf(false); private set
     var hasNotificationAccess by mutableStateOf(false); private set
@@ -159,8 +165,8 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun launchPrivate(app: PrivateApp) { if (privateSpace.launch(app)) away = true else toast("App non disponibile") }
 
-    val tiles: List<String> get() = (prefs.tiles ?: defaultTiles).filter { pkg -> apps.isEmpty() || localApp(pkg) != null }
-    val workTiles: List<String> get() = prefs.workTiles.filter { pkg -> apps.isEmpty() || localApp(pkg) != null }
+    val tiles: List<String> get() = (prefs.tiles ?: defaultTiles).filter { pkg -> pkg !in prefs.hiddenApps && (installedApps.isEmpty() || localApp(pkg) != null) }
+    val workTiles: List<String> get() = prefs.workTiles.filter { pkg -> pkg !in prefs.hiddenApps && (installedApps.isEmpty() || localApp(pkg) != null) }
 
     var now by mutableLongStateOf(System.currentTimeMillis()); private set
     // Allo scoccare di ogni minuto: la scheda Lavoro compare e scompare da sola.
@@ -198,11 +204,11 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = viewModelScope.launch {
         now = System.currentTimeMillis()
-        apps = appsRepo.load().map { a -> prefs.categories[a.pkg]?.let { a.copy(category = it) } ?: a }
+        installedApps = appsRepo.load().map { a -> prefs.categories[a.pkg]?.let { a.copy(category = it) } ?: a }
         if (defaultTiles.isEmpty()) defaultTiles = appsRepo.essentials()
         // Ogni volta: l'utente può aver cambiato le app predefinite nelle impostazioni di Android.
-        systemRoles = appsRepo.systemRoles(apps)
-        slotDefaults = appsRepo.slotDefaults(apps.map { it.pkg }.toSet())
+        systemRoles = appsRepo.systemRoles(installedApps)
+        slotDefaults = appsRepo.slotDefaults(installedApps.map { it.pkg }.toSet())
         refreshPrivate()
         hasUsageAccess = usageRepo.hasAccess()
         hasNotificationAccess = NoteStore.hasAccess(ctx)
@@ -377,7 +383,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() {
         searchOpen = false; settingsOpen = false; pickerOpen = false; quickPickerOpen = false; editing = false
-        lockPickerOpen = false; appUnlock = null
+        lockPickerOpen = false; hiddenPickerOpen = false; appUnlock = null
         notesOpen = false; hubOpen = null; slotPicker = null; builtinOpen = null; kindPicker = null
         weatherOpen = false; teamOpen = false
         homeSignal++
@@ -391,14 +397,21 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun localApp(pkg: String): AppEntry? {
+        if (pkg in prefs.hiddenApps) return null
         apps.firstOrNull { it.pkg == pkg }?.let { return it }
         val fallback = packageRole(pkg)?.let(::localDefault) ?: return null
         return apps.firstOrNull { it.pkg == fallback }
     }
 
-    fun slotApps(slot: Slot): List<String> = resolveSlot(
-        prefs.slotApps[slot], slotDefaults[slot].orEmpty(), byPkg.keys, localDefault(slot)
+    private fun configuredSlot(slot: Slot) = resolveSlot(
+        prefs.slotApps[slot], slotDefaults[slot].orEmpty(), installedApps.mapTo(hashSetOf()) { it.pkg }, localDefault(slot)
     )
+
+    fun slotApps(slot: Slot) = configuredSlot(slot).filterNot { it in prefs.hiddenApps }
+
+    fun saveSlot(slot: Slot, chosen: List<String>) {
+        prefs.saveSlotApps(slot, keepHidden(configuredSlot(slot), chosen, prefs.hiddenApps))
+    }
 
     /** Uno slot apre la sua app; con più app mostra l'elenco; senza app fa sceglierne una. */
     fun openSlot(slot: Slot, options: Bundle? = null) {
@@ -415,6 +428,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** [options]: animazione che parte dall'icona; senza, l'app cresce dal centro. */
     fun launch(pkg: String, options: Bundle? = null) {
         // Blocco app: senza PIN impostato non si blocca nulla, se no non si aprirebbe più.
+        if (pkg in prefs.hiddenApps) return
         val target = localApp(pkg)?.pkg ?: pkg
         if (prefs.appLock && prefs.hasPin && prefs.lockedApps.any { it == target || localApp(it)?.pkg == target }) {
             appUnlock = target to options
@@ -462,7 +476,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setCategory(pkg: String, category: Category) {
         prefs.saveCategory(pkg, category)
-        apps = apps.map { if (it.pkg == pkg) it.copy(category = category) else it }
+        installedApps = installedApps.map { if (it.pkg == pkg) it.copy(category = category) else it }
     }
 
     /** Riassunto pronto all'uso: accesso alle notifiche e chiavi Cloudflare presenti. */
@@ -489,17 +503,25 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addTile(pkg: String, work: Boolean = false) {
-        if (work) { if (pkg !in workTiles) prefs.saveWorkTiles(workTiles + pkg) } else if (pkg !in tiles) prefs.saveTiles(tiles + pkg)
+        val current = if (work) workTiles else tiles
+        if (pkg !in current) saveOrder(current + pkg, work)
     }
-    fun removeTile(pkg: String, work: Boolean = false) = if (work) prefs.saveWorkTiles(workTiles - pkg) else prefs.saveTiles(tiles - pkg)
-    fun saveOrder(list: List<String>, work: Boolean) = if (work) prefs.saveWorkTiles(list) else prefs.saveTiles(list)
+    fun removeTile(pkg: String, work: Boolean = false) = saveOrder((if (work) workTiles else tiles) - pkg, work)
+    fun saveOrder(list: List<String>, work: Boolean) {
+        val previous = if (work) prefs.workTiles else prefs.tiles ?: defaultTiles
+        val filtered = previous.filterTo(hashSetOf()) { pkg ->
+            pkg in prefs.hiddenApps || packageRole(pkg)?.let(::localDefault) in prefs.hiddenApps && installedApps.none { it.pkg == pkg }
+        }
+        val merged = keepHidden(previous, list, filtered)
+        if (work) prefs.saveWorkTiles(merged) else prefs.saveTiles(merged)
+    }
     fun moveTile(pkg: String, by: Int) {
         val list = tiles.toMutableList()
         val i = list.indexOf(pkg)
         val j = (i + by).coerceIn(0, list.lastIndex)
         if (i < 0 || i == j) return
         list.add(j, list.removeAt(i))
-        prefs.saveTiles(list)
+        saveOrder(list, false)
     }
 
     private var summarizedNotes: List<app.kanso.data.Note>? = null

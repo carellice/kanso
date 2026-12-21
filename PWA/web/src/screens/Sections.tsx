@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api.ts'
 import {
-  bool, epochDate, encodeShifts, hhmm, list, num, shifts as readShifts, shiftText, str, todayEpochDay, WORK_MODES,
+  bool, hiddenApps, epochDate, encodeShifts, hhmm, list, num, shifts as readShifts, shiftText, str, todayEpochDay, WORK_MODES,
   type Prefs, type Shift, type WorkMode,
 } from '../lib/config.ts'
 import { navigate } from '../lib/nav.ts'
@@ -209,7 +209,7 @@ export function WorkSettings({ p }: { p: Prefs }) {
   // Il lunedì della settimana scelta: epochDay 0 (1/1/1970) era un giovedì.
   const monday = today - ((today + 3) % 7) + week * 7
   const mondayDate = epochDate(monday)
-  const workTiles = list(p, 'workTiles')
+  const workTiles = list(p, 'workTiles').filter(pkg => !hiddenApps(p).includes(pkg))
   const label = (pkg: string) => apps.find((a) => a.pkg === pkg)?.label ?? pkg
   const reveal = (key: string, children: ReactNode) => (
     <motion.div key={key} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={tween(300)} style={{ overflow: 'hidden' }}>
@@ -275,7 +275,7 @@ export function WorkSettings({ p }: { p: Prefs }) {
             <div style={{ height: 8 }} />
             {workTiles.map((pkg) => (
               <div key={pkg}>
-                <AppRow label={label(pkg)} onRemove={() => setPref('workTiles', workTiles.filter((x) => x !== pkg).join(','))} />
+                <AppRow label={label(pkg)} onRemove={() => setPref('workTiles', list(p, 'workTiles').filter((x) => x !== pkg).join(','))} />
                 <Divider />
               </div>
             ))}

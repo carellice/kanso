@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BUILTINS, encodeSlotApps, list, slotApps, SLOTS, type SlotKey } from '../lib/config.ts'
+import { hiddenApps, BUILTINS, encodeSlotApps, list, slotApps, SLOTS, type SlotKey } from '../lib/config.ts'
 import { back } from '../lib/nav.ts'
 import { setPref, usePrefs, useStore } from '../lib/store.ts'
 import { argb, useLook } from '../lib/theme.ts'
@@ -12,7 +12,7 @@ import { AppBadge, FieldBox, Icon, Muted, Pressable, SlotIcon } from '../compone
 /** normalize() di Search.kt: minuscolo e senza accenti. */
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-function Header({ title, action, onAction, icon }: { title: string; action: string; onAction: () => void; icon?: React.ReactNode }) {
+export function Header({ title, action, onAction, icon }: { title: string; action: string; onAction: () => void; icon?: React.ReactNode }) {
   return (
     <div className="row" style={{ padding: '16px 16px 0 24px', gap: 14 }}>
       {icon}
@@ -40,7 +40,7 @@ function Row({ label, detail, leading, checked, onClick, index }: { label: strin
 
 const NoApps = () => (
   <Muted style={{ padding: '12px 24px' }}>
-    Nessuna app: apri Kanso su un telefono collegato a questo account (con la versione che invia l'elenco delle app) e torna qui.
+    Nessuna app: apri D Launcher su un telefono collegato a questo account (con la versione che invia l'elenco delle app) e torna qui.
   </Muted>
 )
 
@@ -59,7 +59,7 @@ export function AppPicker({ kind }: { kind: PickerKind }) {
   const { key, title } = PICKERS[kind]
   const chosen = list(prefs, key)
   const [query, setQuery] = useState('')
-  const shown = apps.filter((a) => !chosen.includes(a.pkg) && (!query.trim() || normalize(a.label).includes(normalize(query.trim()))))
+  const shown = apps.filter((a) => !chosen.includes(a.pkg) && !hiddenApps(prefs).includes(a.pkg) && (!query.trim() || normalize(a.label).includes(normalize(query.trim()))))
   return (
     <div className="status-pad" style={{ height: '100%', display: 'flex', flexDirection: 'column', ...backdrop(l, true) }}>
       <Header title={title} action="Chiudi" onAction={back} />
@@ -85,13 +85,13 @@ export function SlotList({ onOpen }: { onOpen: (slot: SlotKey) => void }) {
   return (
     <div className="status-pad" style={{ height: '100%', display: 'flex', flexDirection: 'column', ...backdrop(l, true) }}>
       <Header title="Riquadri della Home" action="Fine" onAction={back} />
-      <Muted style={{ padding: '4px 24px 12px' }}>Ogni riquadro apre l'app scelta; con più app mostra l'elenco. Senza scelta usa le app predefinite del telefono.</Muted>
+      <Muted style={{ padding: '4px 24px 12px' }}>Ogni riquadro apre l'app scelta; con più app mostra l'elenco. Se un’app manca, D Launcher usa quella locale equivalente, quando disponibile. Uno spazio lasciato vuoto resta vuoto.</Muted>
       <div className="scroll nav-pad" style={{ flex: 1, padding: '0 16px 40px' }}>
         {SLOTS.map(([key, title], i) => {
-          const pkgs = chosen[key]
+          const pkgs = chosen[key]?.filter(pkg => !hiddenApps(prefs).includes(pkg))
           return (
             <Row key={key} index={i} label={title}
-              detail={pkgs == null ? 'App predefinita del telefono' : pkgs.length === 0 ? 'Nessuna app' : pkgs.map(name).join(', ')}
+              detail={pkgs == null ? 'Predefinita sul dispositivo' : pkgs.length === 0 ? 'Nessuna app' : pkgs.map(name).join(', ')}
               leading={<div style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', ...skin(l, { radius: 11, elevation: 2 }) }}><SlotIcon slot={key} size={25} /></div>}
               onClick={() => onOpen(key)} />
           )
@@ -115,9 +115,9 @@ export function SlotPicker({ slot }: { slot: SlotKey }) {
     const all = [...BUILTINS.filter((b) => b.slot === slot).map((b) => ({ pkg: b.id, label: b.title, category: '' })), ...apps]
     // Le app scelte ma non più viste sui telefoni restano in elenco, col nome del pacchetto.
     for (const pkg of initial) if (!all.some((a) => a.pkg === pkg)) all.push({ pkg, label: pkg, category: '' })
-    return all.filter((a) => !q || normalize(a.label).includes(q))
+    return all.filter((a) => !hiddenApps(prefs).includes(a.pkg) && (!q || normalize(a.label).includes(q)))
       .sort((a, b) => (initial.includes(a.pkg) ? initial.indexOf(a.pkg) : 1e9) - (initial.includes(b.pkg) ? initial.indexOf(b.pkg) : 1e9))
-  }, [apps, query, initial, slot])
+  }, [apps, query, initial, slot, prefs])
   const save = (pkgs: string[] | null) => {
     const m = slotApps(prefs)
     if (pkgs == null) delete m[slot]

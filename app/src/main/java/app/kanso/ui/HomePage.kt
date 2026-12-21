@@ -324,7 +324,7 @@ private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier,
 /** Orologio facoltativo: ore e data, aggiornati allo scoccare di ogni minuto. Accanto, timer e cronometri attivi. */
 @Composable
 private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, size: Float, onLongPress: (() -> Unit)?, buttons: @Composable (Modifier, Alignment.Horizontal) -> Unit) {
-    val chronos = Chrono.active
+    val chronos = Chrono.active.filterNot { it.pkg in vm.prefs.hiddenApps }
     val now by produceState(System.currentTimeMillis(), chronos.isEmpty()) {
         while (true) {
             value = System.currentTimeMillis()

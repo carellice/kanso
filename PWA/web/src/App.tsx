@@ -1,3 +1,4 @@
+import { Cash, Hidden } from './screens/Tools.tsx'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api, authEvents } from './lib/api.ts'
@@ -92,6 +93,8 @@ function Stack({ username, version }: { username: string; version: string }) {
 
 function Screen({ entry }: { entry: Entry }) {
   switch (entry.route) {
+    case 'hidden': return <Hidden />
+    case 'cash': return <Cash />
     case 'slots': return <SlotList onOpen={(slot) => navigate('slot', { slot })} />
     case 'slot': return <SlotPicker slot={entry.params.slot as SlotKey} />
     case 'picker': return <AppPicker kind={entry.params.kind as PickerKind} />
