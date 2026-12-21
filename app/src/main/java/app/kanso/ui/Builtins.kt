@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Functions
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
@@ -227,6 +228,7 @@ private fun CalculatorApp(vm: KansoViewModel) {
     var degrees by rememberSaveable { mutableStateOf(vm.calcHistory.degrees) }
     var history by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(false) }
+    var cash by rememberSaveable { mutableStateOf(false) }
     var tables by rememberSaveable { mutableStateOf(false) }
     var formulas by rememberSaveable { mutableStateOf(false) }
     // La voce della guida tenuta a vista sopra il display, per titolo.
@@ -284,15 +286,15 @@ private fun CalculatorApp(vm: KansoViewModel) {
             Motion.soft(), label = "keyHeight",
         )
         val header = @Composable {
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val button = Modifier.size(((maxWidth - 48.dp) / 7).coerceIn(28.dp, 44.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // A sinistra gli aiuti (guida, tabelline, formule pronte), a destra microfono, cronologia e chiusura.
-                IconCircle(Icons.AutoMirrored.Rounded.MenuBook, "Guida") { guide = true }
-                Spacer(Modifier.width(10.dp))
-                IconCircle(Icons.Rounded.GridOn, "Tabelline") { tables = true }
-                Spacer(Modifier.width(10.dp))
-                IconCircle(Icons.Rounded.Functions, "Formule") { formulas = true }
+                IconCircle(Icons.Rounded.AccountBalanceWallet, "Conta contanti", modifier = button) { cash = true }
+                IconCircle(Icons.AutoMirrored.Rounded.MenuBook, "Guida", modifier = button) { guide = true }
+                IconCircle(Icons.Rounded.GridOn, "Tabelline", modifier = button) { tables = true }
+                IconCircle(Icons.Rounded.Functions, "Formule", modifier = button) { formulas = true }
                 Spacer(Modifier.weight(1f))
-                IconCircle(Icons.Rounded.Mic, "Detta un calcolo") {
+                IconCircle(Icons.Rounded.Mic, "Detta un calcolo", modifier = button) {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
@@ -301,10 +303,8 @@ private fun CalculatorApp(vm: KansoViewModel) {
                         Toast.makeText(context, "Riconoscimento vocale non disponibile su questo telefono", Toast.LENGTH_SHORT).show()
                     }
                 }
-                Spacer(Modifier.width(10.dp))
-                IconCircle(Icons.Rounded.History, "Cronologia", active = history) { history = !history }
-                Spacer(Modifier.width(10.dp))
-                IconCircle(Icons.Rounded.Close, "Chiudi") { vm.builtinOpen = null }
+                IconCircle(Icons.Rounded.History, "Cronologia", modifier = button, active = history) { history = !history }
+                IconCircle(Icons.Rounded.Close, "Chiudi", modifier = button) { vm.builtinOpen = null }
             }
         }
         val pinnedCard = @Composable {
@@ -374,6 +374,9 @@ private fun CalculatorApp(vm: KansoViewModel) {
                 }
             }
         }
+        }
+        AnimatedVisibility(cash, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
+            CashScreen { cash = false }
         }
         AnimatedVisibility(tables, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             TimesTablesScreen { tables = false }

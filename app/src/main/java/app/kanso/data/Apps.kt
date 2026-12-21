@@ -49,6 +49,23 @@ class AppsRepository(internal val context: Context) {
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 
+    /** Manufacturer apps without a standard intent (notably calculators). */
+    suspend fun systemRoles(apps: List<AppEntry>): Map<Slot, String> = withContext(Dispatchers.IO) {
+        val result = mutableMapOf<Slot, String>()
+        for (app in apps) {
+            val role = packageRole(app.pkg) ?: when (app.label.lowercase()) {
+                "calcolatrice", "calculator", "calcolatore" -> Slot.CALCULATOR
+                "orologio", "clock" -> Slot.ALARM
+                "galleria", "gallery" -> Slot.GALLERY
+                else -> continue
+            }
+            if (role in result) continue
+            val flags = runCatching { pm.getApplicationInfo(app.pkg, 0).flags }.getOrNull() ?: continue
+            if (flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0) result[role] = app.pkg
+        }
+        result
+    }
+
     /** Telefono, Messaggi, Fotocamera, Galleria, Mappe: le app predefinite del telefono, se presenti. */
     fun essentials(): List<String> = listOfNotNull(
         resolve(Intent(Intent.ACTION_DIAL)),

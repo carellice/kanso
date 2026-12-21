@@ -175,12 +175,12 @@ fun SettingsSheet(vm: KansoViewModel) {
                         Toggle("Dueffe Home", "Il logo Dueffe in alto a destra: apri Dueffe Home con un tocco", p.showDueffeHome, p::saveShowDueffeHome)
                     }
                     // Le app scelte dall'utente, con l'icona monocromatica che avranno in Home.
-                    p.quickApps.filter { it in vm.byPkg }.forEach { pkg ->
+                    p.quickApps.filter { vm.localApp(it) != null }.forEach { pkg ->
                         Divider()
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { MonoAppIcon(vm, pkg, 20.dp) }
+                            Box(Modifier.size(40.dp).skin(CircleShape, elevation = 2.dp), contentAlignment = Alignment.Center) { MonoAppIcon(vm, vm.localApp(pkg)?.pkg ?: pkg, 20.dp) }
                             Spacer(Modifier.width(14.dp))
-                            Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                            Text(vm.localApp(pkg)?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
                             Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
                                 modifier = Modifier.clip(CircleShape).pressable { p.saveQuickApps(p.quickApps - pkg) }.padding(10.dp))
                         }
@@ -301,7 +301,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 AppIcon(vm.appsRepo, pkg, 40.dp)
                                 Spacer(Modifier.width(14.dp))
-                                Text(vm.byPkg[pkg]?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
+                                Text(vm.localApp(pkg)?.label ?: pkg, style = MaterialTheme.typography.titleMedium, color = K.Paper, modifier = Modifier.weight(1f))
                                 Text("Togli", style = MaterialTheme.typography.labelLarge, color = K.Alert,
                                     modifier = Modifier.clip(CircleShape).pressable { p.saveLockedApps(p.lockedApps - pkg) }.padding(10.dp))
                             }

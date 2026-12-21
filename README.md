@@ -34,7 +34,15 @@ Nasce come *Kanso* (簡素), il principio estetico giapponese della semplicità:
 - **Riassunto notifiche** con uno swipe verso il basso in Home, con Cloudflare Workers AI e la tua chiave personale. D Launcher tiene solo una copia locale delle notifiche ancora nel pannello (al massimo 24 ore): quelle che togli escono anche dal riassunto. Invia il testo solo quando premi "Riassumi". Le notifiche restano gestite da Android.
 - **Risposte rapide** (facoltative, dalle impostazioni): nel riassunto delle notifiche il tasto **Rispondi** apre una scheda a parte: prima si sceglie la chat a cui rispondere, poi la frase tra quelle preimpostate (modificabili, una per riga), oppure se ne scrive una a mano; un tocco invia la risposta dalla notifica, senza aprire l'app. Con le chiavi di Cloudflare impostate, sopra le frasi compaiono quattro risposte scritte dall'AI che rispondono proprio a quel messaggio, riprendendone i dettagli, e **Altre risposte** ne fa scrivere di nuove e diverse (D Launcher invia solo i messaggi di quella conversazione). Con «Solo risposte dell'AI» le frasi preimpostate spariscono e restano solo quelle scritte sul momento (tornano se l'AI non risponde).
 
+## Conta contanti
+
+Apri la calcolatrice integrata e tocca il portafoglio in alto a sinistra. Inserisci il numero di pezzi per ogni taglio da 1 centesimo a 500 euro. Il subtotale di ogni riga e il totale in alto cambiano subito. Con il pulsante di regolazione puoi nascondere i tagli inutilizzati. I pezzi nascosti restano memorizzati e sono esclusi dal totale. Azzera cancella tutte le quantità dopo conferma.
+
+La scelta dei tagli segue la sincronizzazione del launcher. Le quantità restano locali e non vengono inviate al server di casa.
+
 ## Backup e server di casa
+
+Se le app assegnate a un riquadro non sono disponibili, D Launcher cerca sul dispositivo un’app per la stessa funzione, senza riscrivere la scelta degli altri dispositivi. Per la calcolatrice prova prima quella di sistema e poi quella integrata. Un riquadro lasciato vuoto volontariamente rimane vuoto.
 
 - **Esporta / Importa** (Impostazioni → Backup e server di casa): tutta la configurazione in un file JSON (Home, widget, stile, lavoro, note, cronologia della calcolatrice, chiavi dell'AI e PIN). Importarlo su un telefono nuovo sostituisce la sua configurazione e riavvia D Launcher. Il file contiene le chiavi: tienilo al sicuro.
 - **Server di casa e pannello (CasaOS)**: un server con account separati, una configurazione di D Launcher per account e un pannello web con l'aspetto di D Launcher (i cinque stili) per cambiarla da qualsiasi dispositivo. Si installa con un comando sul server:

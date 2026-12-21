@@ -42,6 +42,8 @@ import app.kanso.data.Builtin
 import app.kanso.data.CalcHistory
 import app.kanso.data.MemoStore
 import app.kanso.data.slotDefaults
+import app.kanso.data.packageRole
+import app.kanso.data.resolveSlot
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -83,6 +85,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var hasCalendarAccess by mutableStateOf(false); private set
     var summary by mutableStateOf<SummaryState>(SummaryState.Idle); private set
     private var defaultTiles by mutableStateOf<List<String>>(emptyList())
+    private var systemRoles by mutableStateOf<Map<Slot, String>>(emptyMap())
     private var slotDefaults by mutableStateOf<Map<Slot, List<String>>>(emptyMap())
 
     // Sovrapposizioni aperte sopra le tre pagine.
@@ -156,8 +159,8 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun launchPrivate(app: PrivateApp) { if (privateSpace.launch(app)) away = true else toast("App non disponibile") }
 
-    val tiles: List<String> get() = (prefs.tiles ?: defaultTiles).filter { pkg -> apps.isEmpty() || apps.any { it.pkg == pkg } }
-    val workTiles: List<String> get() = prefs.workTiles.filter { pkg -> apps.isEmpty() || apps.any { it.pkg == pkg } }
+    val tiles: List<String> get() = (prefs.tiles ?: defaultTiles).filter { pkg -> apps.isEmpty() || localApp(pkg) != null }
+    val workTiles: List<String> get() = prefs.workTiles.filter { pkg -> apps.isEmpty() || localApp(pkg) != null }
 
     var now by mutableLongStateOf(System.currentTimeMillis()); private set
     // Allo scoccare di ogni minuto: la scheda Lavoro compare e scompare da sola.
@@ -198,6 +201,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         apps = appsRepo.load().map { a -> prefs.categories[a.pkg]?.let { a.copy(category = it) } ?: a }
         if (defaultTiles.isEmpty()) defaultTiles = appsRepo.essentials()
         // Ogni volta: l'utente può aver cambiato le app predefinite nelle impostazioni di Android.
+        systemRoles = appsRepo.systemRoles(apps)
         slotDefaults = appsRepo.slotDefaults(apps.map { it.pkg }.toSet())
         refreshPrivate()
         hasUsageAccess = usageRepo.hasAccess()
@@ -380,9 +384,21 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Le app di uno slot: quelle scelte dall'utente, altrimenti le predefinite; solo se ancora installate. */
-    fun slotApps(slot: Slot): List<String> =
-        (prefs.slotApps[slot] ?: slotDefaults[slot].orEmpty())
-            .filter { pkg -> apps.isEmpty() || Builtin.of(pkg) != null || apps.any { it.pkg == pkg } }
+    private fun localDefault(slot: Slot): String? {
+        val defaults = slotDefaults[slot].orEmpty()
+        if (slot == Slot.CALCULATOR || slot == Slot.NOTES) return systemRoles[slot]
+        return defaults.firstOrNull() ?: systemRoles[slot]
+    }
+
+    fun localApp(pkg: String): AppEntry? {
+        apps.firstOrNull { it.pkg == pkg }?.let { return it }
+        val fallback = packageRole(pkg)?.let(::localDefault) ?: return null
+        return apps.firstOrNull { it.pkg == fallback }
+    }
+
+    fun slotApps(slot: Slot): List<String> = resolveSlot(
+        prefs.slotApps[slot], slotDefaults[slot].orEmpty(), byPkg.keys, localDefault(slot)
+    )
 
     /** Uno slot apre la sua app; con più app mostra l'elenco; senza app fa sceglierne una. */
     fun openSlot(slot: Slot, options: Bundle? = null) {
@@ -399,8 +415,12 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     /** [options]: animazione che parte dall'icona; senza, l'app cresce dal centro. */
     fun launch(pkg: String, options: Bundle? = null) {
         // Blocco app: senza PIN impostato non si blocca nulla, se no non si aprirebbe più.
-        if (prefs.appLock && prefs.hasPin && pkg in prefs.lockedApps) { appUnlock = pkg to options; return }
-        launchNow(pkg, options)
+        val target = localApp(pkg)?.pkg ?: pkg
+        if (prefs.appLock && prefs.hasPin && prefs.lockedApps.any { it == target || localApp(it)?.pkg == target }) {
+            appUnlock = target to options
+            return
+        }
+        launchNow(target, options)
     }
 
     fun appUnlocked() { val (pkg, options) = appUnlock ?: return; appUnlock = null; launchNow(pkg, options) }

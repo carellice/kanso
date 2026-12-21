@@ -122,7 +122,7 @@ fun HomePage(vm: KansoViewModel) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Il logo Dueffe sta da solo nell'angolo in alto a destra: il resto scende quanto basta per lasciarlo staccato.
     val logo = dueffe && !vm.editing
-    val quickApps = vm.prefs.quickApps.filter { it in vm.byPkg }
+    val quickApps = vm.prefs.quickApps.filter { vm.localApp(it) != null }
     val team = vm.prefs.showTeam && vm.prefs.teamId.isNotBlank()
     val anyToggle = team || vm.prefs.showTorch && hasTorch || vm.prefs.showRinger || vm.prefs.showRotation || money || quickApps.isNotEmpty() || vm.prefs.quickLinks.isNotEmpty()
     // In orizzontale i pulsanti stanno sopra i riquadri, non nella barra in alto: lì rubano spazio all'orologio e all'agenda.
@@ -273,7 +273,7 @@ internal fun quickButtons(vm: KansoViewModel, money: Boolean, torch: Boolean): L
         if (p.showRinger) add("ringer" to "Suoneria")
         if (p.showRotation) add("rotation" to "Rotazione")
         if (money) add("money" to "Money")
-        p.quickApps.filter { it in vm.byPkg }.forEach { add(it to (vm.byPkg[it]?.label ?: it)) }
+        p.quickApps.filter { vm.localApp(it) != null }.forEach { add(it to (vm.localApp(it)?.label ?: it)) }
         p.quickLinks.forEach { add(it.url to it.name) }
     }
     return all.sortedBy { (k, _) -> p.quickOrder.indexOf(k).let { if (it < 0) Int.MAX_VALUE else it } }
@@ -464,7 +464,7 @@ private fun TileGrid(vm: KansoViewModel, work: Boolean) {
             },
     ) {
         itemsIndexed(order, key = { _, pkg -> pkg }) { index, pkg ->
-            val app = vm.byPkg[pkg]
+            val app = vm.localApp(pkg)
             val from = rememberLaunchFrom()
             val isDragged = dragging == pkg
             val lift by animateFloatAsState(if (isDragged) 1.08f else 1f, Motion.press(), label = "lift")
@@ -477,7 +477,7 @@ private fun TileGrid(vm: KansoViewModel, work: Boolean) {
                     .then(from.modifier),
             ) {
                 Tile(
-                    vm, pkg, app?.label ?: "", index, editing = vm.editing, iconSize = iconSize, compact = compact,
+                    vm, app?.pkg ?: pkg, app?.label ?: "", index, editing = vm.editing, iconSize = iconSize, compact = compact,
                     onClick = { if (!vm.editing) app?.let { vm.launch(it.pkg, from.options()) } },
                     onLongClick = { if (!vm.editing) vm.editing = true },
                     onRemove = { vm.removeTile(pkg, work) },

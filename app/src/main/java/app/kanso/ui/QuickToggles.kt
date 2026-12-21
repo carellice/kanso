@@ -215,7 +215,7 @@ fun AppQuickButton(vm: KansoViewModel, pkg: String) {
             else Modifier.skin(androidx.compose.foundation.shape.CircleShape, elevation = 3.dp),
         ).pressable { vm.launch(pkg) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { MonoAppIcon(vm, pkg, 22.dp * LocalQuickIcon.current) }
+    ) { MonoAppIcon(vm, vm.localApp(pkg)?.pkg ?: pkg, 22.dp * LocalQuickIcon.current) }
 }
 
 /** Lo stemma della squadra del cuore, a colori; un tocco apre la sua pagina a tutto schermo. */
