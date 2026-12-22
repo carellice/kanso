@@ -105,7 +105,8 @@ fun SearchOverlay(vm: KansoViewModel) {
     LaunchedEffect(Unit) { delay(120); focus.requestFocus() }
 
     val contacts by produceState(emptyList<Contact>(), query, contactsGranted) {
-        if (!contactsGranted || query.trim().length < 2) { value = emptyList(); return@produceState }
+        value = emptyList()
+        if (!contactsGranted || query.trim().length < 2) return@produceState
         delay(120) // aspetta che l'utente smetta di scrivere
         value = searchContacts(context, query)
     }
@@ -186,9 +187,9 @@ fun SearchOverlay(vm: KansoViewModel) {
                     .then(if (r == results.first()) Modifier.background(K.SurfaceHigh, RoundedCornerShape(20.dp)) else Modifier)
                 when (r) {
                     is Result.App -> AppRow(vm, r.app, m) { removing = r.app }
-                    is Result.Person -> ResultRow(Icons.Rounded.Person, r.contact.name, r.contact.number, m,
-                        trailing = { IconCircle(Icons.Rounded.Call, "Chiama") { vm.start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + r.contact.number))) } },
-                    ) { run(r) }
+                    is Result.Person -> ContactRow(r.contact, m, open = { run(r) }) { number ->
+                        vm.start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+                    }
                     is Result.Place -> ResultRow(Icons.Rounded.Place, r.query, "Apri in Google Maps", m, accent = true) { run(r) }
                     is Result.Site -> ResultRow(Icons.Rounded.Language, r.query, "Apri il sito", m) { run(r) }
                     is Result.Web -> ResultRow(Icons.Rounded.Search, "Cerca «${r.query}»", "Sul web", m) { run(r) }
@@ -277,9 +278,36 @@ private fun AppRow(vm: KansoViewModel, app: AppEntry, modifier: Modifier, onLong
 }
 
 @Composable
+private fun ContactRow(contact: Contact, modifier: Modifier, open: () -> Unit, dial: (String) -> Unit) {
+    Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth().clip(CircleShape).pressable(onClick = open).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(K.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Person, null, Modifier.size(20.dp), tint = K.Paper)
+            }
+            Text(contact.name, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleMedium,
+                color = K.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        contact.phones.forEach { phone ->
+            Row(Modifier.fillMaxWidth().padding(start = 58.dp, end = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).pressable { dial(phone.number) }
+                    .padding(horizontal = 8.dp, vertical = 5.dp)) {
+                    Text(phone.label, style = MaterialTheme.typography.labelMedium, color = K.Muted)
+                    Text(phone.number, style = MaterialTheme.typography.bodyMedium, color = K.Paper)
+                }
+                IconCircle(Icons.Rounded.Call, "Chiama ${contact.name}, ${phone.label}, ${phone.number}") {
+                    dial(phone.number)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ResultRow(
     icon: ImageVector, title: String, subtitle: String, modifier: Modifier,
-    accent: Boolean = false, trailing: @Composable () -> Unit = {}, onClick: () -> Unit,
+    accent: Boolean = false, onClick: () -> Unit,
 ) {
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
@@ -294,6 +322,5 @@ private fun ResultRow(
             Text(title, style = MaterialTheme.typography.titleMedium, color = K.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.labelMedium, color = K.Muted, maxLines = 1)
         }
-        trailing()
     }
 }

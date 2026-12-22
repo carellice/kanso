@@ -2,12 +2,36 @@ package app.kanso.data
 
 import android.content.Context
 import android.net.Uri
-import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
 
-data class Contact(val id: Long, val lookup: String, val name: String, val number: String)
+data class ContactPhone(val number: String, val label: String)
+data class Contact(val id: Long, val lookup: String, val name: String, val phones: List<ContactPhone>)
+
+internal data class PhoneRow(val id: Long, val lookup: String, val name: String, val phone: ContactPhone, val preferred: Boolean)
+
+internal fun groupedContacts(ids: Collection<Long>, rows: List<PhoneRow>, query: String): List<Contact> {
+    val digits = query.filter(Char::isDigit)
+    val byId = rows.filter { it.phone.number.isNotBlank() }.groupBy { it.id }
+    return ids.mapNotNull { id ->
+        val entries = byId[id] ?: return@mapNotNull null
+        val first = entries.first()
+        val phones = entries.sortedWith(compareBy<PhoneRow> {
+            val number = it.phone.number.filter(Char::isDigit)
+            when {
+                digits.isEmpty() -> 0
+                number == digits -> 0
+                number.contains(digits) -> 1
+                else -> 2
+            }
+        }.thenByDescending { it.preferred }).map { it.phone }
+            .distinctBy { it.number.filterNot { c -> c.isWhitespace() || c in "().-" } to it.label }
+        Contact(id, first.lookup, first.name.ifBlank { phones.first().number }, phones)
+    }
+}
 
 private val streetWords = listOf(
     "via", "viale", "v.le", "piazza", "p.za", "p.zza", "piazzale", "corso", "c.so", "largo", "vicolo", "strada",
@@ -68,22 +92,35 @@ fun siteUri(query: String): Uri = Uri.parse(query.trim().let { if (it.startsWith
 
 suspend fun searchContacts(context: Context, query: String): List<Contact> = withContext(Dispatchers.IO) {
     if (query.isBlank()) return@withContext emptyList()
-    runCatching {
-        context.contentResolver.query(
-            Uri.withAppendedPath(ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, Uri.encode(query.trim())),
-            arrayOf(
-                ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-                ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-            ),
-            null, null, null,
-        )?.use { c ->
-            buildList {
-                while (c.moveToNext() && size < 12) add(Contact(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3).orEmpty()))
-            }.distinctBy { it.id }.take(4)
-        }.orEmpty()
-    }.getOrDefault(emptyList())
+    try {
+        val resolver = context.contentResolver
+        // Il filtro per numero può restituire un solo recapito. Limitiamo le persone, poi
+        // leggiamo tutti i loro numeri con una sola seconda interrogazione.
+        val ids = linkedSetOf<Long>()
+        resolver.query(Phone.CONTENT_FILTER_URI.buildUpon().appendPath(query.trim()).build(),
+            arrayOf(Phone.CONTACT_ID), null, null, null)?.use { c ->
+            while (ids.size < 4 && c.moveToNext()) ids.add(c.getLong(0))
+        }
+        if (ids.isEmpty()) return@withContext emptyList()
+        val rows = mutableListOf<PhoneRow>()
+        resolver.query(Phone.CONTENT_URI,
+            arrayOf(Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME, Phone.NUMBER,
+                Phone.TYPE, Phone.LABEL, Phone.IS_SUPER_PRIMARY),
+            "${Phone.CONTACT_ID} IN (${ids.joinToString { "?" }})", ids.map { it.toString() }.toTypedArray(),
+            Phone._ID + " ASC")?.use { c ->
+            while (c.moveToNext()) {
+                val type = if (c.isNull(4)) Phone.TYPE_OTHER else c.getInt(4)
+                val label = Phone.getTypeLabel(context.resources, type, c.getString(5)?.trim()).toString()
+                rows.add(PhoneRow(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(),
+                    ContactPhone(c.getString(3).orEmpty().trim(), label), c.getInt(6) == 1))
+            }
+        }
+        groupedContacts(ids, rows, query)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
 }
 
 private val teamWords = listOf("squadra del cuore", "squadra", "mia squadra", "calcio", "partita", "partite", "classifica")
