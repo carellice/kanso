@@ -31,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -45,6 +47,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.kanso.KansoViewModel
+import app.kanso.data.Widgets
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
@@ -54,13 +58,29 @@ const val AGENDA = 2
 
 @Composable
 fun KansoApp(vm: KansoViewModel) {
-    val pages = 3
-    val pager = rememberPagerState(initialPage = HOME) { pages }
+    // La pagina dei widget c'è solo se ha qualcosa da mostrare, o mentre la si riempie: vuota, lo swipe verso di lei è spento.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hasWidgets = remember(vm.prefs.widgets, vm.returnSignal) { Widgets.anyVisible(context, vm.prefs.widgets) }
+    val pages = if (hasWidgets || vm.widgetsEditing) listOf(AWARENESS, HOME, AGENDA) else listOf(HOME, AGENDA)
+    val pager = rememberPagerState(initialPage = pages.indexOf(HOME)) { pages.size }
     val scope = rememberCoroutineScope()
+    val current by rememberUpdatedState(pages)
+    suspend fun goTo(page: Int) {
+        // Se la pagina dei widget è appena comparsa, prima il pager deve rimettere a posto gli indici.
+        snapshotFlow { pager.layoutInfo.visiblePagesInfo }.first { l -> l.isNotEmpty() && l.all { current.indexOf(it.key) == it.index } }
+        pager.animateScrollToPage(current.indexOf(page))
+    }
 
-    LaunchedEffect(vm.homeSignal) { if (vm.homeSignal > 0) pager.animateScrollToPage(HOME) }
+    LaunchedEffect(vm.homeSignal) { if (vm.homeSignal > 0) goTo(HOME) }
+    // Modificare i widget, anche dalle impostazioni, porta alla loro pagina; lasciandola la modifica finisce.
+    LaunchedEffect(vm.widgetsEditing) {
+        if (!vm.widgetsEditing) return@LaunchedEffect
+        launch { goTo(AWARENESS) }.join()
+        snapshotFlow { pager.settledPage }.first { it != 0 }
+        vm.widgetsEditing = false
+    }
     // Le impostazioni si aprono anche dalla pagina a sinistra: la modifica dei riquadri riporta alla Home.
-    LaunchedEffect(vm.editing) { if (vm.editing) pager.animateScrollToPage(HOME) }
+    LaunchedEffect(vm.editing) { if (vm.editing) goTo(HOME) }
 
     // Tornando da un'app la Home riaffiora: si riassesta da un poco più vicino e si schiarisce.
     val arrival = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -93,7 +113,7 @@ fun KansoApp(vm: KansoViewModel) {
             vm.notesOpen -> vm.notesOpen = false
             vm.searchOpen -> vm.searchOpen = false
             vm.editing -> vm.editing = false
-            pager.currentPage != HOME -> scope.launch { pager.animateScrollToPage(HOME) }
+            pages.getOrNull(pager.currentPage) != HOME -> scope.launch { goTo(HOME) }
         }
     }
 
@@ -115,18 +135,19 @@ fun KansoApp(vm: KansoViewModel) {
                 .blur(blur)
                 .backdrop(),
         ) {
-            Glow(pager)
+            Glow { pager.currentPage + pager.currentPageOffsetFraction + 3 - pages.size }
             HorizontalPager(
                 state = pager,
+                key = { pages[it] },
                 beyondViewportPageCount = 1,
                 userScrollEnabled = !vm.editing,
                 modifier = Modifier.fillMaxSize(),
-            ) { page ->
-                Box(Modifier.fillMaxSize().pageTransition(pager, page)) {
-                    when (page) {
+            ) { index ->
+                Box(Modifier.fillMaxSize().pageTransition(pager, index)) {
+                    when (pages[index]) {
                         AWARENESS -> AwarenessPage(vm)
                         HOME -> HomePage(vm)
-                        AGENDA -> AgendaPage(vm, active = pager.settledPage == AGENDA)
+                        AGENDA -> AgendaPage(vm, active = pages.getOrNull(pager.settledPage) == AGENDA)
                     }
                 }
             }
@@ -135,7 +156,7 @@ fun KansoApp(vm: KansoViewModel) {
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp)
                     .background(Brush.verticalGradient(listOf(K.Ink.copy(alpha = 0f), K.Ink.copy(alpha = if (K.skeuo) 0.5f else 0.92f)))),
             )
-            PageDots(pager, pages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp))
+            PageDots(pager, pages.size, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp))
         }
 
         // Sotto ogni sovrapposizione: i tocchi nei suoi spazi vuoti si fermano qui e non aprono la Home dietro.
@@ -242,14 +263,14 @@ private fun Modifier.pageTransition(pager: PagerState, page: Int) = graphicsLaye
     translationX = size.width * 0.12f * d.coerceIn(-1f, 1f)
 }
 
-/** Un alone caldo che segue lo scorrimento tra le pagine. */
+/** Un alone caldo che segue lo scorrimento tra le pagine: [page] è quella visibile, anche frazionaria. */
 @Composable
-private fun Glow(pager: PagerState) {
+private fun Glow(page: () -> Float) {
     if (K.metro || K.nothing) return // Metro e Nothing: nero pieno, nessun alone.
-    if (K.dueffe) return Aurora { pager.currentPage + pager.currentPageOffsetFraction }
+    if (K.dueffe) return Aurora(page)
     Box(
         Modifier.fillMaxSize().drawBehind {
-            val pos = pager.currentPage + pager.currentPageOffsetFraction // 0..2
+            val pos = page() // 0..2
             val x = size.width * (0.85f - pos * 0.35f)
             drawCircle(
                 Brush.radialGradient(

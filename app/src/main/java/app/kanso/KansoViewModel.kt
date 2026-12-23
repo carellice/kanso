@@ -98,6 +98,7 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     var searchOpen by mutableStateOf(false)
     var settingsOpen by mutableStateOf(false)
     var editing by mutableStateOf(false)
+    var widgetsEditing by mutableStateOf(false)
     var pickerOpen by mutableStateOf(false)
     /** L'elenco delle app per aggiungerne una ai pulsanti rapidi, dalle impostazioni. */
     var quickPickerOpen by mutableStateOf(false)

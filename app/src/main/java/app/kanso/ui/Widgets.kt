@@ -66,8 +66,8 @@ fun WidgetBoard(vm: KansoViewModel, editing: Boolean, setEditing: (Boolean) -> U
                 Text("La tua pagina, a modo tuo", style = MaterialTheme.typography.titleLarge, color = K.Paper)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Tocca la matita in alto per aggiungere i widget di D Launcher (tempo schermo, app più usate, riassunto delle notifiche) " +
-                        "e quelli delle tue app, spostarli, affiancarli e cambiarne l'altezza.",
+                    "Tocca «Aggiungi widget» per mettere qui i widget di D Launcher (tempo schermo, app più usate, riassunto delle notifiche) " +
+                        "e quelli delle tue app: poi li sposti, li affianchi e ne cambi l'altezza. Finché è vuota, questa pagina resta nascosta.",
                     style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                 )
             }

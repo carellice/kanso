@@ -281,7 +281,8 @@ internal fun quickButtons(vm: KansoViewModel, money: Boolean, torch: Boolean): L
 
 /**
  * Pulsanti rapidi in una riga sola: torcia, suoneria, rotazione, scorciatoie e le app scelte dall'utente.
- * Se non ci stanno scorrono a pagine: ogni pagina tiene solo cerchi interi e un gesto porta alla pagina accanto.
+ * Se non ci stanno scorrono a pagine: ogni pagina tiene solo cerchi interi e un gesto porta alla pagina accanto,
+ * senza fine: dopo l'ultima si riparte dalla prima, e viceversa.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -312,12 +313,13 @@ private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier,
             ) { CompositionLocalProvider(LocalQuickIcon provides QUICK_ICON_SCALES[vm.prefs.quickIconSize.coerceIn(0, 3)]) { page.forEach { (k, button) -> key(k) { button() } } } }
         }
         if (pages.size <= 1) row(buttons)
-        else androidx.compose.foundation.pager.HorizontalPager(
-            androidx.compose.foundation.pager.rememberPagerState { pages.size },
+        else key(pages.size) { androidx.compose.foundation.pager.HorizontalPager(
+            // Si parte dalla prima pagina a metà di una fila lunghissima di giri.
+            androidx.compose.foundation.pager.rememberPagerState(Int.MAX_VALUE / 2 / pages.size * pages.size) { Int.MAX_VALUE },
             Modifier.nestedScroll(KeepScroll),
             pageSpacing = 8.dp,
             verticalAlignment = Alignment.CenterVertically,
-        ) { row(pages[it]) }
+        ) { row(pages[it % pages.size]) } }
     }
 }
 

@@ -128,9 +128,13 @@ fun SettingsSheet(vm: KansoViewModel) {
                     Divider()
                     Toggle("Rotazione orizzontale", "D Launcher ruota con il telefono, anche in orizzontale", p.landscape, p::saveLandscape)
                 },
-                section("Home", "riquadri app orologio ora data compleanni contatti auguri impegni oggi calendario doppio tocco bloccare spegnere schermo accessibilità") {
+                section("Home", "widget riquadri app orologio ora data compleanni contatti auguri impegni oggi calendario doppio tocco bloccare spegnere schermo accessibilità") {
                     Row_("Modifica riquadri", "Scegli le app di ogni riquadro della Home") {
                         vm.settingsOpen = false; vm.editing = true
+                    }
+                    Divider()
+                    Row_("Pagina dei widget", "A sinistra della Home: aggiungi, sposta o togli i widget. Vuota, resta nascosta") {
+                        vm.settingsOpen = false; vm.editing = false; vm.widgetsEditing = true
                     }
                     Divider()
                     Toggle("Mostra l'orologio", "Ora e data in alto nella Home", p.showClock, p::saveShowClock)
@@ -159,7 +163,7 @@ fun SettingsSheet(vm: KansoViewModel) {
                     }
                 },
                 section("Pulsanti rapidi", "torcia suoneria vibrazione rotazione money dueffe home app link siti pwa scorciatoie") {
-                    Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                    Text("In alto nella Home, accanto all'orologio. Se sono tanti, scorrono di lato e dopo l'ultimo si ricomincia.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
                     Spacer(Modifier.height(6.dp))
                     Toggle("Torcia", "Accendi e spegni la torcia", p.showTorch, p::saveShowTorch)
                     Divider()

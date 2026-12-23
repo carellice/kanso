@@ -13,6 +13,13 @@ class LogicTest {
         assertEquals(emptyList<List<Int>>(), widgetRows(emptyList(), emptySet()))
     }
 
+    @Test fun widgetPageHiddenWhenEmpty() {
+        assertFalse(anyWidget(emptyList()) { true })
+        assertTrue(anyWidget(listOf(-1)) { false }) // quelli di D Launcher ci sono sempre
+        assertFalse(anyWidget(listOf(40, 41)) { false }) // arrivati da un altro telefono: qui non esistono
+        assertTrue(anyWidget(listOf(40, 41)) { it == 41 })
+    }
+
     @Test fun addresses() {
         listOf("via Roma 12", "Piazza Duomo, Milano", "10 Downing Street", "corso Buenos Aires 5 Milano", "20121 Milano centro")
             .forEach { assertTrue(it, looksLikeAddress(it)) }

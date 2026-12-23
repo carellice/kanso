@@ -34,6 +34,9 @@ fun widgetRows(ids: List<Int>, half: Set<Int>): List<List<Int>> {
     return rows
 }
 
+/** Se la pagina ha qualcosa da mostrare: i widget di Android valgono solo se [installed], non su un altro telefono o senza la loro app. */
+fun anyWidget(ids: List<Int>, installed: (Int) -> Boolean) = ids.any { KansoWidget.of(it) != null || installed(it) }
+
 /** I widget di Android ospitati nella pagina Widget. */
 object Widgets {
     private const val HOST_ID = 0x4b414e // "KAN"
@@ -43,6 +46,7 @@ object Widgets {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView = HostView(context)
     }.also { host = it }
     fun manager(context: Context): AppWidgetManager = AppWidgetManager.getInstance(context)
+    fun anyVisible(context: Context, ids: List<Int>) = anyWidget(ids) { manager(context).getAppWidgetInfo(it) != null }
 
     /** Widget in bianco e nero; se non scorrevole, i trascinamenti vanno alla pagina e non al widget. */
     class HostView(context: Context) : AppWidgetHostView(context) {

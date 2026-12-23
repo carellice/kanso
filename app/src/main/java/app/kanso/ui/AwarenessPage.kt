@@ -68,7 +68,7 @@ import java.util.Locale
 /** La pagina a sinistra della Home: solo widget, di Kanso e di Android, scelti e disposti dall'utente. */
 @Composable
 fun AwarenessPage(vm: KansoViewModel) {
-    var editing by remember { mutableStateOf(false) }
+    val editing = vm.widgetsEditing
     Column(
         Modifier
             .fillMaxSize()
@@ -82,13 +82,13 @@ fun AwarenessPage(vm: KansoViewModel) {
         PageHeader(date, "Widget") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IconCircle(if (editing) Icons.Rounded.Check else Icons.Rounded.Edit, if (editing) "Fine" else "Modifica i widget", active = editing) {
-                    editing = !editing
+                    vm.widgetsEditing = !editing
                 }
                 IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
             }
         }
 
-        WidgetBoard(vm, editing) { editing = it }
+        WidgetBoard(vm, editing) { vm.widgetsEditing = it }
 
         Spacer(Modifier.navigationBarsPadding().height(60.dp))
     }
