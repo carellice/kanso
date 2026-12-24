@@ -75,17 +75,56 @@ fun WorkBar(vm: KansoViewModel) {
         enter = fadeIn(tween(300)) + expandVertically(Motion.soft()),
         exit = fadeOut(tween(150)) + shrinkVertically(Motion.soft()),
     ) {
-        val until = if (vm.prefs.pauseTo >= (end?.let { vm.millisOf(it) } ?: 0)) "a fine turno" else "alle ${vm.clock(vm.prefs.pauseTo)}"
+        val pause = if (vm.prefs.pauseTo >= (end?.let { vm.millisOf(it) } ?: 0)) "a fine turno" else "alle ${vm.clock(vm.prefs.pauseTo)}"
+        val holiday = vm.onHoliday
         Text(
-            "In pausa dal lavoro fino $until · Riprendi",
+            (if (holiday) "In ferie fino a ${dayLabel(LocalDate.ofEpochDay(vm.prefs.holidayTo))}" else "In pausa dal lavoro fino $pause") + " · Riprendi",
             style = MaterialTheme.typography.labelMedium, color = K.Muted,
-            modifier = Modifier.padding(top = 14.dp).clip(CircleShape).pressable { vm.cancelPause() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(top = 14.dp).clip(CircleShape).pressable { if (holiday) vm.cancelHoliday(); vm.cancelPause() }.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
     if (pauseOpen) PauseCard(vm) { pauseOpen = false }
 }
 
-/** Ferie per il resto del turno, oppure un permesso da un'ora a un'ora. */
+private fun dayLabel(day: LocalDate) = day.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMMM", Locale.ITALIAN))
+
+/** Ferie di più giorni: dal primo all'ultimo giorno, compresi. */
+@Composable
+private fun HolidayCard(vm: KansoViewModel, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val saved = remember { vm.holiday }
+    var from by remember { mutableStateOf(saved?.first ?: LocalDate.now()) }
+    var to by remember { mutableStateOf(saved?.second ?: LocalDate.now().plusDays(6)) }
+    fun pick(day: LocalDate, min: LocalDate, onPick: (LocalDate) -> Unit) =
+        android.app.DatePickerDialog(context, { _, y, m, d -> onPick(LocalDate.of(y, m + 1, d)) }, day.year, day.monthValue - 1, day.dayOfMonth)
+            .apply { datePicker.minDate = min.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.show()
+    ModalCard(onDismiss) {
+        Column {
+            Eyebrow("Ferie di più giorni")
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ValueChip("Dal", dayLabel(from), Modifier.weight(1f)) {
+                    // Spostando l'inizio dopo la fine, la fine lo segue.
+                    pick(from, minOf(from, LocalDate.now())) { from = it; to = maxOf(to, it) }
+                }
+                ValueChip("Al", dayLabel(to), Modifier.weight(1f)) { pick(to, from) { to = it } }
+            }
+            Spacer(Modifier.height(10.dp))
+            val days = to.toEpochDay() - from.toEpochDay() + 1
+            Text(
+                (if (days == 1L) "1 giorno" else "$days giorni") + ", compresi il primo e l'ultimo. La scheda Lavoro torna da sola alla fine.",
+                style = MaterialTheme.typography.bodyMedium, color = K.Muted,
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(if (saved == null) "Annulla" else "Togli ferie", Modifier.weight(1f), filled = false) { if (saved != null) vm.cancelHoliday(); onDismiss() }
+                PillButton("Salva", Modifier.weight(1f)) { vm.prefs.saveHoliday(from.toEpochDay(), to.toEpochDay()); onDismiss() }
+            }
+        }
+    }
+}
+
+/** Ferie per il resto del turno o per più giorni, oppure un permesso da un'ora a un'ora. */
 @Composable
 private fun PauseCard(vm: KansoViewModel, onDismiss: () -> Unit) {
     val nowMin = remember { vm.minutesOf(vm.now) }
@@ -93,6 +132,8 @@ private fun PauseCard(vm: KansoViewModel, onDismiss: () -> Unit) {
     var from by remember { mutableStateOf(nowMin) }
     var to by remember { mutableStateOf(endMin) }
     var picking by remember { mutableStateOf<Int?>(null) }
+    var holidayOpen by remember { mutableStateOf(false) }
+    if (holidayOpen) { HolidayCard(vm, onDismiss); return }
     ModalCard(onDismiss) {
         when (val p = picking) {
             null -> Column {
@@ -101,6 +142,12 @@ private fun PauseCard(vm: KansoViewModel, onDismiss: () -> Unit) {
                 PillButton("Ferie oggi", Modifier.fillMaxWidth()) { vm.takeDayOff(); onDismiss() }
                 Spacer(Modifier.height(6.dp))
                 Text("La scheda Lavoro sparisce fino a fine turno.", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                Spacer(Modifier.height(12.dp))
+                PillButton("Ferie di più giorni", Modifier.fillMaxWidth(), filled = false) { holidayOpen = true }
+                vm.holiday?.let { (first, last) ->
+                    Spacer(Modifier.height(6.dp))
+                    Text("Già in programma: ${dayLabel(first)} – ${dayLabel(last)}", style = MaterialTheme.typography.bodyMedium, color = K.Muted)
+                }
                 Spacer(Modifier.height(18.dp))
                 Groove()
                 Spacer(Modifier.height(14.dp))
@@ -130,13 +177,16 @@ private fun PauseCard(vm: KansoViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun TimeChip(label: String, minutes: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TimeChip(label: String, minutes: Int, modifier: Modifier = Modifier, onClick: () -> Unit) = ValueChip(label, hhmm(minutes), modifier, onClick)
+
+@Composable
+private fun ValueChip(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier.skin(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), K.Surface, inset = true)
             .pressable(pressedScale = 0.97f, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = K.Muted)
-        Text(hhmm(minutes), style = MaterialTheme.typography.titleLarge, color = K.Paper)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = K.Paper)
     }
 }
 
@@ -163,6 +213,7 @@ fun WorkSettings(vm: KansoViewModel) {
     // Cosa si sta scegliendo: l'inizio o la fine dell'orario fisso, oppure il turno di un giorno.
     var picking by remember { mutableStateOf<String?>(null) }
     var shiftDay by remember { mutableStateOf<LocalDate?>(null) }
+    var holidayOpen by remember { mutableStateOf(false) }
     Text(
         "In orario di lavoro la Home mostra Personale | Lavoro, e le app di lavoro si aprono senza attrito.",
         style = MaterialTheme.typography.bodyMedium, color = K.Muted,
@@ -231,6 +282,7 @@ fun WorkSettings(vm: KansoViewModel) {
             Row_("Scegli le app di lavoro", "${p.workTiles.size} app · si aggiungono dalla Home, nella scheda Lavoro") {
                 vm.settingsOpen = false; vm.editing = true; vm.workTab = true
             }
+            Row_("Ferie", vm.holiday?.let { (first, last) -> "${dayLabel(first)} – ${dayLabel(last)}" } ?: "Nessuna in programma") { holidayOpen = true }
         }
     }
 
@@ -242,6 +294,7 @@ fun WorkSettings(vm: KansoViewModel) {
             }
         }
     }
+    if (holidayOpen) HolidayCard(vm) { holidayOpen = false }
     shiftDay?.let { day -> ShiftCard(vm, day) { shiftDay = null } }
 }
 

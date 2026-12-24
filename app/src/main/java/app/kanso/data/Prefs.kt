@@ -137,6 +137,9 @@ class Prefs(context: Context) {
     /** Permesso o ferie: tra questi due istanti la scheda Lavoro non compare. */
     var pauseFrom by mutableStateOf(sp.getLong("pauseFrom", 0)); private set
     var pauseTo by mutableStateOf(sp.getLong("pauseTo", 0)); private set
+    /** Ferie di più giorni: primo e ultimo giorno compresi (epochDay), 0 se non ce ne sono. */
+    var holidayFrom by mutableStateOf(sp.getLong("holidayFrom", 0)); private set
+    var holidayTo by mutableStateOf(sp.getLong("holidayTo", 0)); private set
 
     fun saveTiles(list: List<String>) { tiles = list; sp.edit().putString("tiles", list.joinToString(",")).apply() }
     fun saveWorkTiles(list: List<String>) { workTiles = list; sp.edit().putString("workTiles", list.joinToString(",")).apply() }
@@ -148,6 +151,7 @@ class Prefs(context: Context) {
         shifts = (if (shift == null) shifts - day else shifts + (day to shift)).filterKeys { it >= oldest }
         sp.edit().putString("shifts", shifts.entries.joinToString(",") { "${it.key}=${it.value.start}-${it.value.end}" }).apply()
     }
+    fun saveHoliday(from: Long, to: Long) { holidayFrom = from; holidayTo = to; sp.edit().putLong("holidayFrom", from).putLong("holidayTo", to).apply() }
     fun savePause(from: Long, to: Long) { pauseFrom = from; pauseTo = to; sp.edit().putLong("pauseFrom", from).putLong("pauseTo", to).apply() }
     fun saveCategory(pkg: String, category: Category) {
         categories = categories + (pkg to category)

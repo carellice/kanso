@@ -25,7 +25,7 @@ const TYPES: Record<string, Tagged[0]> = {
   replyPhrases: 't', agendaView: 't', slotApps: 't', style: 't', theme: 't', lockedApps: 't', cfAccount: 't', cfToken: 't',
   workTiles: 't', workMode: 't', shifts: 't', pinSalt: 't', pinHash: 't',
   workDays: 'i', workStart: 'i', workEnd: 'i',
-  pauseFrom: 'l', pauseTo: 'l',
+  pauseFrom: 'l', pauseTo: 'l', holidayFrom: 'l', holidayTo: 'l',
 }
 
 export type Prefs = Record<string, Tagged>

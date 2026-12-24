@@ -47,6 +47,7 @@ import app.kanso.data.slotDefaults
 import app.kanso.data.packageRole
 import app.kanso.data.resolveSlot
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.launch
@@ -178,8 +179,12 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
     fun clock(millis: Long) = app.kanso.data.hhmm(minutesOf(millis))
     /** Fine del turno in corso, null se ora non è orario di lavoro. */
     val shiftEndsAt: LocalDateTime? get() = with(prefs) { shiftEnd(local(now)) { shiftOn(it, workMode, workDays, workFixed, shifts) } }
+    /** Il turno in corso è di un giorno di ferie: quello di notte vale per il giorno in cui comincia. */
+    val onHoliday: Boolean get() = shiftEndsAt != null && with(prefs) {
+        shiftEnd(local(now)) { day -> shiftOn(day, workMode, workDays, workFixed, shifts).takeIf { day.toEpochDay() !in holidayFrom..holidayTo } }
+    } == null
     /** In permesso o in ferie in questo momento. */
-    val paused get() = now in prefs.pauseFrom until prefs.pauseTo
+    val paused get() = now in prefs.pauseFrom until prefs.pauseTo || onHoliday
     val atWork get() = shiftEndsAt != null && !paused
     /** La scheda scelta nel controllo Personale | Lavoro. */
     var workTab by mutableStateOf(false)
@@ -199,6 +204,11 @@ class KansoViewModel(app: Application) : AndroidViewModel(app) {
         prefs.savePause(millisOf(day.plusMinutes(from.toLong())), millisOf(day.plusMinutes(to.toLong() + if (to <= from) 1440 else 0)))
     }
     fun cancelPause() = prefs.savePause(0, 0)
+    fun cancelHoliday() = prefs.saveHoliday(0, 0)
+    /** Le ferie di più giorni in corso o in programma, null se non ce ne sono o sono finite. */
+    val holiday: Pair<LocalDate, LocalDate>? get() = with(prefs) {
+        if (holidayTo < local(now).toLocalDate().toEpochDay()) null else LocalDate.ofEpochDay(holidayFrom) to LocalDate.ofEpochDay(holidayTo)
+    }
     /** Permesso già fissato per più tardi, da mostrare e annullare. */
     val pauseLater get() = prefs.pauseFrom > now
     val byPkg: Map<String, AppEntry> get() = apps.associateBy { it.pkg }
