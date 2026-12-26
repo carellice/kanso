@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.launch
@@ -72,6 +73,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -100,6 +102,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import app.kanso.data.Chrono
 import app.kanso.data.ChronoInfo
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -184,14 +187,26 @@ fun HomePage(vm: KansoViewModel) {
                 onDoubleTap = if (vm.prefs.doubleTapLock) { _ -> vm.lockScreen() } else null,
             )
         }
+    val bar = if (vm.editing) TopBar.EDIT else if (vm.prefs.showClock || Chrono.active.isNotEmpty() || toggles) TopBar.CLOCK else TopBar.NONE
+    // In orizzontale (px): la colonna di sinistra e quanta ne usa l'orologio. Il resto va ai pulsanti rapidi.
+    var leftWidth by remember { mutableIntStateOf(0) }
+    var clockWidth by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    fun besideClock() = when {
+        bar == TopBar.NONE -> leftWidth
+        // Timer e cronometri stanno in fondo alla riga dell'ora: accanto non avanza niente.
+        Chrono.active.any { it.pkg !in vm.prefs.hiddenApps } && (vm.weather == null || !vm.prefs.showClock) -> 0
+        else -> (leftWidth - clockWidth).coerceAtLeast(0)
+    }
     val topBar = @Composable {
         AnimatedContent(
-            if (vm.editing) TopBar.EDIT else if (vm.prefs.showClock || Chrono.active.isNotEmpty() || toggles) TopBar.CLOCK else TopBar.NONE,
+            bar,
             transitionSpec = { (fadeIn(tween(300)) + slideInVertically { -it / 2 }) togetherWith (fadeOut(tween(200)) + slideOutVertically { -it / 2 }) },
             label = "editBar",
-            modifier = Modifier.padding(top = if (landscape) 8.dp else if (logo) 36.dp else 20.dp).heightIn(min = 48.dp),
+            modifier = Modifier.padding(top = if (landscape) 8.dp else if (logo) 36.dp else 20.dp)
+                // In orizzontale compleanni e impegni restano sotto i pulsanti, che arrivano fin sopra di loro.
+                .heightIn(min = if (landscape && anyToggle) (if (logo) 104.dp else 60.dp) else 48.dp),
         ) { bar ->
-            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, clockSize, openPrivate) { m, a -> QuickButtons(vm, money, m, a) }
+            if (bar == TopBar.CLOCK) Clock(vm, toggles, landscape, clockSize, openPrivate, { clockWidth = it }) { m, a -> QuickButtons(vm, money, m, a) }
             else if (bar == TopBar.EDIT) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconCircle(Icons.Rounded.Tune, "Impostazioni") { vm.settingsOpen = true }
@@ -223,13 +238,13 @@ fun HomePage(vm: KansoViewModel) {
     }
     // In orizzontale due colonne: a sinistra orologio e ricerca; a destra i riquadri, alti quanto lo schermo.
     if (landscape) Row(home, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(0.42f).fillMaxHeight().onSizeChanged { leftWidth = it.width }, verticalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f, fill = false)) { topBar(); BirthdayCard(vm); TodayEventsCard(vm) }
             SearchBar(Modifier.padding(top = 12.dp, bottom = 16.dp)) { vm.searchOpen = true }
         }
         // In fondo, al centro, ci sono i pallini delle pagine: i riquadri si fermano poco sopra.
         Column(Modifier.weight(0.58f).fillMaxHeight().padding(top = if (logo) 44.dp else 0.dp, bottom = 24.dp)) {
-            if (anyToggle && !vm.editing) QuickButtons(vm, money, Modifier.fillMaxWidth().padding(top = 16.dp), Alignment.End)
+            if (anyToggle && !vm.editing) QuickButtons(vm, money, Modifier.stretchLeft(::besideClock).fillMaxWidth().padding(top = 16.dp), Alignment.End)
             WorkBar(vm)
             tiles(Modifier.weight(1f))
         }
@@ -245,6 +260,13 @@ fun HomePage(vm: KansoViewModel) {
         DueffeHomeButton(vm, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 10.dp))
     }
     if (privateOpen && openPrivate != null) ModalCard({ privateOpen = false }) { PrivateSpaceContent(vm) { privateOpen = false } }
+}
+
+/** Allarga il contenuto di [extra] px oltre il bordo sinistro, senza spostare ciò che gli sta intorno. */
+private fun Modifier.stretchLeft(extra: () -> Int) = layout { content, limits ->
+    val more = extra()
+    val placed = content.measure(limits.copy(maxWidth = limits.maxWidth + more))
+    layout(limits.maxWidth, placed.height) { placed.place(-more, 0) }
 }
 
 private enum class TopBar { NONE, CLOCK, EDIT }
@@ -325,7 +347,7 @@ private fun QuickButtons(vm: KansoViewModel, money: Boolean, modifier: Modifier,
 
 /** Orologio facoltativo: ore e data, aggiornati allo scoccare di ogni minuto. Accanto, timer e cronometri attivi. */
 @Composable
-private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, size: Float, onLongPress: (() -> Unit)?, buttons: @Composable (Modifier, Alignment.Horizontal) -> Unit) {
+private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, size: Float, onLongPress: (() -> Unit)?, onWidth: (Int) -> Unit, buttons: @Composable (Modifier, Alignment.Horizontal) -> Unit) {
     val chronos = Chrono.active.filterNot { it.pkg in vm.prefs.hiddenApps }
     val now by produceState(System.currentTimeMillis(), chronos.isEmpty()) {
         while (true) {
@@ -340,7 +362,7 @@ private fun Clock(vm: KansoViewModel, toggles: Boolean, landscape: Boolean, size
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             val time = remember(now / 60_000) { SimpleDateFormat("HH:mm", Locale.ITALIAN).format(Date(now)) }
             val date = remember(now / 60_000) { SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(Date(now)) }
-            Column(Modifier.weight(1f).pressable(onLongPress, pressedScale = 0.97f) { vm.start(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }) {
+            Column(Modifier.weight(1f).pressable(onLongPress, pressedScale = 0.97f) { vm.start(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }.wrapContentWidth(Alignment.Start).onSizeChanged { onWidth(it.width) }) {
                 // L'ora si rimpicciolisce quando servono spazio l'agenda (in orizzontale) o le app (in verticale, con più cose in Home).
                 // Il meteo, se acceso, piccolo a destra dell'ora.
                 Row(verticalAlignment = Alignment.CenterVertically) {
