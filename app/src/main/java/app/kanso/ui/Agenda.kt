@@ -195,7 +195,7 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
         ds.forEachIndexed { d, day ->
             val es = map[day].orEmpty()
             val dayMatches = if (tag == "past") emptyList() else matchesByDay[day].orEmpty()
-            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + dayMatches.size, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color).readable() } }.distinctBy { it.first }, frozen = tag == "past") }
+            item(key = "$tag$day") { DayHeader(day, today, tomorrow, es.size + dayMatches.size, first = d == 0, es.mapNotNull { e -> kinds[e]?.let { it to Color(e.color).readable() } }.distinctBy { it.first }, frozen = tag == "past") { vm.start(newEvent(day)) } }
             // Gli impegni e le partite in ordine d'orario: prima gli impegni che iniziano prima della partita.
             var done = 0
             dayMatches.forEach { m ->
@@ -255,20 +255,16 @@ fun AgendaPage(vm: KansoViewModel, active: Boolean) {
                 AgendaView.LIST, AgendaView.WEEK -> {
                     val gone = key(to) <= today
                     val upcoming = byDay.mapValues { (_, es) -> es.filterNot { isPast(it, now) } }
-                    // Nella settimana i giorni già passati stanno tra i passati, non qui; nell'elenco solo i giorni con qualcosa.
-                    val ahead = if (view == AgendaView.WEEK) days.filter { it >= today }
-                        else days.filter { upcoming[it].orEmpty().isNotEmpty() || it in matchesByDay }
+                    // Anche i giorni senza impegni; nella settimana quelli già passati stanno tra i passati, non qui.
+                    val ahead = days.filter { it >= today }
                     if (ahead.isEmpty()) item {
                         KCard {
                             Column {
                                 Text(if (gone) "Settimana passata" else "Nessun impegno", style = MaterialTheme.typography.titleLarge, color = K.Paper)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    when {
-                                        gone -> "Gli impegni di questa settimana sono tra i passati, qui sotto."
-                                        shown == null -> "Nessun impegno nei prossimi $AGENDA_DAYS giorni."
-                                        else -> "Nessun impegno di questo tipo nel periodo."
-                                    },
+                                    if (gone) "Gli impegni di questa settimana sono tra i passati, qui sotto."
+                                    else "Nessun impegno di questo tipo nel periodo.",
                                     style = MaterialTheme.typography.bodyMedium, color = K.Muted,
                                 )
                             }
@@ -366,6 +362,13 @@ private fun SnoozeSheet(e: AgendaEvent, onDismiss: () -> Unit, onPick: (Long) ->
             PillButton("Annulla", Modifier.fillMaxWidth(), filled = false, onClick = onDismiss)
         }
     }
+}
+
+/** Un impegno nuovo nel [day] scelto, dalle 9 alle 10: giorno e ora si cambiano nel calendario. */
+private fun newEvent(day: Int): Intent {
+    val begin = fromKey(day).atTime(9, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    return Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + 3_600_000)
 }
 
 /** Già passato: il giorno è prima di oggi, o l'impegno è finito. */
@@ -536,7 +539,7 @@ private fun RefreshButton(vm: KansoViewModel) {
 
 /** Il numero del giorno grande, accanto «Oggi», «Domani» o il nome del giorno, e sotto il mese. */
 @Composable
-private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Boolean, kinds: List<Pair<EventKind, Color>> = emptyList(), frozen: Boolean = false) {
+private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Boolean, kinds: List<Pair<EventKind, Color>> = emptyList(), frozen: Boolean = false, onAdd: () -> Unit) {
     val date = remember(day) { Calendar.getInstance().apply { set(day / 10000, day / 100 % 100 - 1, day % 100) }.time }
     val weekday = remember(day) { SimpleDateFormat("EEEE", Locale.ITALIAN).format(date).replaceFirstChar { it.uppercase() } }
     val month = remember(day) { SimpleDateFormat("MMMM", Locale.ITALIAN).format(date) }
@@ -561,7 +564,12 @@ private fun DayHeader(day: Int, today: Int, tomorrow: Int, count: Int, first: Bo
         }
         // Agenda illustrata: al posto del conteggio, le icone dei tipi di impegno della giornata.
         if (kinds.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(-6.dp)) { kinds.take(4).forEach { (k, c) -> KindBadge(k, 26.dp, color = c) } }
-        else Text(when (count) { 0 -> "Libero"; 1 -> "1 impegno"; else -> "$count impegni" }, style = MaterialTheme.typography.labelMedium, color = K.Faint)
+        else if (count > 0) Text(if (count == 1) "1 impegno" else "$count impegni", style = MaterialTheme.typography.labelMedium, color = K.Faint)
+        else Row(Modifier.clip(CircleShape).pressable(onClick = onAdd).padding(start = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Libero", style = MaterialTheme.typography.labelMedium, color = K.Faint)
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Rounded.Add, "Aggiungi un impegno", Modifier.size(18.dp), tint = K.Muted)
+        }
     }
 }
 
